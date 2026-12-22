@@ -1,0 +1,83 @@
+// Stick the Landing: the vault. The rules are in /shared; this file turns them into a gymnast, a camera, a score and a replay.
+import * as THREE from 'three'; import { DT, SHAPES } from '/shared/flight.js'; import { MAT, RUN, TABLE, toFloor, Vault, VAULTS, FAST } from '/shared/vault.js'; import { robot } from '/shared/robot.js';
+import { Gymnast, mix, pose, POSES } from './gymnast.js'; import { buildGym } from './gym.js'; import * as sound from './sound.js';
+const $ = (id) => document.getElementById(id), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); }, V = (x, y, z) => new THREE.Vector3(x, y, z);
+const saved = (() => { try { return JSON.parse(localStorage.getItem('stl')) ?? {}; } catch { return {}; } })(), book = { clean: {}, best: {}, tries: {}, ...saved }, save = () => { try { localStorage.setItem('stl', JSON.stringify(book)); } catch { /* private window: play on without saving */ } };
+const order = ['handspring', 'tuckfront', 'pikefront'], NEED = 3, open = (id) => { const i = order.indexOf(id); return i === 0 || (book.clean[order[i - 1]] ?? 0) >= NEED; }, helpFor = (id) => clamp(1 - (book.clean[id] ?? 0) * 0.25);
+const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.35;
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(38, 1, 0.1, 80), size = () => { renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
+const [girl, gym] = await Promise.all([Gymnast.load(), buildGym(scene, renderer)]); scene.add(girl.root); $('load').hidden = true;
+
+let id = 'handspring', v, held = false, bank = 0, tape = [], replay = null, over = 0, script = null, off = null, hop = 0;
+function start(next = id) { id = next; v = new Vault(id, { help: helpFor(id) }); tape = []; replay = null; over = 0; off = null; script = null; $('card').hidden = $('replay').hidden = true; skills(); say(); }
+function skills() { $('skills').replaceChildren(...order.map((k, i) => { const b = document.createElement('button'), n = Math.min(NEED, book.clean[order[i - 1]] ?? 0); b.textContent = open(k) ? VAULTS[k].name : `${VAULTS[k].name} · land ${NEED - n} more`; b.disabled = !open(k); b.setAttribute('aria-pressed', k === id); b.onclick = () => { start(k); b.blur(); }; return b; })); }
+let told = ''; function say(t = '') { if (t !== told) $('say').textContent = told = t; }
+// What to tell someone who is still learning this vault. It stops after a few tries.
+function hint() {
+  const learning = (book.tries[id] ?? 0) < 6, flips = VAULTS[id].turns > 0; if (replay) return ''; if (v.phase === 'ready') return 'Press space or tap to run';
+  if (!learning) return ''; if (v.phase === 'run') return v.x > -5 ? 'Tap as you hit the board' : 'Tap on each footstep to build speed'; if (v.phase === 'toTable') return 'Hands down… push!';
+  if (v.phase === 'air') return flips && toFloor(v.body, MAT + 0.8) > 0.42 ? `Hold to ${VAULTS[id].shape}. Let go to open` : 'Tap to bend your knees as you land'; return '';
+}
+const WORDS = { stick: 'Stuck it!', hop: 'Small hop', step: 'One step', steps: 'Saved it', fall: 'Up you get' };
+function finish() {
+  const r = v.result; book.tries[id] = (book.tries[id] ?? 0) + 1; const was = helpFor(id); if (r.grade <= 1) book.clean[id] = (book.clean[id] ?? 0) + 1; const best = r.score > (book.best[id] ?? 0) && r.grade < 4; if (best) book.best[id] = r.score; save();
+  const next = order[order.indexOf(id) + 1], news = next && (book.clean[id] ?? 0) === NEED && r.grade <= 1 ? `You've learned the ${VAULTS[next].name.toLowerCase()}.` : r.grade <= 1 && was > 0 && helpFor(id) === 0 ? 'No more help on this one. It’s all you now.' : best ? 'Your best yet.' : r.grade === 4 ? (r.way === 'short' ? 'A bit short. Hold on longer.' : 'Over-rotated. Open sooner.') : '';
+  const li = (a, b) => { const e = document.createElement('li'); e.append(Object.assign(document.createElement('span'), { textContent: a }), Object.assign(document.createElement('span'), { textContent: b })); return e; }, ul = document.createElement('ul'); ul.append(li('Start value', v.v.worth.toFixed(1)), ...r.cuts.map((c) => li(c.why, '−' + c.n.toFixed(2)))); if (!r.cuts.length) ul.append(li('No deductions', '0'));
+  const el = (t, c, x) => Object.assign(document.createElement(t), { className: c, textContent: x }); $('card').replaceChildren(el('h2', '', WORDS[r.name]), el('div', 'score', r.score.toFixed(2)), ul, el('p', '', news)); $('card').hidden = false; $('replay').hidden = false; skills();
+}
+// Input: one action. Space, a tap, or a gamepad button.
+const down = (e) => { if (e?.target?.closest?.('button')) return; sound.wake(); if (replay) { start(); return; } if (v.phase === 'done') { if (over > 1.1) start(); return; } held = true; }, up = () => { held = false; };
+addEventListener('pointerdown', down); addEventListener('pointerup', up); addEventListener('pointercancel', up); addEventListener('blur', up); addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat) { e.preventDefault(); down(); } }); addEventListener('keyup', (e) => { if (e.code === 'Space') up(); });
+let pad = false; function gamepad() { const b = [...(navigator.getGamepads?.() ?? [])].some((g) => g?.buttons.slice(0, 4).some((x) => x.pressed)); if (b !== pad) { pad = b; b ? down() : up(); } }
+$('replay').onclick = () => { $('card').hidden = $('replay').hidden = true; replay = { t: tape.at(0)?.t ?? 0, end: tape.at(-1)?.t ?? 0 }; const a = tape.find((f) => f.phase === 'toTable'); if (a) replay.t = a.t - 0.9; };
+
+// One leg and the opposite arm of a sprint; p is where she is in the stride.
+function runPose(p, k) { const o = {}; for (const [s, a] of [['L', p], ['R', p + Math.PI]]) { const c = Math.cos(a), n = Math.sin(a); o['hip' + s] = 12 + 12 * k + (28 + 20 * k) * c; o['knee' + s] = 14 + (55 + 45 * k) * Math.max(0, -n) ** 1.3 + 14 * Math.max(0, c); o['ank' + s] = 6 + 38 * Math.max(0, -c) - 10 * Math.max(0, n); o['arm' + s] = -4 - (30 + 20 * k) * c; o['elb' + s] = 82 + 12 * c; o['armOut' + s] = 10; } return pose({ curl: 6, out: 1, head: -8, grip: 30, side: 3 * Math.sin(p), ...o }); }
+const lerp = (a, b, k) => a + (b - a) * k;
+// Where she is this instant: hips, tilt and joints. `foot`: stand on this height. `hand`: pin the hands here.
+function shot(dt) {
+  const f = { y: 0.8, z: 0, angle: 0, twist: 0, phase: v.phase, x: v.x };
+  if (v.phase === 'ready') return { ...f, pose: mix(POSES.stand, POSES.ready, 0.5 - 0.5 * Math.cos(Math.min(1, v.t / 1.2) * Math.PI)), foot: 0.03 };
+  if (v.phase === 'run') { const k = clamp((v.speed - 2) / (FAST - 2)), gap = 0.36 - 0.17 * (v.speed / FAST), p = (v.step % 2 + v.stepAt / gap) * Math.PI + 0.9, near = ease((v.x + 1.7) / 1.7), run = runPose(p, k); return { ...f, angle: 0.1 + 0.1 * k - near * 0.12, pose: mix(run, POSES.punch, near), foot: 0.03 + 0.05 * Math.abs(Math.sin(p - 0.5)) * (1 - near) + near * (0.13 * near + 0.24 * near * (1 - near)) }; }
+  const H = [TABLE.x + 0.12, TABLE.y - 0.02];
+  if (v.phase === 'toTable') { const k = v.t / 0.3, a = 0.06 + 2.2 * k ** 1.15; return { ...f, x: lerp(0, 0.72, k), y: lerp(0.92, 1.72, Math.sin(k * Math.PI / 2)), angle: a, pose: mix(POSES.punch, POSES.reach, ease(k * 1.6)), hand: k > 0.72 ? [H, ease((k - 0.72) / 0.28)] : null }; }
+  if (v.phase === 'table') { const k = clamp(v.t / 0.17); return { ...f, x: 1, y: 2, angle: lerp(2.26, Math.PI, k), pose: mix(POSES.reach, POSES.hands, ease(k * 1.4)), hand: [H, 1] }; }
+  const b = v.body;
+  if (v.phase === 'air') { off ??= { t: 0, from: last }; const k = ease(b.t / 0.2), sh = VAULTS[id].shape, fold = clamp((SHAPES.straight.i - b.i) / (SHAPES.straight.i - SHAPES[sh].i)), left = toFloor(b, MAT + 0.8), base = mix(POSES.straight, POSES.open, ease(b.t / 0.35)), prep = ease(1 - left / 0.22); let p = mix(base, POSES[sh], fold); if (prep > 0) p = mix(p, pose({ curl: 10, hip: 24, knee: 16, ank: 8, arm: 105, armOut: 24, elb: 6, out: 4 }), prep * (1 - fold)); return { ...f, x: lerp(off.from.x, b.x, k), y: lerp(off.from.y, b.y, k), angle: b.angle, twist: b.twist, pose: mix(last.pose, p, 1 - Math.exp(-dt / 0.03)) }; }
+  // Down. How it ends depends on how it landed.
+  over += dt; const r = v.result, t = over, lean = r.off, g = r.grade, way = Math.sign(r.off) || 1, soften = ease(t / 0.13), rise = ease((t - 0.32 - g * 0.12) / 0.55); f.x = b.x;
+  if (g === 4) { const k = ease(t / 0.5), sit = r.way === 'short', p = sit ? POSES.sit : pose({ curl: 14, hip: 92, knee: 96, arm: 88, elb: 6, head: -30, ank: 40, out: 7 }); return { ...f, x: b.x + (sit ? -0.25 : 0.35) * k, y: lerp(Math.min(b.y, MAT + 0.8), MAT + (sit ? 0.12 : 0.43), k), angle: lerp(lean, sit ? -0.3 : 1.42, k), pose: mix(last.pose, p, 1 - Math.exp(-dt / 0.07)) }; }
+  const travel = [0, 0.16, 0.42, 0.85][g], steps = g >= 2 ? ease((t - 0.18) / (0.35 * g)) : ease((t - 0.16) / 0.24), p = mix(mix(last.pose, POSES.absorb, 1 - Math.exp(-dt / 0.045)), POSES.proud, rise); if (g >= 2 && steps > 0 && steps < 1) { const s = Math.sin(steps * Math.PI * (g - 1)), a = s > 0 ? 'L' : 'R'; p['hip' + a] += 30 * Math.abs(s); p['knee' + a] += 26 * Math.abs(s); }
+  return { ...f, x: b.x + way * travel * steps, angle: lerp(lean, 0, ease(t / 0.4)) + way * 0.05 * g * Math.sin(clamp(t / 0.7) * Math.PI), pose: p, foot: MAT + (g === 1 ? 0.09 * Math.sin(clamp((t - 0.16) / 0.24) * Math.PI) : 0) };
+}
+let last = { x: -RUN, y: 0.8, z: 0, angle: 0, twist: 0, pose: POSES.stand };
+function draw(f) {
+  girl.set(f.pose); girl.place(f.x, f.y, f.z, Math.PI / 2, f.angle, f.twist);
+  if (f.foot != null) { f.y += f.foot - girl.sole(); girl.place(f.x, f.y, f.z, Math.PI / 2, f.angle, f.twist); }
+  if (f.hand) { const l = girl.at('handL'), r = girl.at('handR'), [[hx, hy], k] = f.hand; f.x += (hx - (l.x + r.x) / 2) * k; f.y += (hy + 0.05 - Math.min(l.y, r.y)) * k; girl.place(f.x, f.y, f.z, Math.PI / 2, f.angle, f.twist); }
+}
+// The camera behaves like television: ahead of her on the runway, side-on for the flight, round to the front for the landing.
+const eye = V(-RUN - 4, 1.9, 4), look = V(-RUN + 2, 1, 0); let fov = 38, shake = 0;
+function camera(f, dt, slow = false) {
+  let e, l, z, k = 3.2; const x = f.x;
+  if (slow) { const u = f.phase === 'air' || f.phase === 'done'; e = u ? V(5.4 + (x - 3) * 0.25, 1.9, 6.4) : V(1.7, 1.75, 5.6); l = V(x + 0.2, clamp(f.y, 0.9, 2.6), 0); z = 27; k = 5; }
+  else if (f.phase === 'ready') { e = V(-RUN + 4.6, 1.55, 2.3); l = V(-RUN + 0.5, 0.95, 0); z = 32; }
+  else if (f.phase === 'run') { const n = ease((x + 11) / 8); e = V(lerp(x + 5.2, 1.6, n), lerp(1.5, 1.9, n), lerp(3.1, 7.4, n)); l = V(lerp(x + 0.4, -0.2, n), lerp(0.95, 1.35, n), 0); z = 36; k = 4; }
+  else if (f.phase === 'done') { e = V(x + 3.9, 1.5, 3.3); l = V(x - 0.1 + 0.42, 0.98, 0); z = 30; k = 2.4; }
+  else { e = V(2.6 + x * 0.2, 1.9, 7.4); l = V(x + 0.45, clamp(f.y, 1.2, 2.6), 0); z = 27; k = 6; }
+  if (cam.aspect < 1) z *= 1.5; const q = 1 - Math.exp(-dt * k); eye.lerp(e, q); look.lerp(l, 1 - Math.exp(-dt * k * 1.8)); fov += (z - fov) * q; shake *= Math.exp(-dt * 9);
+  cam.position.copy(eye); cam.position.y += Math.sin(performance.now() / 19) * shake; cam.lookAt(look); if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
+}
+let clock = 0, press = 0; const at = V();
+function step(real) {
+  gamepad(); const near = v.phase === 'air' && v.help > 0.2 && toFloor(v.body, MAT + 0.8) < 0.34; const dt = Math.min(real, 0.05) * (near ? 0.55 : 1);
+  if (replay) { replay.t += dt * (replay.t > replay.end - 1.4 ? 0.8 : 0.32); let i = tape.findIndex((f) => f.t >= replay.t); if (i < 0) { replay = null; $('card').hidden = $('replay').hidden = false; return; } const f = { ...tape[i], foot: null, hand: null }; draw(f); camera(f, real, true); return; }
+  bank += dt; while (bank >= DT) { bank -= DT; v.tick(script ? script.shift() ?? false : held); }
+  for (const e of v.events.splice(0)) { sound.play(e, v); if (e.e === 'board') { press = 1; shake = 0.012; } if (e.e === 'land') { shake = 0.02 + 0.01 * e.grade; } }
+  press *= Math.exp(-dt * 14); gym.board.position.y = 0.13 - press * 0.05; gym.ply.position.y = 0.1 - press * 0.05;
+  const f = shot(dt); draw(f); last = f; clock += dt; if (v.phase !== 'ready') tape.push({ ...f, t: clock }); if (tape.length > 2400) tape.shift(); if (v.phase === 'done' && over - dt < 0.95 && over >= 0.95) finish();
+  camera(f, real); say(hint()); $('speed').style.opacity = v.phase === 'run' ? 1 : 0; $('speed').firstElementChild.style.width = `${clamp((v.speed - 2) / (FAST - 2)) * 100}%`;
+}
+start(); let then = performance.now(), hand = false; renderer.setAnimationLoop((now) => { if (hand) return; step(Math.max(0, (now - then) / 1000)); then = now; renderer.render(scene, cam); });
+// For tests and pictures (?test): run the clock by hand and let the robot play.
+if (new URLSearchParams(location.search).has('test')) window.__game = { get v() { return v; }, get phase() { return v.phase; }, start, book, girl, cam, scene, renderer, robot(k, o) { start(k); const r = robot(k, { ...o, help: v.help }); script = r.log; return r.result; }, go(s, fps = 60) { hand = true; for (let i = 0; i < s * fps; i++) step(1 / fps); renderer.render(scene, cam); }, replay: () => $('replay').onclick(), aim(e, l, z = 30) { cam.position.set(...e); cam.lookAt(...l); cam.fov = z; cam.updateProjectionMatrix(); renderer.render(scene, cam); } };
