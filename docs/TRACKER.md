@@ -13,11 +13,19 @@
 - ⬜ Mark each deduction on the replay, at the moment it happened
 - ⬜ Vaults with a twist; round-off entry vaults
 
-## 2 · Floor
-- ⬜ Tumbling: round-off, back handspring, back tuck, layout, full twist
-- ⬜ Leaps, turns and dance on the beat; three pieces of music
-- ⬜ Build your own routine; start value and connections
-- ⬜ Getting tired: how greedy is your last pass?
+## 2 · Floor (the heart of the game: Skate's flicks, Tony Hawk's combos)
+- ✅ Two-stick controls on keyboard, touch and gamepad; a flick quicker than one frame still counts
+- ✅ Round-off, handsprings, any number of flips and twists in tuck, pike or layout, named from what her body did
+- ✅ Linking off the landing, link bonus, repeats fade, a fall loses the pass
+- ✅ Split jump, turns on one foot with a balance to hold
+- ✅ Coach's list of 12 goals (the tests prove each can be done), 60-second routine, difficulty and execution
+- 👀 **Does linking feel good in the hands?** Nobody has played it yet. This is the next thing to find out
+- 👀 Thumbs on a real phone, a real gamepad
+- ⬜ Whips, side flips, leaps while running, stepping out of a handspring
+- ⬜ Music, and jumps and turns that score more on the beat
+- ⬜ A trick book: every skill you've done, and hints at the ones you haven't
+- ⬜ Vault on the same two sticks
+- ⬜ Saves: catch a bad landing with a quick flick
 
 ## 3 · A season worth playing
 - ✅ Four meets, six other gymnasts, team score, a rival

@@ -12,30 +12,44 @@
 
 | Game | What makes it good | What goes wrong | What we take |
 |---|---|---|---|
-| **Skate** | The stick does what the feet do. Getting better is *you* getting better; the skater has no stats | Smaller list of tricks, slower start | A few skills with real depth. No strength numbers to buy |
+| **Skate** | Pull back, flick: the stick does what the feet do. Getting better is *you* getting better; the skater has no stats | Smaller list of tricks, slower start | A few skills with real depth. No strength numbers to buy |
 | **Tony Hawk's Pro Skater** | Two-minute runs, chains where every extra trick risks everything, "one more go" | The list of tricks grew until it was clutter | Short routines, connection bonuses, restart in one second |
 | **OlliOlli World** | A well-timed landing scores more, but a poor one doesn't stop your flow. Forgiving and deep at once | Long tutorials | Landings graded, not pass or fail. Teach by doing, one thing at a time |
 | **EA's football games** | Real presentation, seasons, rivals, stakes | Players complain of samey seasons, busywork and menus | A season with a story and a goal at every meet. Few menus. Nothing to buy, ever |
 | **Pro Gymnast Simulator** | The physics is funny and satisfying once it clicks | Controls people call unintuitive and punishing | Real physics, but the game quietly helps, and helps less as you improve |
-| **Older Olympic games** | Each apparatus plays differently | Timed button prompts: you watch the button, not the gymnast | No floating prompts to chase. You watch *her*, and listen |
+| **Older Olympic games** | Each apparatus plays differently | Timed button prompts: you watch the button, not the gymnast | No floating prompts to chase. You watch *her*, and listen. After each flick one word says how the timing was |
 
 Sources are at the end.
 
 ## How it plays
 
-**Three things run through every event**
-1. **Power:** rhythm. Good timing in the run, hurdle and push gives height.
-2. **Shape:** hold **tuck**, **pike** or **straight**. A smaller body spins faster, exactly as in real life. Add a twist if you dare.
-3. **Stick:** open up, see the floor, and bend the knees as the feet touch.
+**The bar (owner, 22 December): the mechanical depth and satisfaction of Skate and Tony Hawk's Pro Skater.** The first version ran on one button. That was too shallow, so the controls were rebuilt around two sticks.
 
-| Event | What it feels like | What makes it different |
+**From Skate: your thumb is her body**
+
+| | On the ground | In the air |
 |---|---|---|
-| **Vault** | Eight seconds of nerve | Run rhythm, punch the board, block off the table, fly, stick |
-| **Floor** | A performance | Tumbling passes, then leaps and turns on the beat of your music. You choose how greedy to be on the last pass, when she's tired |
-| **Bars** | Flying | Swing by pumping at the right moment, let go, catch, handstand, dismount |
-| **Beam** | Holding your breath | Slow and quiet. A balance you can feel. A wobble can be saved |
+| **Right stick** | Pull back to load. Flick **up**: into the air. **Left**: over the hands. **Right**: over the hands and turn around | Back: tuck. Sideways: pike. Let go: stretch out |
+| **Left stick** | Forward: run. At take-off, still pushing is high and easy; letting go or pulling back spins harder | Sideways: twist |
 
-**Controls:** the same three actions on keyboard, touch or gamepad. One hand is enough for the first level.
+- **No skill is picked from a list.** The game works out what her body really did and names it. "Double back tuck full" happens because you turned over twice and twisted once.
+- **There are no strength numbers.** A double needs speed, a well-timed flick, a harder throw and a clean opening, all from you.
+
+**From Tony Hawk: the pass is a combo**
+- Pulling back to land also loads the next flick. Flick as her feet hit and the skills **link**. The better the timing, the more power goes into the next one.
+- The pass is only yours once she's standing. **Fall and you lose all of it.**
+- Repeats are worth less each time, so you have to learn more skills. Flip straight into flip earns a link bonus.
+- A turn on one foot is a balance, like a manual: hold it longer for more, and steer to stay up.
+- Coach's list: always one next goal, and one line on how to do it.
+
+**What makes it gymnastics and not a skateboard:** the floor is 17 metres and you can run out of it; she tires; a routine needs a jump, a turn, a front and a back flip; and there are two scores, difficulty and execution. Greed costs you execution.
+
+| Event | What it feels like | How the same two sticks work |
+|---|---|---|
+| **Floor** | A tumbling line that keeps growing | As above. Built first, because it's where linking lives |
+| **Vault** | Eight seconds of nerve | One button today. Moves to the sticks next: flick off the board, flick off the table |
+| **Bars** | Flying | Pump with the right stick, let go at the right moment, catch by reaching |
+| **Beam** | Holding your breath | The turn's balance, all the time, with the floor's flicks on a 10 cm line |
 
 **Help that fades.** At first the game slows a little near the landing and lands small mistakes for you. It takes that away as you get better, and says so: "No help on that one. All you."
 
@@ -76,7 +90,7 @@ Semi-realistic, in small rooms, so nearly everything goes into the gymnast, the 
 |---|---|---|
 | **1. The feel** | One vault, one flip, over and over, in a bare gym | It's fun with no score |
 | **2. Vault** | Run, board, table, flight, stick, a score with reasons, replay | Someone lands a skill in ten minutes that they couldn't at the start |
-| **3. Floor** | Tumbling passes, leaps and turns to music | A full routine takes 60 to 90 seconds and no two feel the same |
+| **3. Floor, on two sticks** | Tumbling passes that link, jumps and turns, then music | A full routine takes 60 to 90 seconds and no two feel the same |
 | **4. First season** | Skill ladder, routine builder, three meets, a rival | You want to play the next meet |
 | **5. Beam**, then **6. Bars** | The other two events | All-around competition works |
 | **7. The big stage** | Later seasons, arenas, daily challenge, two players taking turns | |

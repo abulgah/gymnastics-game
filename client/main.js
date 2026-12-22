@@ -1,6 +1,6 @@
 // Stick the Landing: the vault. The rules are in /shared; this file turns them into a gymnast, a camera, a score and a replay.
 import * as THREE from 'three'; import { DT, SHAPES } from '/shared/flight.js'; import { MAT, RUN, TABLE, toFloor, Vault, VAULTS, FAST } from '/shared/vault.js'; import { robot } from '/shared/robot.js';
-import { STRIDE } from '/shared/stride.js'; import { Gymnast, mix, pose, POSES } from './gymnast.js'; import { buildGym } from './gym.js'; import * as sound from './sound.js'; import { MEETS, standings } from '/shared/season.js';
+import { runPose } from './moves.js'; import { Gymnast, mix, pose, POSES } from './gymnast.js'; import { buildGym } from './gym.js'; import * as sound from './sound.js'; import { MEETS, standings } from '/shared/season.js'; import { FloorPlay } from './floorplay.js'; import { tumble } from '/shared/tumbler.js'; import * as sticks from './sticks.js';
 const $ = (id) => document.getElementById(id), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); }, V = (x, y, z) => new THREE.Vector3(x, y, z);
 const saved = (() => { try { return JSON.parse(localStorage.getItem('stl')) ?? {}; } catch { return {}; } })(), book = { clean: {}, best: {}, tries: {}, meets: {}, day: 1, ...saved }, save = () => { try { localStorage.setItem('stl', JSON.stringify(book)); } catch { /* private window: play on without saving */ } };
 const order = ['handspring', 'tuckfront', 'pikefront'], NEED = 3, open = (id) => { const i = order.indexOf(id); return i === 0 || (book.clean[order[i - 1]] ?? 0) >= NEED; }, helpFor = (id) => clamp(1 - (book.clean[id] ?? 0) * 0.25);
@@ -8,7 +8,7 @@ const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, p
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(38, 1, 0.1, 80), size = () => { renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
 const [girl, gym] = await Promise.all([Gymnast.load(), buildGym(scene, renderer)]); scene.add(girl.root); $('load').hidden = true;
 
-let id = 'handspring', v, held = false, bank = 0, meet = null, menu = false, lock = false, tape = [], replay = null, over = 0, script = null, off = null, hop = 0;
+let event = 'floor', floor, id = 'handspring', v, held = false, bank = 0, meet = null, menu = false, lock = false, tape = [], replay = null, over = 0, script = null, off = null, hop = 0;
 function start(next = id) { id = next; v = new Vault(id, { help: meet ? 0 : helpFor(id) }); menu = lock = false; tape = []; replay = null; over = 0; off = null; script = null; $('card').hidden = $('replay').hidden = true; skills(); say(); }
 function skills() { $('season').textContent = meet ? 'Leave meet' : 'Season'; $('skills').replaceChildren(...order.map((k, i) => { const b = document.createElement('button'), n = Math.min(NEED, book.clean[order[i - 1]] ?? 0); b.textContent = open(k) ? VAULTS[k].name : `${VAULTS[k].name} · land ${NEED - n} more`; b.disabled = !open(k); b.setAttribute('aria-pressed', k === id); b.onclick = () => { start(k); b.blur(); }; return b; })); }
 let told = ''; function say(t = '') { if (t !== told) $('say').textContent = told = t; }
@@ -36,18 +36,22 @@ function season() {
 }
 function results() {
   const m = MEETS[meet.i], s = standings(meet.i, book.day, meet.scores), old = book.meets[m.id]; book.day++; if (!old || s.mine > old.score) book.meets[m.id] = { place: s.place, score: s.mine, passed: s.passed || old?.passed }; else old.passed ||= s.passed; save(); meet = null; menu = true; $('replay').hidden = true;
-  const ul = el('ul', '', ''); ul.append(...s.all.map((x, i) => row(`${i + 1}  ${x.name}`, x.score.toFixed(2), x.you ? 'you' : ''))); $('card').replaceChildren(el('h2', '', s.place <= 3 ? `${nth(s.place)} place!` : `${nth(s.place)} place`), ul, el('p', '', s.passed ? m.win : `You need the top three or ${m.goal.toFixed(2)}. Coach Dani: “Good. Now we know what to work on.”`), el('p', '', `Willow Creek team: ${s.team.toFixed(2)}`), button('Continue', season)); $('card').hidden = false; skills(); if (s.place === 1) sound.hit('cheer', 0.8);
+  const ul = el('ul', '', ''); ul.append(...s.all.map((x, i) => row(`${i + 1}  ${x.name}`, x.score.toFixed(2), x.you ? 'you' : ''))); $('card').replaceChildren(el('h2', '', s.place <= 3 ? `${nth(s.place)} place!` : `${nth(s.place)} place`), ul, el('p', '', s.passed ? m.win : `You need the top three or ${m.goal.toFixed(2)}. Coach Dani: “Good. Now we know what to work on.”`), el('p', '', `Aiken team: ${s.team.toFixed(2)}`), button('Continue', season)); $('card').hidden = false; skills(); if (s.place === 1) sound.hit('cheer', 0.8);
 }
-// Input: one action. Space, a tap, or a gamepad button.
-const down = (e) => { if (e?.target?.closest?.('button')) return; sound.wake(); if (menu || lock) return; if (replay) { start(); return; } if (v.phase === 'done') { if (over > 1.1) start(); return; } held = true; }, up = () => { held = false; };
+// Which event is on: the floor (two sticks) or the vault (one button).
+function go(which, timed = false) {
+  event = which; document.body.dataset.event = which; for (const [k, on] of [['toFloor', which === 'floor' && !timed], ['toRoutine', which === 'floor' && timed], ['toVault', which === 'vault']]) $(k).setAttribute('aria-pressed', on); $('season').hidden = $('skills').hidden = which !== 'vault';
+  for (const k of ['goal', 'combo', 'beat', 'cheer', 'clock', 'keys']) $(k).replaceChildren(); $('balance').hidden = true; if (which === 'floor') { floor.start(timed); floor.light(); say(''); } else { gym.key.position.set(4, 11, 7); gym.key.target.position.set(2, 0, -0.5); gym.key.target.updateMatrixWorld(); start(); }
+}
+for (const [k, a] of [['toFloor', ['floor']], ['toRoutine', ['floor', true]], ['toVault', ['vault']]]) $(k).onclick = () => { go(...a); $(k).blur(); };
+sticks.anyone.press = () => sound.wake();
+// The vault's input: one action. Space, a tap, or a gamepad button.
+const down = (e) => { if (e?.target?.closest?.('button')) return; sound.wake(); if (event !== 'vault') return; if (menu || lock) return; if (replay) { start(); return; } if (v.phase === 'done') { if (over > 1.1) start(); return; } held = true; }, up = () => { held = false; };
 addEventListener('pointerdown', down); addEventListener('pointerup', up); addEventListener('pointercancel', up); addEventListener('blur', up); addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat) { e.preventDefault(); down(); } }); addEventListener('keyup', (e) => { if (e.code === 'Space') up(); });
 let pad = false; function gamepad() { const b = [...(navigator.getGamepads?.() ?? [])].some((g) => g?.buttons.slice(0, 4).some((x) => x.pressed)); if (b !== pad) { pad = b; b ? down() : up(); } }
 $('season').onclick = () => { season(); $('season').blur(); };
-$('replay').onclick = () => { $('card').hidden = $('replay').hidden = true; replay = { t: tape.at(0)?.t ?? 0, end: tape.at(-1)?.t ?? 0 }; const a = tape.find((f) => f.phase === 'toTable'); if (a) replay.t = a.t - 0.9; };
+$('replay').onclick = () => { $('replay').blur(); if (event === 'floor') return floor.watch(); $('card').hidden = $('replay').hidden = true; replay = { t: tape.at(0)?.t ?? 0, end: tape.at(-1)?.t ?? 0 }; const a = tape.find((f) => f.phase === 'toTable'); if (a) replay.t = a.t - 0.9; };
 
-// A real sprinter's stride (shared/stride.js); u is 0..2, a footfall at each whole number. The faster she goes, the bigger it gets.
-const ride = (k, u) => { const l = STRIDE[k], n = l.length, x = (((u / 2) * n + 8) % n + n) % n, i = Math.floor(x); return l[i] + (l[(i + 1) % n] - l[i]) * (x - i); };
-function runPose(u, k) { const o = { curl: 8, side: 4 * Math.sin(u * Math.PI), head: -10, grip: 34, out: 1 }; for (const s of 'LR') { o['hip' + s] = 6 + (ride('hip' + s, u) - 6) * (0.85 + 0.35 * k); o['knee' + s] = Math.max(2, ride('knee' + s, u) * (0.85 + 0.2 * k)); o['ank' + s] = ride('ank' + s, u); o['arm' + s] = ride('arm' + s, u) * (1.1 + 0.6 * k) + 8; o['elb' + s] = ride('elb' + s, u); o['armOut' + s] = 6 + ride('armOut' + s, u) * 0.6; } return pose(o); }
 const lerp = (a, b, k) => a + (b - a) * k;
 // Where she is this instant: hips, tilt and joints. `foot`: stand on this height. `hand`: pin the hands here.
 function shot(dt) {
@@ -85,6 +89,7 @@ function camera(f, dt, slow = false) {
 }
 let clock = 0, press = 0; const at = V();
 function step(real) {
+  if (event === 'floor') return floor.step(real);
   gamepad(); const near = v.phase === 'air' && v.help > 0.2 && toFloor(v.body, MAT + 0.8) < 0.34; const dt = Math.min(real, 0.05) * (near ? 0.55 : 1);
   if (replay) { replay.t += dt * (replay.t > replay.end - 1.4 ? 0.8 : 0.32); let i = tape.findIndex((f) => f.t >= replay.t); if (i < 0) { replay = null; $('card').hidden = $('replay').hidden = false; return; } const f = { ...tape[i], foot: null, hand: null }; draw(f); camera(f, real, true); return; }
   bank += dt; while (bank >= DT) { bank -= DT; v.tick(script ? script.shift() ?? false : held); }
@@ -93,6 +98,6 @@ function step(real) {
   const f = shot(dt); draw(f); last = f; clock += dt; if (v.phase !== 'ready') tape.push({ ...f, t: clock }); if (tape.length > 2400) tape.shift(); if (v.phase === 'done' && over >= 0.95 && !v.told) { v.told = true; finish(); }
   camera(f, real); say(hint()); $('speed').style.opacity = v.phase === 'run' ? 1 : 0; $('speed').firstElementChild.style.width = `${clamp((v.speed - 2) / (FAST - 2)) * 100}%`;
 }
-start(); let then = performance.now(), hand = false; renderer.setAnimationLoop((now) => { if (hand) return; step(Math.max(0, (now - then) / 1000)); then = now; renderer.render(scene, cam); });
+floor = new FloorPlay({ girl, cam, gym, book, save, done: () => go('floor') }); start(); go('floor'); let then = performance.now(), hand = false; renderer.setAnimationLoop((now) => { if (hand) return; step(Math.max(0, (now - then) / 1000)); then = now; renderer.render(scene, cam); });
 // For tests and pictures (?test): run the clock by hand and let the robot play.
-if (new URLSearchParams(location.search).has('test')) window.__game = { get v() { return v; }, get phase() { return v.phase; }, start, season, book, girl, cam, scene, renderer, robot(k, o) { start(k); const r = robot(k, { ...o, help: v.help }); script = r.log; return r.result; }, go(s, fps = 60) { hand = true; for (let i = 0; i < s * fps; i++) step(1 / fps); renderer.render(scene, cam); }, replay: () => $('replay').onclick(), aim(e, l, z = 30) { cam.position.set(...e); cam.lookAt(...l); cam.fov = z; cam.updateProjectionMatrix(); renderer.render(scene, cam); } };
+if (new URLSearchParams(location.search).has('test')) window.__game = { floor, to: go, tumble(plan, o) { const r = tumble(plan, { ...o, help: floor.f.help, timed: floor.timed }); floor.script = r.log; return r; },  get v() { return v; }, get phase() { return v.phase; }, start, season, book, girl, cam, scene, renderer, robot(k, o) { start(k); const r = robot(k, { ...o, help: v.help }); script = r.log; return r.result; }, go(s, fps = 60) { hand = true; for (let i = 0; i < s * fps; i++) step(1 / fps); renderer.render(scene, cam); }, replay: () => $('replay').onclick(), aim(e, l, z = 30) { cam.position.set(...e); cam.lookAt(...l); cam.fov = z; cam.updateProjectionMatrix(); renderer.render(scene, cam); } };
