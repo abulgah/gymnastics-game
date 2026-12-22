@@ -14,9 +14,15 @@
 
 All clips are shortened; some are layered or slowed.
 
+## Music (Freesound, all CC0 1.0)
+- Menus: [Electro Hip Hop Beat](https://freesound.org/people/Seth_Makes_Sounds/sounds/719540/) by Seth_Makes_Sounds
+- Home gym: [Rock Keeper](https://freesound.org/people/WelvynZPorterSamples/sounds/621380/), the oaks: [One](https://freesound.org/people/WelvynZPorterSamples/sounds/621376/), arenas: [Throttle](https://freesound.org/people/WelvynZPorterSamples/sounds/621382/), all by WelvynZPorterSamples
+
 ## Models, textures and light
 - The gymnast is built by `tools/gymnast.py` from the [MakeHuman](https://github.com/makehumancommunity/makehuman) base body, CC0 1.0. She isn't based on any real person.
-- [Poly Haven](https://polyhaven.com), CC0 1.0: wrestling_gym (light), wood_floor, terry_cloth, fabric_leather_02.
+- [Poly Haven](https://polyhaven.com), CC0 1.0: wrestling_gym (light), wood_floor, terry_cloth, fabric_leather_02, sunny_vondelpark (the park and its light).
+- The horse is [Hunt Museum - Horse Outside](https://sketchfab.com/3d-models/1cd8a30ce7594f369fbf7f68fc336f02) by The Hunt Museum, CC0 1.0, simplified and repainted.
+- Lettering: [Barlow Condensed](https://github.com/jpt/barlow) by The Barlow Project Authors, SIL Open Font License (`client/assets/fonts/OFL.txt`).
 
 ## Movement
 - The run is measured from the [Carnegie Mellon motion library](http://mocap.cs.cmu.edu), subject 9, free to use. "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."

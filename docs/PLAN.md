@@ -12,8 +12,8 @@
 
 | Game | What makes it good | What goes wrong | What we take |
 |---|---|---|---|
-| **Skate** | Pull back, flick: the stick does what the feet do. Getting better is *you* getting better; the skater has no stats | Smaller list of tricks, slower start | A few skills with real depth. No strength numbers to buy |
-| **Tony Hawk's Pro Skater** | Two-minute runs, chains where every extra trick risks everything, "one more go" | The list of tricks grew until it was clutter | Short routines, connection bonuses, restart in one second |
+| **Skate** | Pull back, flick: the stick does what the feet do. Getting better is *you* getting better; the skater has no stats | Smaller list of tricks, slower start | A few skills with real depth, all in the player's hands |
+| **Tony Hawk's Pro Skater** | Two-minute runs, chains where every extra trick risks everything, "one more go" | The list of tricks grew until it was clutter | Ninety-second shows, ten goals per place, letters, combos, stars to train with, restart in one second |
 | **OlliOlli World** | A well-timed landing scores more, but a poor one doesn't stop your flow. Forgiving and deep at once | Long tutorials | Landings graded, not pass or fail. Teach by doing, one thing at a time |
 | **EA's football games** | Real presentation, seasons, rivals, stakes | Players complain of samey seasons, busywork and menus | A season with a story and a goal at every meet. Few menus. Nothing to buy, ever |
 | **Pro Gymnast Simulator** | The physics is funny and satisfying once it clicks | Controls people call unintuitive and punishing | Real physics, but the game quietly helps, and helps less as you improve |
@@ -33,14 +33,14 @@ Sources are at the end.
 | **Left stick** | Forward: run. At take-off, still pushing is high and easy; letting go or pulling back spins harder | Sideways: twist |
 
 - **No skill is picked from a list.** The game works out what her body really did and names it. "Double back tuck full" happens because you turned over twice and twisted once.
-- **There are no strength numbers.** A double needs speed, a well-timed flick, a harder throw and a clean opening, all from you.
+- **Training helps, timing decides.** Stars raise six numbers a little. A double needs speed, a well-timed flick, a harder throw and a clean opening from you; a triple needs all of that and a fully trained gymnast.
 
 **From Tony Hawk: the pass is a combo**
-- Pulling back to land also loads the next flick. Flick as her feet hit and the skills **link**. The better the timing, the more power goes into the next one.
+- **Tumbling never pauses (owner, 22 December).** You call the next skill in the middle of this one: while her hands are down, or just before her feet land. Good timing puts more power into the next skill. Call nothing and she trips. Hold back to land instead. Her feet are down for less than a tenth of a second between skills.
 - The pass is only yours once she's standing. **Fall and you lose all of it.**
 - Repeats are worth less each time, so you have to learn more skills. Flip straight into flip earns a link bonus.
 - A turn on one foot is a balance, like a manual: hold it longer for more, and steer to stay up.
-- Coach's list: always one next goal, and one line on how to do it.
+- Each place has ten goals. The screen shows one next goal and one line on how to do it.
 
 **What makes it gymnastics and not a skateboard:** the floor is 17 metres and you can run out of it; she tires; a routine needs a jump, a turn, a front and a back flip; and there are two scores, difficulty and execution. Greed costs you execution.
 
@@ -51,7 +51,7 @@ Sources are at the end.
 | **Bars** | Flying | Pump with the right stick, let go at the right moment, catch by reaching |
 | **Beam** | Holding your breath | The turn's balance, all the time, with the floor's flicks on a 10 cm line |
 
-**Help that fades.** At first the game slows a little near the landing and lands small mistakes for you. It takes that away as you get better, and says so: "No help on that one. All you."
+**Help that fades.** At first the game forgives late flicks and lands small mistakes for you. It fades as you finish goals. In front of judges there's none.
 
 **Falling is never the end.** She lands soft, laughs or shakes it off, and you're standing on the runway again a second later. No injuries.
 
@@ -59,7 +59,8 @@ Sources are at the end.
 
 - **Learn skills the real way.** Cartwheel → round-off → back handspring → back tuck → layout → full twist. You unlock the next one by *landing* the last, in the foam pit first, then the soft mat, then the hard floor.
 - **Build your own routine.** Pick skills and connections and watch the start value climb. A clean easy routine can beat a messy hard one.
-- **A career with seasons.** Small-town gym → local meets → State → Regionals → Nationals → the world stage. Each season has six to eight meets, a goal, a coach, teammates and a rival who might turn into a friend. Team score matters: sometimes your safe routine is what the team needs.
+- **The career (built).** Aiken Gymnastics → a show under the oaks → State → Nationals. Shows are for points and goals; meets are for medals. Next places to add: a night show downtown, Regionals, then the world stage.
+- **Seasons, later.** Small-town gym → local meets → State → Regionals → Nationals → the world stage. Each season has six to eight meets, a goal, a coach, teammates and a rival who might turn into a friend. Team score matters: sometimes your safe routine is what the team needs.
 - **Meets feel different.** A squeaky school gym, a big arena, a bad warm-up, last to go with the team half a point behind.
 - **The judges show their work.** After each routine you see every deduction, with the exact frame it happened. It turns "why did I get a 9.1?" into "I'll fix my knees".
 - **Slow-motion replays** of your best skills, from the angles TV uses. Save them.
@@ -79,7 +80,7 @@ Semi-realistic, in small rooms, so nearly everything goes into the gymnast, the 
 - No ads, no purchases, no chat with strangers, nothing collected about the player.
 - **No weight, diet or body scores.** The coach talks about strength, courage and practice.
 - The gymnasts are invented people. We never build one from a photo of a real child.
-- Dressed for the sport, long-sleeved leotard with shorts as the starting outfit. Cameras show the whole body the way TV does, never low or close.
+- Dressed for the sport, long-sleeved leotard with full-length leggings. Cameras show the whole body the way TV does, never low or close.
 - Our own level names, meets and logos. No real federation, Olympic or brand marks.
 - Free assets with their licences recorded. Nothing bought without asking.
 - Completely separate from BLACKOUT.

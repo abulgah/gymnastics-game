@@ -20,7 +20,10 @@ export function value(k) {
   return r2([0, 0.2, 0.8, 1.6][Math.min(3, k.flips)] + { tuck: 0, pike: 0.1, layout: 0.2 }[k.shape] * k.flips + k.halves * 0.1 * k.flips);
 }
 export class Floor {
-  constructor({ help = 0, timed = false } = {}) { Object.assign(this, { help, timed, phase: 'stand', t: 0, clock: 0, u: 0.5, way: 1, speed: 0, twist: 0, tired: 0, body: null, pulled: -9, was: 'mid', next: null, tap: null, soft: null, pass: [], done: [], passes: [], seen: {}, cuts: [], out: false, over: false, wobble: 0, tip: 0, events: [], seed: 7 }); }
+  constructor({ help = 0, timed = false, stats = null, show = false, limit = show ? 90 : LIMIT, letters = [] } = {}) {
+    const s = (k) => ((stats?.[k] ?? 5) - 5) / 5; this.able = { top: FAST * (1 + 0.05 * s('speed')), up: 1 + 0.035 * s('power'), spin: 1 + 0.07 * s('spin'), steady: 1 - 0.3 * s('balance'), feet: 0.09 * s('landing'), tire: 1 - 0.4 * s('stamina') }; // stats: 0 to 10, and 5 is the plain rules. They nudge; timing still decides.
+    Object.assign(this, { limit, show, letters, taken: [], points: 0, glow: 0, lit: 0, litTimes: 0, sticks: 0 }); Object.assign(this, { help, timed, phase: 'stand', t: 0, clock: 0, u: 0.5, way: 1, speed: 0, twist: 0, tired: 0, body: null, pulled: -9, was: 'mid', next: null, tap: null, soft: null, pass: [], done: [], passes: [], seen: {}, cuts: [], out: false, over: false, wobble: 0, tip: 0, events: [], seed: 7 });
+  }
   say(e, more) { this.events.push({ e, ...more }); }
   cut(n, why) { if (n >= 0.05) this.cuts.push({ n: r2(n), why, at: this.clock }); }
   get facing() { return Math.cos(this.twist) >= 0 ? 1 : -1; }
@@ -30,10 +33,14 @@ export class Floor {
     return fresh && zone !== 'back' && zone !== 'mid' && this.clock - this.pulled < 0.24 ? zone : null;
   }
   tick(i, dt = DT) {
-    i = this.stick = { lx: 0, ly: 0, rx: 0, ry: 0, ...i }; this.t += dt; this.clock += dt; const flick = this.read(i); this.zone = this.was; this[this.phase]?.(i, flick, dt);
+    i = this.stick = { lx: 0, ly: 0, rx: 0, ry: 0, ...i }; this.t += dt; this.clock += dt; if (this.lit > 0) this.lit = Math.max(0, this.lit - dt); const flick = this.read(i); this.zone = this.was; this[this.phase]?.(i, flick, dt); if (this.letters.length) this.reach();
     if (this.phase === 'stand' || this.phase === 'settle') this.tired = Math.max(0, this.tired - dt * 0.05);
-    if (this.timed && !this.over && this.clock >= LIMIT && (this.phase === 'stand' || this.phase === 'run')) { this.over = true; this.phase = 'end'; this.t = 0; this.result = this.score(); this.say('end', { score: this.result }); }
+    if (this.timed && !this.over && this.clock >= this.limit && (this.phase === 'stand' || this.phase === 'run')) { this.over = true; this.phase = 'end'; this.t = 0; this.result = this.score(); this.say('end', { score: this.result }); }
   }
+  // Letters hang along the diagonal. Her hips have to pass through them.
+  reach() { const y = this.phase === 'air' ? this.body.y : 0.86; for (const [n, [u, h]] of this.letters.entries()) if (!this.taken.includes(n) && Math.abs(this.u - u) < 0.5 && Math.abs(y - h) < 0.42 && this.phase !== 'stand') { this.taken.push(n); this.say('letter', { n }); } }
+  shine(n) { if (this.lit > 0) { if (n < -0.5) this.lit = this.glow = 0; return; } this.glow = clamp(this.glow + n); if (this.glow >= 1) { this.glow = 0; this.lit = 16; this.litTimes++; this.say('lit'); } }
+  get tally() { return { points: this.points, letters: this.taken, lit: this.litTimes, sticks: this.sticks, skills: this.done, passes: this.passes }; }
   to(phase) { this.phase = phase; this.t = 0; }
   stand(i, flick, dt) {
     const home = this.u < LONG / 2 ? 0.5 : LONG - 0.5; this.walking = Math.abs(this.u - home) > 0.05; if (this.walking) this.u += Math.sign(home - this.u) * Math.min(Math.abs(home - this.u), dt * 2.6);
@@ -41,7 +48,7 @@ export class Floor {
     else if (flick === 'up') { this.to('leap'); this.say('leap'); } else if (flick) { this.spun = 0; this.tip = 0.02 * (flick === 'left' ? -1 : 1); this.tipping = 0; this.hand = flick === 'left' ? -1 : 1; this.to('turn'); this.say('spin'); }
   }
   run(i, flick, dt) {
-    if (i.ly > 0.2) this.speed += (FAST + 0.2 - this.speed) * dt * 1.15; else this.speed -= dt * 5; this.move(this.speed * dt); this.steps += dt * (2.4 + this.speed * 0.36); if (Math.floor(this.steps) !== this.foot) { this.foot = Math.floor(this.steps); this.say('foot'); }
+    if (i.ly > 0.2) this.speed += (this.able.top + 0.2 - this.speed) * dt * 1.15; else this.speed -= dt * 5; this.move(this.speed * dt); this.steps += dt * (2.4 + this.speed * 0.36); if (Math.floor(this.steps) !== this.foot) { this.foot = Math.floor(this.steps); this.say('foot'); }
     if (this.speed < 1.2) return this.to('stand'); if (this.room() < 0.6) { this.speed = 0; return this.to('stand'); }
     if (this.was === 'back') { this.to('hurdle'); this.say('load'); } else if (flick) this.go(flick, 0.3, i);
   }
@@ -55,8 +62,8 @@ export class Floor {
     if (where !== 'up') {
       this.k = { kind: 'hands', from, turn: where === 'right' }; this.last = 0.62 - 0.12 * (this.speed / FAST); this.to('hands'); return;
     }
-    const p = this.power = clamp(0.64 * (this.speed / FAST) + 0.36 * q + 0.06 * this.help) * (1 - 0.22 * this.tired), high = clamp(i.ly, -1, 1);
-    this.body = launch({ x: 0, y: 0.98, vx: 1.2 + this.speed * 0.2, vy: (2.75 + 2.1 * p + 0.22 * high) * (from > 0 ? 0.96 : 1), angle: 0.06, spin: (0.92 + 0.72 * p) * (0.92 - 0.14 * high) });
+    const p = this.power = clamp(0.64 * (this.speed / FAST) + 0.36 * q + 0.06 * this.help) * (1 - 0.22 * this.tired) + (this.lit > 0 ? 0.03 : 0), high = clamp(i.ly, -1, 1);
+    this.body = launch({ x: 0, y: 0.98, vx: 1.2 + this.speed * 0.2, vy: (2.75 + 2.1 * p + 0.22 * high) * (from > 0 ? 0.96 : 1) * this.able.up, angle: 0.06, spin: (0.92 + 0.72 * p) * (0.92 - 0.14 * high) * this.able.spin });
     Object.assign(this.body, { twist: this.twist, wrap: 0, fold: { tuck: 0, pike: 0 } }); this.low = false; this.to('air');
   }
   // The next skill, called mid-skill. The first call is the one she commits to.
@@ -67,7 +74,7 @@ export class Floor {
   air(i, flick, dt) {
     const b = this.body, z = this.was, left = this.floorIn(); if (z !== 'back') this.low = left < 0.34 && b.vy < 0; if (this.tap && b.vy < 0 && left < (this.tap === 'up' ? 0.42 : 0.34)) this.call(this.tap, left - SPOT, 0.09); const shape = this.next ? 'straight' : z === 'back' && !this.low ? 'tuck' : z === 'left' || z === 'right' ? 'pike' : 'straight', s = SHAPES[shape], snap = 1 - Math.exp(-dt / 0.085);
     const tw = Math.abs(i.lx) > 0.3 ? i.lx : 0; b.wrap += ((tw ? 1 : 0) - b.wrap) * (1 - Math.exp(-dt / 0.08)); const want = shape === 'straight' ? s.i - 0.045 * b.wrap : s.i; b.i += (want - b.i) * snap; b.legs += (s.legs - b.legs) * snap; if (shape !== 'straight') b.fold[shape] += dt;
-    const long = clamp((b.i - 0.085) / 0.14); b.twistRate += (tw * 20.5 * (0.4 + 0.6 * long) - b.twistRate) * (1 - Math.exp(-dt / (tw ? 0.09 : 0.05))); this.shape = shape;
+    const long = clamp((b.i - 0.085) / 0.14); b.twistRate += (tw * 20.5 * this.able.spin * (0.4 + 0.6 * long) - b.twistRate) * (1 - Math.exp(-dt / (tw ? 0.09 : 0.05))); this.shape = shape;
     b.vy -= G * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.angle += (b.spin / b.i) * dt; b.twist += b.twistRate * dt; b.t += dt; b.peak = Math.max(b.peak, b.y); this.twist = b.twist; this.move(b.vx * dt); this.down(i);
     if (b.vy < 0 && b.y <= Math.max(0.3, b.legs * Math.cos(b.angle))) this.landed();
   }
@@ -75,12 +82,12 @@ export class Floor {
   down() { if (this.was === 'back' && this.low) this.soft ??= this.clock; else if (this.was !== 'back') this.soft = null; }
   landed() {
     const b = this.body, rate = b.spin / b.i, flips = Math.round((b.angle - 0.06) / TAU), off = lean(b.angle) + 0.05 * rate, turned = b.twist - this.start.twist, halves = Math.round(Math.abs(turned) / Math.PI), tw = Math.abs(Math.abs(turned) - halves * Math.PI), open = (b.legs - 0.36) / 0.5;
-    let bad = Math.abs(off) * 1.75 + Math.max(0, tw - 0.25) * 0.75 + Math.max(0, 0.8 - open) * 0.8 + (this.soft === null && !this.next ? 0.4 : 0); bad = Math.max(0, bad - this.help * 0.32); const grade = bad < 0.26 ? 0 : bad < 0.52 ? 1 : bad < 0.88 ? 2 : bad < 1.3 ? 3 : 4, f = b.fold, shape = f.tuck > 0.12 && f.tuck >= f.pike ? 'tuck' : f.pike > 0.12 ? 'pike' : 'layout';
-    const k = { kind: 'salto', from: this.start.from, flips, halves, shape }, l = { grade, name: ['stick', 'hop', 'step', 'steps', 'fall'][grade], off, tw, way: off < 0 ? 'short' : 'over', open }; this.twist = this.start.twist + Math.sign(turned) * halves * Math.PI; this.speed *= 0.74; this.tired = clamp(this.tired + value(k) * 0.13);
-    if (grade === 4) { this.cut(1, `Fall on ${name(k).toLowerCase()}`); this.lost = this.pass; this.pass = []; this.next = null; this.l = l; this.fell = k; this.to('fall'); this.say('land', { ...l, k }); return; }
-    this.cut([0, 0.1, 0.2, 0.4][grade], `${name(k)}: ${['', 'small hop', 'a step', 'several steps'][grade]}`); this.add(k); this.pass.at(-1).grade = grade; this.say('land', { ...l, k }); this.contact(l);
+    let bad = Math.abs(off) * 1.75 + Math.max(0, tw - 0.25) * 0.75 + Math.max(0, 0.8 - open) * 0.8 + (this.soft === null && !this.next ? 0.4 : 0); bad = Math.max(0, bad - this.help * 0.32 - this.able.feet); const grade = bad < 0.26 ? 0 : bad < 0.52 ? 1 : bad < 0.88 ? 2 : bad < 1.3 ? 3 : 4, f = b.fold, shape = f.tuck > 0.12 && f.tuck >= f.pike ? 'tuck' : f.pike > 0.12 ? 'pike' : 'layout';
+    const k = { kind: 'salto', from: this.start.from, flips, halves, shape }, l = { grade, name: ['stick', 'hop', 'step', 'steps', 'fall'][grade], off, tw, way: off < 0 ? 'short' : 'over', open }; this.twist = this.start.twist + Math.sign(turned) * halves * Math.PI; this.speed *= 0.74; this.tired = clamp(this.tired + value(k) * 0.13 * this.able.tire);
+    if (grade === 4) { this.cut(1, `Fall on ${name(k).toLowerCase()}`); this.lost = this.pass; this.pass = []; this.shine(-1); this.next = null; this.l = l; this.fell = k; this.to('fall'); this.say('land', { ...l, k }); return; }
+    this.cut([0, 0.1, 0.2, 0.4][grade], `${name(k)}: ${['', 'small hop', 'a step', 'several steps'][grade]}`); this.add(k); this.pass.at(-1).grade = grade; if (!grade) this.sticks++; this.shine([0.24, 0.14, 0.05, -0.15][grade]); this.say('land', { ...l, k }); this.contact(l);
   }
-  add(k) { const n = name(k), times = this.pass.filter((x) => x.name === n).length + (this.seen[n] ?? 0), v = r2(value(k) * [1, 0.5, 0.2, 0][Math.min(3, times)]), prev = this.pass.at(-1), link = prev && k.kind === 'salto' && prev.k.kind === 'salto' && k.flips ? 0.2 : 0; this.pass.push({ k, name: n, v, link, q: this.q }); this.say('skill', { name: n, v, link, k }); }
+  add(k) { const n = name(k), times = this.pass.filter((x) => x.name === n).length + (this.seen[n] ?? 0), v = r2(value(k) * [1, 0.5, 0.2, 0][Math.min(3, times)]), prev = this.pass.at(-1), link = prev && k.kind === 'salto' && prev.k.kind === 'salto' && k.flips ? 0.2 : 0; this.pass.push({ k, name: n, v, link, q: this.q }); this.say('skill', { name: n, v, link, k }); if (k.kind !== 'jump') this.shine(this.q > 0.6 ? 0.06 : -0.03); }
   contact(l) { this.l = l; this.answered = !!this.next || this.was === 'back' || l.grade > 1; this.to('punch'); this.say('feet'); }
   // Feet on the floor. If the next skill has been called it goes straight on; holding back lands it; a flick a moment late still goes, badly.
   punch(i, flick, dt) {
@@ -91,15 +98,15 @@ export class Floor {
   // All that speed and nowhere to put it. While she's still learning she staggers out of it; later she goes down.
   trip() {
     const k = this.pass.at(-1).k, down = this.help < 0.5; this.l = { grade: down ? 4 : 3, name: down ? 'fall' : 'steps', off: 0.35, tw: 0, way: 'trip' }; this.say('land', { ...this.l, k });
-    if (!down) { this.cut(0.4, `Tripped out of ${name(k).toLowerCase()}`); return this.bank(); } this.cut(1, `Tripped after ${name(k).toLowerCase()}`); this.lost = this.pass; this.pass = []; this.fell = k; this.body = { y: 0.8 }; this.to('fall');
+    if (!down) { this.cut(0.4, `Tripped out of ${name(k).toLowerCase()}`); return this.bank(); } this.cut(1, `Tripped after ${name(k).toLowerCase()}`); this.lost = this.pass; this.pass = []; this.shine(-1); this.fell = k; this.body = { y: 0.8 }; this.to('fall');
   }
-  bank() { const p = this.pass, sum = r2(p.reduce((s, x) => s + x.v + x.link, 0)); for (const x of p) this.seen[x.name] = (this.seen[x.name] ?? 0) + 1; this.done.push(...p); this.passes.push({ skills: p, sum }); this.pass = []; this.next = null; this.speed = 0; this.out = false; this.to('settle'); this.say('bank', { sum, n: p.length, skills: p }); }
+  bank() { const p = this.pass, sum = r2(p.reduce((s, x) => s + x.v + x.link, 0)); for (const x of p) this.seen[x.name] = (this.seen[x.name] ?? 0) + 1; this.done.push(...p); const times = p.length, points = Math.round(sum * 100) * 10 * times * (this.lit > 0 ? 2 : 1); this.points += points; this.passes.push({ skills: p, sum, points }); this.pass = []; this.next = null; this.speed = 0; this.out = false; this.to('settle'); this.say('bank', { sum, n: times, skills: p, points, doubled: this.lit > 0 }); }
   settle() { if (this.t > 0.85) { this.twist = 0; this.to('stand'); } }
   fall() { if (this.t === 0) return; this.speed = 0; if (this.t > 1.5) { this.twist = 0; this.out = false; this.to('stand'); } }
   leap(i, flick) { this.k = { kind: 'jump' }; if (this.t > 0.62) { this.q = 1; this.add(this.k); this.bank(); } }
   // A turn on one foot is a balance, like a manual: she tips, you catch her with the left stick. The longer you hold, the harder it gets.
   turn(i, flick, dt) {
-    const speed = 7.6 - 0.35 * this.t; this.spun += speed * dt; this.seed = (this.seed * 16807) % 2147483647; const gust = this.seed / 2147483647 - 0.5; this.tipping += (this.tip * (5 + this.t * 1.6) + gust * 3.2 + i.lx * 3.4 - this.tipping * 1.1) * dt; this.tip += this.tipping * dt;
+    const speed = 7.6 - 0.35 * this.t; this.spun += speed * dt; this.seed = (this.seed * 16807) % 2147483647; const gust = this.seed / 2147483647 - 0.5; this.tipping += (this.tip * (5 + this.t * 1.6) * (0.5 + 0.5 * this.able.steady) + gust * 3.2 * this.able.steady + i.lx * 3.4 - this.tipping * 1.1) * dt; this.tip += this.tipping * dt;
     const rounds = Math.floor((this.spun + 0.5) / TAU), let_go = this.was === 'mid' || this.was === 'up'; if (Math.abs(this.tip) > 1 - 0) { this.cut(0.3, 'Lost balance in a turn'); this.pass = []; this.say('wobble'); this.speed = 0; this.l = { grade: 2, off: 0 }; return this.to('settle'); }
     if ((let_go && rounds >= 1) || rounds >= 6) { this.q = 1; this.k = { kind: 'turn', rounds }; const loose = Math.abs(this.spun - rounds * TAU); if (loose > 0.9) this.cut(0.1, 'Turn not finished square'); this.add(this.k); this.l = { grade: 0, off: 0 }; this.bank(); }
   }

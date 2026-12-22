@@ -27,6 +27,8 @@ export class Gymnast {
     this.toDown = {}; for (const n in this.dir) this.toDown[n] = Q().setFromUnitVectors(this.dir[n], /foot/.test(n) ? V(0, -0.35, 0.94).normalize() : down);
     this.now = { ...POSES.stand }; this.set(this.now);
   }
+  // A different leotard: only the suit's three colours change.
+  wear(l) { this.scene.traverse((o) => { if (o.isMesh && o.material.name === 'suit') { const u = o.material.userData.u; u.uA.value.set(l.main ?? LOOK.main); u.uB.value.set(l.trim ?? LOOK.trim); u.uC.value.set(l.legs ?? LOOK.legs); } }); }
   // Turns a joint: `delta` is how far the bone has turned from how she was modelled, seen from her own front.
   put(n, delta, parent) { this.d[n].copy(delta); this.b[n].quaternion.copy(this.rest[parent]).premultiply(this.d[parent]).invert().multiply(delta).multiply(this.rest[n]); }
   set(p) {
@@ -53,7 +55,7 @@ export const LOOK = { skin: '#c98f6d', hair: '#2a170d', eye: '#5a3a1e', main: '#
 const NOISE = `float h1(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);} float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
 function dress(kind, at, look) {
   const c = { ...LOOK, ...look }, col = (h) => new THREE.Color(h), g3 = (a) => V(a[0], a[2], -a[1]);
-  const m = new THREE.MeshPhysicalMaterial({ side: kind === 'suit' || kind === 'hair' ? THREE.DoubleSide : THREE.FrontSide }); m.name = kind; const u = { uEye: { value: g3(at.eyeL) }, uMouth: { value: g3(at.mouth) }, uNeck: { value: g3(at.neck) }, uCrown: { value: g3(at.crown) }, uA: { value: col(c.main) }, uB: { value: col(c.trim) }, uC: { value: col(c.legs) } };
+  const m = new THREE.MeshPhysicalMaterial({ side: kind === 'suit' || kind === 'hair' ? THREE.DoubleSide : THREE.FrontSide }); m.name = kind; const u = m.userData.u = { uEye: { value: g3(at.eyeL) }, uMouth: { value: g3(at.mouth) }, uNeck: { value: g3(at.neck) }, uCrown: { value: g3(at.crown) }, uA: { value: col(c.main) }, uB: { value: col(c.trim) }, uC: { value: col(c.legs) } };
   let body = '';
   if (kind === 'skin') { m.color = col(c.skin); m.roughness = 0.52; m.sheen = 0.35; m.sheenRoughness = 0.6; m.sheenColor = col('#ff9a78'); u.uB.value = col(c.hair);
     body = `vec3 e=vec3(abs(r.x)-uEye.x,r.y-uEye.y,r.z-uEye.z); float front=smoothstep(-.03,.0,e.z);

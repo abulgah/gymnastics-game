@@ -2,10 +2,11 @@
 import * as THREE from 'three'; import { RGBELoader } from 'three/addons/loaders/RGBELoader.js'; import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { MAT, RUN, TABLE } from '/shared/vault.js';
 const tl = new THREE.TextureLoader();
-function stuff(name, rep, o = {}) { const t = (k, srgb) => { const x = tl.load(`assets/${name}_${k}.jpg`); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(...rep); x.anisotropy = 8; if (srgb) x.colorSpace = THREE.SRGBColorSpace; return x; }, arm = t('arm'); return new THREE.MeshStandardMaterial({ map: o.plain ? null : t('diff', true), normalMap: t('nor'), roughnessMap: arm, aoMap: arm, ...o.mat }); }
-const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-export async function buildGym(scene, renderer) {
-  const env = await new RGBELoader().loadAsync('assets/wrestling_gym.hdr'); env.mapping = THREE.EquirectangularReflectionMapping; const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(env).texture; scene.environmentIntensity = 0.42; scene.background = new THREE.Color('#1a1d22'); env.dispose();
+export function stuff(name, rep, o = {}) { const t = (k, srgb) => { const x = tl.load(`assets/${name}_${k}.jpg`); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(...rep); x.anisotropy = 8; if (srgb) x.colorSpace = THREE.SRGBColorSpace; return x; }, arm = t('arm'); return new THREE.MeshStandardMaterial({ map: o.plain ? null : t('diff', true), normalMap: t('nor'), roughnessMap: arm, aoMap: arm, ...o.mat }); }
+export const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+export async function buildGym(renderer) {
+  const scene = new THREE.Group(); // everything hangs off one group, so the gym can be put away when she travels
+  const env = await new RGBELoader().loadAsync('assets/wrestling_gym.hdr'); env.mapping = THREE.EquirectangularReflectionMapping; const pm = new THREE.PMREMGenerator(renderer); const shine = pm.fromEquirectangular(env).texture; env.dispose();
   const add = (geo, mat, x, y, z, o = {}) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (o.r) m.rotation.set(...o.r); m.castShadow = o.cast ?? true; m.receiveShadow = true; scene.add(m); return m; };
   const box = (w, h, d, r = 0.02) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.1, h / 2.1, d / 2.1)), cyl = (r, h, n = 24, r2 = r) => new THREE.CylinderGeometry(r2, r, h, n);
   const W = 50, DZ = 27, H = 8.2, cx = -6, cz = -5;
@@ -44,5 +45,5 @@ export async function buildGym(scene, renderer) {
   for (let i = 0; i < 4; i++) add(box(2.6, 0.24, 1.3, 0.05), i % 2 ? hide : vinyl, 12.5, 0.14 + i * 0.25, -3.4 - (i % 2) * 0.06);
   const sign = canvas(2048, 256, (g, w, h) => { g.fillStyle = '#1b2f6b'; g.fillRect(0, 0, w, h); g.fillStyle = '#f3f5fb'; g.font = '700 118px Georgia'; g.textAlign = 'center'; g.fillText('AIKEN GYMNASTICS', w / 2, 165); g.fillStyle = '#d9a93a'; g.fillRect(120, 205, w - 240, 8); }); add(new THREE.PlaneGeometry(11, 1.38), new THREE.MeshStandardMaterial({ map: sign, roughness: 0.8 }), 3, 3.55, back + 0.1, { cast: false });
   ['STATE 2019', 'REGIONALS 2021', 'STATE 2023', 'TEAM SPIRIT 2024', 'STATE 2025'].forEach((t, i) => { const [a, b] = t.split(/ (?=\d)/), m = canvas(256, 400, (g, w, h) => { g.fillStyle = ['#7c1f2b', '#1b2f6b', '#1f5a46'][i % 3]; g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0); g.lineTo(w, h - 60); g.lineTo(w / 2, h); g.lineTo(0, h - 60); g.fill(); g.fillStyle = '#f4f1e6'; g.textAlign = 'center'; g.font = '700 34px Georgia'; g.fillText(a, w / 2, 130, w - 24); g.font = '700 76px Georgia'; g.fillText(b, w / 2, 230); }); add(new THREE.PlaneGeometry(1.1, 1.72), new THREE.MeshStandardMaterial({ map: m, transparent: true, roughness: 0.9 }), -13 + i * 1.7, 3.6, back + 0.1, { cast: false }); });
-  return { board: top, ply, tableTop, key };
+  return { root: scene, env: shine, envPower: 0.42, turn: 0, bg: new THREE.Color('#1a1d22'), exposure: 1.35, board: top, ply, tableTop, key, tick() {} };
 }

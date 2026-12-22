@@ -3,15 +3,15 @@
 import { DT, G, SHAPES, TAU } from './flight.js'; import { CALL, Floor, LONG, SPOT } from './floor.js';
 // How hard to throw it: a tuck needs little, a layout or a second flip needs a lot.
 const lean = (m) => typeof m === 'string' ? 1 : m.high ?? (m.flips > 1 ? (m.shape === 'tuck' ? -0.2 : -1) : m.shape === 'tuck' ? 1 : m.shape === 'pike' ? 0.8 : m.halves ? 0.35 : -0.8);
-export function tumble(plan, { slop = 0, help = 0, seed = 1, runup = null, timed = false, limit = 90 } = {}) {
-  const f = new Floor({ help, timed }); let a = seed * 7919 + 3; const rnd = () => { a = (a * 16807) % 2147483647; return a / 2147483647; }, err = () => (rnd() + rnd() + rnd() - 1.5) * 1.15 * slop, log = [];
+export function tumble(plan, { slop = 0, help = 0, seed = 1, runup = null, timed = false, limit = 90, ...more } = {}) {
+  const f = new Floor({ help, timed, ...more }); let a = seed * 7919 + 3; const rnd = () => { a = (a * 16807) % 2147483647; return a / 2147483647; }, err = () => (rnd() + rnd() + rnd() - 1.5) * 1.15 * slop, log = [];
   let n = 0, m = -1, i = {}, flickAt = null, mv = null, air = null, queued = null;
   const RIGHT = { up: { rx: 0, ry: 1 }, left: { rx: -1, ry: 0 }, right: { rx: 1, ry: 0 } }, next = () => plan[n]?.[m + 1], dir = (x) => typeof x === 'string' ? x : 'up';
-  while (f.clock < limit && !f.over) {
+  while (f.clock < limit + 20 && !f.over) {
     const p = f.phase; i = { lx: 0, ly: 0, rx: 0, ry: 0 };
     if (p === 'stand') { if (n >= plan.length) { if (!timed) break; } else if (plan[n] === 'jump' || plan[n]?.[0] === 'turn') { if (f.t < 0.1) i.ry = -1; else Object.assign(i, plan[n] === 'jump' ? RIGHT.up : RIGHT.right); } else if (!f.walking) i.ly = 1; }
     else if (p === 'turn') { const want = plan[n][1]; i.rx = f.spun < want * TAU - 0.15 ? 1 : 0; i.lx = Math.max(-1, Math.min(1, -(f.tip * 3.5 + f.tipping * 1.1))); }
-    else if (p === 'run') { i.ly = 1; const go = runup ?? 6.2; if ((f.way > 0 ? f.u : LONG - f.u) >= go) { i.ry = -1; flickAt = f.clock + 0.3 + err(); } }
+    else if (p === 'run') { i.ly = 1; const go = (Array.isArray(runup) ? runup[n] : runup) ?? 6.2; if ((f.way > 0 ? f.u : LONG - f.u) >= go) { i.ry = -1; flickAt = f.clock + 0.3 + err(); } }
     else if (p === 'hurdle') { i.ly = 1; if (f.clock >= flickAt) { m++; mv = plan[n][m]; Object.assign(i, RIGHT[dir(mv)]); i.ly = lean(mv); air = null; } else i.ry = -1; }
     else if (p === 'hands') { const nx = next(); if (!nx) i.ry = f.t > f.last * 0.6 ? -1 : 0; else { flickAt ??= f.clock - f.t + CALL * f.last + err(); if (f.clock >= flickAt && !queued) { queued = nx; Object.assign(i, RIGHT[dir(nx)]); } } }
     else if (p === 'air') {
