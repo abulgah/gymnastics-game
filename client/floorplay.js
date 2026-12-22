@@ -46,7 +46,7 @@ export class FloorPlay {
   shout(t) { $('cheer').replaceChildren(el('span', '', t)); this.cheerAt = this.clock; }
   // In front of judges: both scores, live. And the routine she built, ticking itself off.
   marks() { const j = $('judges'), on = this.mode.kind === 'meet'; j.hidden = !on; if (!on) return; const f = this.f, best = counting(f.done); $('jd').textContent = (best.reduce((s, x) => s + x.l / 10, 0) + needs(f.level, f.event).filter((n) => n.ok(f)).length * 0.5).toFixed(1); $('je').textContent = Math.max(0, 10 - f.cuts.reduce((s, c) => s + c.n, 0)).toFixed(1); }
-  todo() { const P = PIECES[this.kind_], L = this.mode.kind === 'show' ? [] : (this.mode.career?.plan?.[this.kind_] ?? []); $('todo').replaceChildren(...L.map((id) => { const p = P.find((x) => x.id === id); return el('li', p.has(this.f) ? 'done' : '', p.name); })); }
+  todo() { const P = PIECES[this.kind_] ?? [], L = this.mode.kind === 'show' ? [] : (this.mode.career?.plan?.[this.kind_] ?? []); $('todo').replaceChildren(...L.map((id) => { const p = P.find((x) => x.id === id); return el('li', p.has(this.f) ? 'done' : '', p.name); })); }
   check(what) { this.marks(); this.todo(); const g = this.career?.check(what) ?? []; if (!g.length) return; this.won.push(...g); this.shout(g.length > 1 ? `${g.length} goals done!` : g[0].skill ? `${g[0].name}!` : `${g[0].name}: done!`); sound.hit('cheer', 0.5, 1.05, 0.2); this.list(); }
   // Where she is right now. `foot`: stand her on this height above the mat. `clip`: a recorded move instead of a pose.
   shot(dt) {

@@ -23,9 +23,12 @@
 - 👀 Is it too easy or too hard for a person?
 - ⬜ Event finals at the World Finals
 
-## 3 · A gym to walk around (next)
-- ⬜ Aiken Gymnastics as the home screen: floor, beams, bars, foam pit, trampoline, vault runway, locker room, coach's office, trophies, leotard shop. Walk up and start
-- ⬜ Coach Dani and teammates in the room
+## 3 · A gym to walk around
+- ✅ Aiken Gymnastics: spring floor, three beams, bars, trampoline, foam pit, vault runway, locker room, coach's office, trophy case, leotard shop, conditioning corner. Walk up and start
+- ✅ The trampoline: bounce, flip, twist. The pit forgives everything, and practice there counts toward new skills
+- ✅ Coach Dani and teammates in the room, with something to say
+- 👀 Is it easy to find your way, and does the camera behave?
+- ⬜ Walking uses the running movement slowed down: needs a real recorded walk
 
 ## 4 · Her
 - ⬜ A better face, eyes that look and blink, expressions

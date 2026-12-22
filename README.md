@@ -6,6 +6,10 @@ A gymnastics game for a girl who does gymnastics. *Working title: she gets to pi
 
 ![The front page](docs/screens/front.jpg)
 
+![Walking around the gym](docs/screens/gym.jpg)
+
+Pick **Walk in** and wander around the gym. Walk up to a beam, the foam pit, the trophy case or a teammate, and press E (or tap).
+
 ## Play it
 
 1. Install [Node](https://nodejs.org) (version 20 or newer).

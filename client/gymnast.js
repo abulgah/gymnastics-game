@@ -1,5 +1,5 @@
 // The gymnast: loads her, dresses her, and puts her in a pose. A pose is a short list of joint angles in degrees, so any two can be blended.
-import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { clone } from 'three/addons/utils/SkeletonUtils.js';
 const D = Math.PI / 180, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), X = V(1), Y = V(0, 1), Z = V(0, 0, 1);
 // curl: rounding the back. hip, knee, elbow: bend. ankle: 60 is pointed toes. arm: 0 by her sides, 90 in front, 180 by her ears. *Out: sideways.
 export const ZERO = { curl: 0, side: 0, head: 0, hipL: 0, hipR: 0, outL: 3, outR: 3, kneeL: 2, kneeR: 2, ankL: 0, ankR: 0, armL: 0, armR: 0, armOutL: 8, armOutR: 8, elbL: 8, elbR: 8, grip: 12 };
@@ -16,7 +16,7 @@ export const POSES = {
 const HAND = -55, down = V(0, -1), qa = Q(), qb = Q(), va = V(), vb = V();
 export class Gymnast {
   static async load(look = {}) {
-    const [g, at] = await Promise.all([new GLTFLoader().loadAsync('models/gymnast.glb'), fetch('models/gymnast.json').then((r) => r.json())]), clips = await fetch('models/moves.json').then((r) => r.json()); for (const c of Object.values(clips.clips)) { const b = Uint8Array.from(atob(c.q), (x) => x.charCodeAt(0)); c.data = Float32Array.from(new Int16Array(b.buffer), (v) => v / 32767); } const girl = new Gymnast(g.scene, at, look); girl.clips = clips; return girl;
+    const [g, at] = await Promise.all([new GLTFLoader().loadAsync('models/gymnast.glb'), fetch('models/gymnast.json').then((r) => r.json())]), clips = await fetch('models/moves.json').then((r) => r.json()); for (const c of Object.values(clips.clips)) { const b = Uint8Array.from(atob(c.q), (x) => x.charCodeAt(0)); c.data = Float32Array.from(new Int16Array(b.buffer), (v) => v / 32767); } const raw = clone(g.scene), girl = new Gymnast(g.scene, at, look); girl.clips = clips; girl.another = (l) => { const x = new Gymnast(clone(raw), at, l); x.clips = clips; return x; }; return girl;
   }
   constructor(scene, at, look) {
     this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body); this.body.add(scene); scene.updateMatrixWorld(true); this.scene = scene; this.b = {}; this.rest = {}; this.dir = {}; this.d = {};
