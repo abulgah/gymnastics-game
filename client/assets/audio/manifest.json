@@ -1,0 +1,258 @@
+{
+ "sounds": {
+  "step": [
+   {
+    "file": "step_1.mp3",
+    "seconds": 0.27,
+    "from": [
+     {
+      "author": "SpliceSound",
+      "licence": "CC0 1.0",
+      "source": "https://freesound.org/people/SpliceSound/sounds/369638/",
+      "name": "01-30 Footsteps, Wood, Barefoot, Running 2.wav"
+     }
+    ]
+   },
+   {
+    "file": "step_2.mp3",
+    "seconds": 0.27,
+    "from": [
+     {
+      "author": "SpliceSound",
+      "licence": "CC0 1.0",
+      "source": "https://freesound.org/people/SpliceSound/sounds/369638/",
+      "name": "01-30 Footsteps, Wood, Barefoot, Running 2.wav"
+     }
+    ]
+   },
+   {
+    "file": "step_3.mp3",
+    "seconds": 0.27,
+    "from": [
+     {
+      "author": "SpliceSound",
+      "licence": "CC0 1.0",
+      "source": "https://freesound.org/people/SpliceSound/sounds/369638/",
+      "name": "01-30 Footsteps, Wood, Barefoot, Running 2.wav"
+     }
+    ]
+   },
+   {
+    "file": "step_4.mp3",
+    "seconds": 0.27,
+    "from": [
+     {
+      "author": "SpliceSound",
+      "licence": "CC0 1.0",
+      "source": "https://freesound.org/people/SpliceSound/sounds/369638/",
+      "name": "01-30 Footsteps, Wood, Barefoot, Running 2.wav"
+     }
+    ]
+   },
+   {
+    "file": "step_5.mp3",
+    "seconds": 0.27,
+    "from": [
+     {
+      "author": "SpliceSound",
+      "licence": "CC0 1.0",
+      "source": "https://freesound.org/people/SpliceSound/sounds/369638/",
+      "name": "01-30 Footsteps, Wood, Barefoot, Running 2.wav"
+     }
+    ]
+   },
+   {
+    "file": "step_6.mp3",
+    "seconds": 0.27,
+    "from": [
+     {
+      "author": "SpliceSound",
+      "licence": "CC0 1.0",
+      "source": "https://freesound.org/people/SpliceSound/sounds/369638/",
+      "name": "01-30 Footsteps, Wood, Barefoot, Running 2.wav"
+     }
+    ]
+   }
+  ],
+  "board": [
+   {
+    "file": "board_1.mp3",
+    "seconds": 0.8,
+    "from": [
+     {
+      "author": "lmbubec",
+      "licence": "CC0 1.0",
+      "source": "https://freesound.org/people/lmbubec/sounds/119793/",
+      "name": "Springboard A.wav"
+     },
+     {
+      "author": "MAJ061785",
+      "licence": "CC BY 3.0",
+      "source": "https://freesound.org/people/MAJ061785/sounds/85532/",
+      "name": "Body Hitting Mat.aif"
+     }
+    ]
+   },
+   {
+    "file": "board_2.mp3",
+    "seconds": 0.8,
+    "from": [
+     {
+      "author": "lmbubec",
+      "licence": "CC0 1.0",
+      "source": "https://freesound.org/people/lmbubec/sounds/119794/",
+      "name": "Springboard B.wav"
+     },
+     {
+      "author": "MAJ061785",
+      "licence": "CC BY 3.0",
+      "source": "https://freesound.org/people/MAJ061785/sounds/85532/",
+      "name": "Body Hitting Mat.aif"
+     }
+    ]
+   },
+   {
+    "file": "board_3.mp3",
+    "seconds": 0.8,
+    "from": [
+     {
+      "author": "lmbubec",
+      "licence": "CC0 1.0",
+      "source": "https://freesound.org/people/lmbubec/sounds/119795/",
+      "name": "Springboard C.wav"
+     },
+     {
+      "author": "MAJ061785",
+      "licence": "CC BY 3.0",
+      "source": "https://freesound.org/people/MAJ061785/sounds/85532/",
+      "name": "Body Hitting Mat.aif"
+     }
+    ]
+   }
+  ],
+  "hands": [
+   {
+    "file": "hands_1.mp3",
+    "seconds": 0.19,
+    "from": [
+     {
+      "author": "MAJ061785",
+      "licence": "CC BY 3.0",
+      "source": "https://freesound.org/people/MAJ061785/sounds/85532/",
+      "name": "Body Hitting Mat.aif"
+     }
+    ]
+   }
+  ],
+  "land": [
+   {
+    "file": "land_1.mp3",
+    "seconds": 0.81,
+    "from": [
+     {
+      "author": "MAJ061785",
+      "licence": "CC BY 3.0",
+      "source": "https://freesound.org/people/MAJ061785/sounds/85532/",
+      "name": "Body Hitting Mat.aif"
+     }
+    ]
+   }
+  ],
+  "stick": [
+   {
+    "file": "stick_1.mp3",
+    "seconds": 0.57,
+    "from": [
+     {
+      "author": "MAJ061785",
+      "licence": "CC BY 3.0",
+      "source": "https://freesound.org/people/MAJ061785/sounds/85532/",
+      "name": "Body Hitting Mat.aif"
+     }
+    ]
+   }
+  ],
+  "fall": [
+   {
+    "file": "fall_1.mp3",
+    "seconds": 1.52,
+    "from": [
+     {
+      "author": "MAJ061785",
+      "licence": "CC BY 3.0",
+      "source": "https://freesound.org/people/MAJ061785/sounds/85532/",
+      "name": "Body Hitting Mat.aif"
+     }
+    ]
+   }
+  ],
+  "cheer": [
+   {
+    "file": "cheer_1.mp3",
+    "seconds": 3.7,
+    "from": [
+     {
+      "author": "jayfrosting",
+      "licence": "CC0 1.0",
+      "source": "https://freesound.org/people/jayfrosting/sounds/333404/",
+      "name": "Cheer 2.wav"
+     }
+    ]
+   },
+   {
+    "file": "cheer_2.mp3",
+    "seconds": 4.15,
+    "from": [
+     {
+      "author": "ElevatorFan2020",
+      "licence": "CC0 1.0",
+      "source": "https://freesound.org/people/ElevatorFan2020/sounds/852097/",
+      "name": "Heavy Cheering from Students in a School Auditorium"
+     }
+    ]
+   }
+  ],
+  "clap": [
+   {
+    "file": "clap_1.mp3",
+    "seconds": 5.3,
+    "from": [
+     {
+      "author": "kellieskitchen",
+      "licence": "CC BY 3.0",
+      "source": "https://freesound.org/people/kellieskitchen/sounds/209989/",
+      "name": "Small Clap"
+     }
+    ]
+   }
+  ],
+  "aww": [
+   {
+    "file": "aww_1.mp3",
+    "seconds": 1.65,
+    "from": [
+     {
+      "author": "tim.kahn",
+      "licence": "CC BY 4.0",
+      "source": "https://freesound.org/people/tim.kahn/sounds/336998/",
+      "name": "awww 01.wav"
+     }
+    ]
+   }
+  ],
+  "room": [
+   {
+    "file": "room_1.mp3",
+    "seconds": 42.0,
+    "from": [
+     {
+      "author": "Kinoton",
+      "licence": "CC0 1.0",
+      "source": "https://freesound.org/people/Kinoton/sounds/506454/",
+      "name": "Sports Hall Ambience, Walla"
+     }
+    ]
+   }
+  ]
+ }
+}

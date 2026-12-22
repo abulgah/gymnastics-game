@@ -1,0 +1,5 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import { STRIDE } from '../shared/stride.js';
+const root = new URL('..', import.meta.url), read = (f) => fs.readFileSync(new URL(f, root), 'utf8');
+test('every sound exists and is credited with a licence', () => { const m = JSON.parse(read('client/assets/audio/manifest.json')).sounds, c = read('CREDITS.md'); for (const k in m) for (const f of m[k]) { assert.ok(fs.existsSync(new URL('client/assets/audio/' + f.file, root)), f.file); for (const x of f.from) { assert.match(x.licence, /^CC(0| BY) /); assert.ok(c.includes(x.source), x.source); } } });
+test('every sound the game asks for is there', () => { const m = JSON.parse(read('client/assets/audio/manifest.json')).sounds; for (const [, k] of read('client/sound.js').matchAll(/hit\((?:e\.grade[^']*)?'(\w+)'/g)) assert.ok(m[k], k); });
+test('the recorded stride closes into a loop', () => { for (const k in STRIDE) { const l = STRIDE[k], d = (i) => Math.abs(l[(i + 1) % l.length] - l[i]), most = Math.max(...l.keys().map(d)); assert.ok(d(l.length - 1) <= most, k); assert.equal(l.length, 24); } });
