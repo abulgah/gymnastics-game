@@ -34,3 +34,4 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:0;tran
 body[data-mode=play] h1{display:none}body[data-mode=play] header:not(.top){right:auto;gap:8px}body[data-mode=play] header>button{margin:0;background:#0e1120a6;border:0;border-radius:4px}body[data-mode=play][data-event=vault] header:not(.top){right:20px}
 #page header.top>button,#page header.top h2{margin:0}.goals li{align-content:start}#word i{color:#ffffff7a}
 body:has(#cheer span) #goal{opacity:0}
+#hud[data-kind=meet]{display:none}
