@@ -1,0 +1,57 @@
+// Uneven bars. She's a pendulum with muscles. Nothing pushes her: the only way to go higher is to change shape at the right moment, exactly like a playground swing.
+//   Hold back to pull in short through the bottom and up; let go to swing long on the way down. In at the bottom, out at the top, and every swing is bigger, until she goes right over: a giant.
+//   Flick up to let go. Where she is in the swing decides what that is: low bar to high, high to low, over the top of the bar, or down. Pull back again to catch.
+//   Flick sideways at the top to turn in handstand, which sends her back down the other way. In the air after the last release it's the same as floor: back tucks, sideways twists, stretch for the mat.
+import { DT, G, TAU, launch } from './flight.js'; import { Floor } from './floor.js'; import { timing } from './vault.js';
+export const BARS = { low: { x: -0.85, y: 1.7 }, high: { x: 0.85, y: 2.5 } }, LEN = 0.98, SHORT = 0.66, OWN = 0.17, QUARTER = Math.PI / 2; const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), r2 = (x) => Math.round(x * 100) / 100;
+// Skills with no flips of their own: what they're called, what the judges give (A is 1), what a show pays.
+export const HANG = { kip: ['Kip, cast', 1, 0.1], giant: ['Giant swing', 2, 0.2], handstand: ['Handstand', 1, 0.1], pirouette: ['Handstand turn', 2, 0.2], shoot: ['Shoot to high bar', 3, 0.4], pak: ['Fly back to low bar', 4, 0.5], tkachev: ['Tkachev', 4, 0.6], jaeger: ['Jaeger', 5, 0.8] };
+export class Bars extends Floor {
+  constructor(o = {}) { super({ limit: 60, ...o }); this.event = 'bars'; this.letters = []; this.dir = this.view = QUARTER; this.z = 0; this.mount(); }
+  base() { return -this.off; } touch() {} reach() {} look() {}
+  mount() { Object.assign(this, { bar: 'low', a: -1.15, w: 0, r: LEN, off: 0, twist: 0, body: null, fly: null, over_: 0, best: 0, idleSwings: 0, high_: false, fresh_: true, down: false, dir: QUARTER }); this.spot(); this.to('swing'); this.say('mount'); }
+  // Her hips, from the bar, the angle and how long she is.
+  spot() { const b = BARS[this.bar]; this.x = b.x + Math.sin(this.a) * this.r; this.y = b.y - Math.cos(this.a) * this.r; }
+  get inertia() { return this.r * this.r + OWN; }
+  swing(i, flick, dt) {
+    const pull = this.was === 'back', to = pull ? SHORT : LEN, spin = this.w * this.inertia; this.r += (to - this.r) * (1 - Math.exp(-dt / 0.075)); let L = spin - G * this.r * Math.sin(this.a) * dt; L *= Math.exp(-dt * 0.05); this.w = L / this.inertia; const was = this.a, top = 7.6; this.w = clamp(this.w, -top, top);
+    // Learning, she gets a little push when she pulls at the right time.
+    if (this.help && pull && Math.cos(this.a) > 0.2 && Math.sign(this.w) === Math.sign(this.a || this.w)) this.w += Math.sign(this.w) * this.help * 0.5 * dt; this.a += this.w * dt; this.spot(); const up = Math.PI, way = Math.sign(this.w) || 1;
+    if (!this.high_ && Math.abs(this.a) > QUARTER + 0.35) { this.high_ = true; this.trick('kip'); } if (Math.sign(was) !== Math.sign(this.a) && Math.abs(this.a) < 1) this.say('swish', { v: Math.abs(this.w) });
+    if (this.wWas && Math.sign(this.wWas) !== Math.sign(this.w) && Math.abs(this.a) < up - 0.2) { this.idleSwings++; if (this.idleSwings > 3 && this.idleSwings % 2 === 0 && this.high_) this.cut(0.1, 'Extra swing', 'hips'); } this.wWas = this.w; if (this.bar === 'low' && way < 0 && this.a < -2.45) this.w += 26 * dt; // on the low bar she casts to handstand and comes back down the right way
+    // Straight up over the bar. Slow and stretched is a handstand; the turn belongs right here.
+    const near = Math.abs(Math.abs(this.a) - up); if ((flick || this.tap) && (this.tap === 'left' || this.tap === 'right') && near < 0.7) { const q = timing(near / Math.max(1.5, Math.abs(this.w)), 0.12 + 0.05 * this.help); if (near > 0.4) this.cut(near > 0.55 ? 0.3 : 0.1, 'Handstand turn: too far from vertical', 'arms'); this.q = q; this.trick('pirouette', q); this.spun = { t: 0, s: this.tap === 'left' ? 1 : -1 }; this.w *= -0.96; this.wWas = this.w; }
+    if (this.spun) { this.spun.t += dt; const k = Math.min(1, this.spun.t / 0.5); this.pir = this.spun.s * TAU * k * k * (3 - 2 * k); if (k >= 1) { this.spun = null; this.pir = 0; } }
+    if (Math.abs(this.a) > up) { this.a -= way * TAU; this.idleSwings = 0; this.trick(this.pulledTop ? 'handstand' : 'giant', pull ? 0.3 : 0.9); if (pull) this.cut(0.1, 'Giant swing: legs not straight', 'knees'); } if (this.tap === 'up') this.release(i);
+    if (this.pass.length && this.clock - this.pass.at(-1).at > 4) this.bank();
+  }
+  trick(id, q = 0.8) { const [n, l, v] = HANG[id]; this.q = q; this.add({ kind: 'bar', id, name: n, worth: l, pays: v }); }
+  // Letting go. `p`: how far round she is from the bottom, in the direction she's swinging.
+  release(i) {
+    const way = Math.sign(this.w) || 1, p = this.a * way < 0 ? this.a * way + TAU : this.a * way, hi = this.bar === 'high', speed = Math.abs(this.w) * this.r, go = (to, id, best, room) => { const q = timing(p - best, room + 0.12 * this.help); this.say('go', { where: 'up', q }); this.next = null; this.shoot(to, id, q, way); };
+    if (!hi && way > 0 && p > 0.9 && p < 3) return go('high', 'shoot', 1.95, 0.45); if (hi && way < 0 && p > 0.7 && p < 2.6) return go('low', 'pak', 1.5, 0.4); if (hi && p >= 2.35 && p < 3.9) return go('high', 'tkachev', 2.95, 0.32);
+    if (hi && way > 0 && p > 0.55 && p < 2.35) { const q = timing(p - 1.35, 0.34 + 0.12 * this.help); this.say('go', { where: 'up', q }); return this.dismount(q, p, speed); } this.say('no');
+  }
+  // Flight from bar to bar. She needs a certain speed to get there; if the swing didn't give it to her, she arrives short.
+  shoot(to, id, q, way) {
+    const b = BARS[to], T = id === 'tkachev' ? 0.62 : 0.6, land = id === 'shoot' ? -0.95 : id === 'pak' ? 0.7 : way * -1.75, x1 = b.x + Math.sin(land) * 0.9, y1 = b.y - Math.cos(land) * 0.9, vx = (x1 - this.x) / T, vy = (y1 - this.y) / T + 0.5 * G * T, need = { shoot: 3.1, pak: 2.6, tkachev: 1.55 }[id], have = Math.abs(this.w) * this.r + 0.6 * this.help, reach = clamp((have / need) * (0.62 + 0.42 * q) * (0.97 + 0.03 * this.able.spin), 0, 1);
+    this.fly = { id, to, T, q, way, reach, land, w: this.w, x0: this.x, y0: this.y, vx: vx * (0.55 + 0.45 * reach), vy: vy * (0.8 + 0.2 * reach), a0: this.a, tuck: 0, caught: null }; this.to('flight');
+  }
+  flight(i, flick, dt) {
+    const f = this.fly, t = this.t; this.x = f.x0 + f.vx * t; this.y = f.y0 + f.vy * t - 0.5 * G * t * t; if (this.was === 'back' && t < f.T * 0.55 && f.id !== 'pak') f.tuck += dt; const late = t - f.T; if (this.was === 'back' && this.wasBack === false && t > f.T * 0.5 && f.caught === null) { f.caught = late; this.say('call', { where: 'catch', q: timing(late + 0.05, 0.13 * this.wide + 0.06 * this.help) }); } this.wasBack = this.was === 'back'; if (f.id === 'tkachev' && f.tuck > 0.1) f.id = 'jaeger';
+    if (late >= 0) { const ok = f.reach > 0.86, held = f.caught !== null || this.was === 'back' || this.help > 0.55; if (ok && held) return this.grab(f); if (late > 0.12) return this.miss(ok ? 'Didn’t catch the bar' : 'Not enough swing to reach'); if (ok && this.was === 'back') return this.grab(f); }
+  }
+  grab(f) { this.bar = f.to; this.a = f.land; this.r = 0.9; const sharp = f.caught === null ? 0.3 : timing(f.caught + 0.05, 0.16 + 0.06 * this.help); this.w = f.id === 'shoot' ? 1.4 : f.id === 'pak' ? -1.6 : -Math.sign(f.land) * 1.1; this.wWas = 0; if (sharp < 0.4) { this.cut(0.1, `${HANG[f.id][0]}: caught with bent arms`, 'arms'); this.w *= 0.6; } if (f.q < 0.35) this.cut(0.1, `${HANG[f.id][0]}: let go ${f.q < 0.15 ? 'far too early or late' : 'at the wrong moment'}`, 'hips'); this.idleSwings = 0; this.fly = null; this.spot(); this.to('swing'); this.say('catch', { q: sharp }); this.trick(f.id, (f.q + sharp) / 2); }
+  miss(why) { const f = this.fly; this.body = { y: this.y, vy: f.vy - G * this.t, vx: f.vx, spin: 0, i: 0.27, angle: 0 }; this.k = { kind: 'bar', id: f.id, name: HANG[f.id][0] }; this.fly = null; this.crash(this.k, { off: 0, tw: 0, way: 'miss', drop: this.body.vy, vx: this.body.vx }, why); }
+  // The last release: her speed and her spin are whatever the swing was. After this it's floor rules, from two and a half metres up.
+  dismount(q, p, speed) {
+    this.down = true; this.off = 0; const v = Math.abs(this.w) * this.r, vx = Math.cos(this.a) * v, vy = Math.sin(this.a) * v; this.dir = -QUARTER; this.twist = Math.PI; this.start = { twist: Math.PI, from: -1 }; this.q = q; this.next = null; this.soft = null; this.speed = 3; const lift = 0.9 + 0.5 * q;
+    this.body = launch({ x: 0, y: this.y, vx: -Math.max(1.35, vx * 0.55 + 0.7), vy: vy * 0.72 + lift, angle: p, spin: (0.62 + 0.08 * Math.abs(this.w) * (0.75 + 0.25 * q)) * this.able.spin }); Object.assign(this.body, { twist: Math.PI, wrap: 0, fold: { tuck: 0, pike: 0 }, least: 1 }); this.low = false; this.to('air');
+  }
+  move(d) { this.x = clamp(this.x + Math.sin(this.dir) * d, -6, 6); }
+  add(k) { if (this.down) k.off = true; super.add(k); }
+  settle(i, flick, dt) { if (this.t > 1.1) { if (this.timed) { if (this.pass.length) this.bank(); this.finish(); } else this.mount(); } }
+  fall() { if (this.t > 2.6) this.mount(); }
+  stand() { this.mount(); }
+  tick(i, dt = DT) { super.tick(i, dt); if (this.timed && !this.over && this.clock >= this.limit && this.phase === 'swing') { if (this.pass.length) this.bank(); this.cut(0.5, 'No dismount', 'feet'); this.finish(); } }
+}

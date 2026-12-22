@@ -16,7 +16,7 @@ export const POSES = {
 const HAND = -55, down = V(0, -1), qa = Q(), qb = Q(), va = V(), vb = V();
 export class Gymnast {
   static async load(look = {}) {
-    const [g, at] = await Promise.all([new GLTFLoader().loadAsync('models/gymnast.glb'), fetch('models/gymnast.json').then((r) => r.json())]); return new Gymnast(g.scene, at, look);
+    const [g, at] = await Promise.all([new GLTFLoader().loadAsync('models/gymnast.glb'), fetch('models/gymnast.json').then((r) => r.json())]), clips = await fetch('models/moves.json').then((r) => r.json()); for (const c of Object.values(clips.clips)) { const b = Uint8Array.from(atob(c.q), (x) => x.charCodeAt(0)); c.data = Float32Array.from(new Int16Array(b.buffer), (v) => v / 32767); } const girl = new Gymnast(g.scene, at, look); girl.clips = clips; return girl;
   }
   constructor(scene, at, look) {
     this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body); this.body.add(scene); scene.updateMatrixWorld(true); this.scene = scene; this.b = {}; this.rest = {}; this.dir = {}; this.d = {};
@@ -32,18 +32,30 @@ export class Gymnast {
   // Turns a joint: `delta` is how far the bone has turned from how she was modelled, seen from her own front.
   put(n, delta, parent) { this.d[n].copy(delta); this.b[n].quaternion.copy(this.rest[parent]).premultiply(this.d[parent]).invert().multiply(delta).multiply(this.rest[n]); }
   set(p) {
-    this.now = p; const t = (a, b) => qa.setFromAxisAngle(a, b * D);
-    const spine = Q().setFromAxisAngle(X, p.curl * 0.42 * D).multiply(Q().setFromAxisAngle(Z, p.side * 0.5 * D)), chest = Q().setFromAxisAngle(X, p.curl * 0.85 * D).multiply(Q().setFromAxisAngle(Z, p.side * D));
-    this.put('spine', spine, 'hips'); this.put('chest', chest, 'spine'); const neck = chest.clone().multiply(t(X, p.head * 0.5)); this.put('neck', neck, 'chest'); this.put('head', chest.clone().multiply(t(X, p.head)), 'neck');
+    this.now = p; const t = (a, b) => Q().setFromAxisAngle(a, b * D), f = {}; f.spine = t(X, p.curl * 0.42).multiply(t(Z, p.side * 0.5)); f.chest = t(X, p.curl * 0.85).multiply(t(Z, p.side)); if (p.turnTop) { f.spine.premultiply(t(Y, p.turnTop * 0.4)); f.chest.premultiply(t(Y, p.turnTop)); } f.neck = f.chest.clone().multiply(t(X, p.head * 0.5)); f.head = f.chest.clone().multiply(t(X, p.head));
     for (const s of 'LR') {
-      const o = s === 'L' ? 1 : -1, up = Math.min(1, Math.max(0, (p['arm' + s] - 60) / 120)); this.put('shoulder' + s, chest.clone().multiply(t(Z, o * up * 24)), 'chest');
-      const arm = chest.clone().multiply(Q().setFromAxisAngle(X, -p['arm' + s] * D)).multiply(Q().setFromAxisAngle(Z, o * p['armOut' + s] * D)); this.put('arm' + s, arm.clone().multiply(this.toDown['arm' + s]), 'shoulder' + s);
-      const fore = arm.multiply(Q().setFromAxisAngle(X, -p['elb' + s] * D)); this.put('fore' + s, fore.clone().multiply(this.toDown['fore' + s]), 'arm' + s); fore.multiply(Q().setFromAxisAngle(Y, o * HAND * D)); this.put('hand' + s, fore.clone().multiply(this.toDown['hand' + s]), 'fore' + s);
-      const curl = fore.clone().multiply(Q().setFromAxisAngle(Z, -o * p.grip * D)).multiply(this.toDown['hand' + s]); this.put('fingers' + s, curl, 'hand' + s); this.put('thumb' + s, fore.multiply(this.toDown['hand' + s]), 'hand' + s);
-      const leg = Q().setFromAxisAngle(X, -p['hip' + s] * D).multiply(Q().setFromAxisAngle(Z, o * p['out' + s] * D)); this.put('leg' + s, leg.clone().multiply(this.toDown['leg' + s]), 'hips'); const shin = leg.multiply(Q().setFromAxisAngle(X, p['knee' + s] * D)); this.put('shin' + s, shin.clone().multiply(this.toDown['shin' + s]), 'leg' + s);
-      const foot = shin.multiply(Q().setFromAxisAngle(X, p['ank' + s] * D)); this.put('foot' + s, foot, 'shin' + s); this.put('toes' + s, foot.clone().multiply(t(X, Math.max(0, p['ank' + s]) * 0.35)), 'foot' + s);
+      const o = s === 'L' ? 1 : -1; f['up' + s] = Math.min(1, Math.max(0, (p['arm' + s] - 60) / 120)); f['arm' + s] = f.chest.clone().multiply(t(X, -p['arm' + s])).multiply(t(Z, o * p['armOut' + s])); f['fore' + s] = f['arm' + s].clone().multiply(t(X, -p['elb' + s]));
+      f['leg' + s] = t(X, -p['hip' + s]).multiply(t(Z, o * p['out' + s])); f['shin' + s] = f['leg' + s].clone().multiply(t(X, p['knee' + s])); f['foot' + s] = f['shin' + s].clone().multiply(t(X, p['ank' + s])); f['toe' + s] = Math.max(0, p['ank' + s]) * 0.35;
+    } this.frames(f, p.grip);
+  }
+  // Every joint from a set of frames. A frame's own down points along the limb and its X is the hinge.
+  frames(f, grip) {
+    for (const [n, up] of [['spine', 'hips'], ['chest', 'spine'], ['neck', 'chest'], ['head', 'neck']]) this.put(n, f[n], up);
+    for (const s of 'LR') {
+      const o = s === 'L' ? 1 : -1, T = this.toDown; this.put('shoulder' + s, f.chest.clone().multiply(Q().setFromAxisAngle(Z, o * f['up' + s] * 24 * D)), 'chest'); this.put('arm' + s, f['arm' + s].clone().multiply(T['arm' + s]), 'shoulder' + s); this.put('fore' + s, f['fore' + s].clone().multiply(T['fore' + s]), 'arm' + s);
+      const hand = f['fore' + s].clone().multiply(Q().setFromAxisAngle(Y, o * HAND * D)); this.put('hand' + s, hand.clone().multiply(T['hand' + s]), 'fore' + s); this.put('fingers' + s, hand.clone().multiply(Q().setFromAxisAngle(Z, -o * grip * D)).multiply(T['hand' + s]), 'hand' + s); this.put('thumb' + s, hand.multiply(T['hand' + s]), 'hand' + s);
+      this.put('leg' + s, f['leg' + s].clone().multiply(T['leg' + s]), 'hips'); this.put('shin' + s, f['shin' + s].clone().multiply(T['shin' + s]), 'leg' + s); this.put('foot' + s, f['foot' + s], 'shin' + s); this.put('toes' + s, f['foot' + s].clone().multiply(Q().setFromAxisAngle(X, f['toe' + s] * D)), 'foot' + s);
     }
   }
+  // A recorded move, `t` seconds in. Sets the joints; returns how her hips are turned (from where the move began) and how high they are.
+  clip(name, t) {
+    const c = this.clips.clips[name], u = Math.min(c.n - 1.001, Math.max(0, t * this.clips.rate)), i = Math.floor(u), k = u - i, B = this.clips.bones, at = (b) => { const a = c.data, w = B.length + 1, p = (i * w + b) * 4, q = p + w * 4; return new THREE.Quaternion(a[p], a[p + 1], a[p + 2], a[p + 3]).slerp(qa.set(a[q], a[q + 1], a[q + 2], a[q + 3]), k); }, f = {}; B.forEach((n, b) => (f[n] = at(b + 1)));
+    for (const s of 'LR') { const a = va.set(0, -1, 0).applyQuaternion(qb.copy(f.chest).invert().multiply(f['arm' + s])); f['up' + s] = Math.min(1, Math.max(0, (a.y + 0.5) / 1.4)); f['toe' + s] = 8; } this.frames(f, 6); return { body: at(0).normalize(), y: c.y[i] + (c.y[i + 1] - c.y[i]) * k };
+  }
+  // Remember exactly how she is now, and ease from it into whatever comes next. This is what keeps one movement running into another.
+  names() { return (this.list ??= Object.keys(this.b).filter((n) => n !== 'hips')); }
+  freeze(a = new Float32Array(this.names().length * 4 + 11)) { let n = 0; for (const q of [this.root.quaternion, this.body.quaternion, ...this.names().map((k) => this.b[k].quaternion)]) { a[n++] = q.x; a[n++] = q.y; a[n++] = q.z; a[n++] = q.w; } a[n++] = this.root.position.x; a[n++] = this.root.position.y; a[n] = this.root.position.z; return a; }
+  thaw(a, k = 1, joints = false) { let n = 0; for (const q of [this.root.quaternion, this.body.quaternion, ...this.names().map((m) => this.b[m].quaternion)]) { const skip = joints && n < 8; qa.set(a[n], a[n + 1], a[n + 2], a[n + 3]); n += 4; if (!skip) k === 1 ? q.copy(qa) : q.slerp(qa, k); } if (!joints) this.root.position.lerp(va.set(a[n], a[n + 1], a[n + 2]), k); this.root.updateMatrixWorld(true); }
   // Hips at (x, y, z), facing `turn`, tipped forward by `angle` and twisted by `twist` (radians).
   place(x, y, z, turn, angle = 0, twist = 0) { this.root.position.set(x, y, z); this.root.rotation.set(0, turn, 0); this.body.quaternion.setFromAxisAngle(X, angle).multiply(qb.setFromAxisAngle(Y, twist)); this.scene.position.copy(this.from).negate(); this.root.updateMatrixWorld(true); }
   at(n, to = V()) { return this.b[n].getWorldPosition(to); }

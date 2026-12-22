@@ -25,7 +25,7 @@ All clips are shortened; some are layered or slowed.
 - Lettering: [Barlow Condensed](https://github.com/jpt/barlow) by The Barlow Project Authors, SIL Open Font License (`client/assets/fonts/OFL.txt`).
 
 ## Movement
-- The run is measured from the [Carnegie Mellon motion library](http://mocap.cs.cmu.edu), subject 9, free to use. "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
+- The run is measured from the [Carnegie Mellon motion library](http://mocap.cs.cmu.edu), subject 9, and her dance, leaps, turns and cartwheel from other recordings there (listed in `tools/moves.list.json`), free to use. "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
 
 ## Code
 - [three.js](https://threejs.org), MIT.
