@@ -40,7 +40,7 @@
 - ⬜ A night show downtown, Regionals, the world stage
 - ⬜ Coach Dani, teammates and Tess as people you see and hear
 - ⬜ Foam pit and skill ladder
-- ⬜ Her face, hair, skin and name
+- 👀 My gymnast studio, custom leotard, kit, landing pose and trophy case. Check fit and touch controls on hardware.
 
 ## 4 · Beam and bars
 - ⬜ Beam: a balance you can feel, wobbles you can save

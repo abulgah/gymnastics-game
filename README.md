@@ -36,7 +36,9 @@ A gymnastics game for a girl who does gymnastics. *Working title: she gets to pi
 - **Real flight:** once she leaves the ground, only her shape changes how fast she turns.
 - **Slow-motion replays.**
 
-Not there yet: beam, bars, choosing her face and hair, vault on two sticks. M turns the music off. **Nobody has played it on a real phone, tablet or laptop yet**, and nobody has listened to the sound.
+**Career → My gymnast** opens the 3D studio. Choose a nickname, face, colors and hairstyle. Design a leotard, preview the warm-up kit, choose a floor finish and check medals. Save keeps changes in this browser. Back discards a draft. To return to your design after using an earned outfit, choose Design → Wear my design → Save.
+
+Not there yet: beam, bars, vault on two sticks. M turns the music off. **Nobody has played it on a real phone, tablet or laptop yet**, and nobody has listened to the sound.
 
 The plan, and what we learned from other sports games: [docs/PLAN.md](docs/PLAN.md). What's done and what's next: [docs/TRACKER.md](docs/TRACKER.md). Credits: [CREDITS.md](CREDITS.md).
 
