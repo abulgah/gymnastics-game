@@ -15,7 +15,7 @@ export const toFloor = (b, y) => (b.vy + Math.sqrt(Math.max(0, b.vy ** 2 + 2 * G
 
 export class Vault {
   constructor(id = 'handspring', { help = 0 } = {}) { this.id = id; this.v = VAULTS[id]; this.help = help; this.reset(); }
-  reset() { Object.assign(this, { phase: 'ready', t: 0, x: -RUN, speed: 0, step: 0, stepAt: 0, beat: 0, punch: 0, block: 0, body: null, soft: null, result: null, pushed: null, was: false, events: [] }); }
+  reset() { Object.assign(this, { phase: 'ready', t: 0, x: -RUN, speed: 0, step: 0, stepAt: 0, beat: 0, punch: 0, block: 0, punched: false, pushedFoot: -1, body: null, soft: null, result: null, pushed: null, was: false, events: [] }); }
   say(e, more) { this.events.push({ e, ...more }); }
   // held: is the action held down. shape: the shape asked for while in the air (the vault's own unless the player picks another).
   tick(held, shape = this.v.shape, dt = DT) {
@@ -35,7 +35,8 @@ export class Vault {
   run(press, dt) {
     const gap = 0.36 - 0.17 * (this.speed / FAST); this.stepAt += dt;
     if (press && this.x > -1.1) { this.punch = timing((-0.12 - this.x) / Math.max(2, this.speed), 0.055); this.punched = true; }
-    else if (press) { const d = Math.min(this.stepAt, gap - this.stepAt), q = timing(d, 0.06); this.beat = q; this.speed += 0.25 + 0.75 * q; this.say('push', { q }); }
+    else if (press) { // One push per footfall. A tap between steps, or a second one, breaks her rhythm: mashing is slower than doing nothing.
+      const late = this.stepAt < gap / 2, d = late ? this.stepAt : gap - this.stepAt, foot = this.step + (late ? 0 : 1), q = foot === this.pushedFoot ? 0 : timing(d, Math.max(0.04, gap * 0.17)); this.pushedFoot = foot; this.beat = q; this.speed += q > 0.4 ? 0.2 + 0.8 * q : -0.45; this.say('push', { q }); }
     if (this.stepAt >= gap) { this.stepAt -= gap; this.step++; this.say('foot', { side: this.step % 2 }); }
     this.speed = Math.min(FAST, Math.max(3.4, this.speed + (3.4 + this.help * 1.6 - this.speed) * dt * 0.35)); this.x += this.speed * dt;
     if (this.x >= BOARD) { this.x = 0; this.phase = 'toTable'; this.t = 0; this.pushed = null; if (!this.punched) this.punch = 0.25; this.say('board', { q: this.punch }); }

@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { DT, fly, land, launch, lean, SHAPES } from '../shared/flight.js'; import { VAULTS } from '../shared/vault.js'; import { robot } from '../shared/robot.js';
+import { DT, fly, land, launch, lean, SHAPES } from '../shared/flight.js'; import { Vault, VAULTS } from '../shared/vault.js'; import { robot } from '../shared/robot.js';
 const many = (id, o, n = 40) => { const r = []; for (let seed = 1; seed <= n; seed++) r.push(robot(id, { ...o, seed }).result); return r; };
 const clean = (r) => r.filter((x) => x && x.grade <= 1).length / r.length;
 test('a smaller shape turns faster, and nothing in the air changes how much spin she has', () => {
@@ -17,3 +17,7 @@ test('better timing means better vaults, and the harder ones ask for more of it'
 });
 test('a beginner with help lands the first vault at least half the time', () => assert.ok(clean(many('handspring', { slop: 0.08, help: 1 })) >= 0.5));
 test('every deduction has a reason, and they add up to the score', () => { for (const r of many('tuckfront', { slop: 0.06 })) { assert.ok(r.cuts.every((c) => c.why && c.n > 0)); } });
+test('mashing the button is worse than keeping time', () => {
+  let sum = 0, clean = 0; for (let n = 0; n < 40; n++) { const v = new Vault('handspring'); let t = 0; const every = 0.11 + n * 0.006; while (v.phase !== 'done' && t < 25) { v.tick(t % every < 0.04); t += DT; } sum += v.result.score; clean += v.result.grade <= 1; }
+  const kept = many('handspring', { slop: 0.04 }); assert.ok(clean / 40 < 0.35, 'masher clean ' + clean / 40); assert.ok(sum / 40 < kept.reduce((a, r) => a + r.score, 0) / kept.length - 0.3, 'masher ' + sum / 40);
+});
