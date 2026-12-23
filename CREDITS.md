@@ -26,6 +26,7 @@ All clips are shortened; some are layered or slowed.
 
 ## Movement
 - The run is measured from the [Carnegie Mellon motion library](http://mocap.cs.cmu.edu), subject 9, and her dance, leaps, turns and cartwheel from other recordings there (listed in `tools/moves.list.json`), free to use. "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
+- Breathing, talking, warming up, clapping and getting up from a fall are from [Adobe Mixamo](https://www.mixamo.com), used under Adobe's terms as part of the game. Only our own converted movement data is here (`client/models/people.json`, made by `tools/mixamo.mjs`); the original files aren't, and mustn't be added.
 
 ## Code
 - [three.js](https://threejs.org), MIT.

@@ -85,3 +85,8 @@ body[data-mode=hub] h1,body:not([data-mode=hub]) #do,body[data-mode=hub] :is(#ma
 @media(max-width:900px),(max-height:500px){.group li{grid-template-columns:1fr 30px auto;gap:6px 12px}.group li .caps{grid-column:1/-1}#lesson{top:56px;width:44vw;padding:10px 12px;gap:7px}#lesson h3{font-size:22px}#lesson p{font-size:13.5px}#lesson .caps{zoom:.62}#cue b{font-size:20px}#cue kbd{font-size:19px;min-width:44px;padding:10px 12px}}
 @media(min-height:501px){#page.front .list strong{font-size:clamp(25px,4.6vh,44px)}#page.front .list button{min-height:0;padding-top:clamp(3px,.75vh,8px);padding-bottom:clamp(3px,.75vh,8px)}}
 body[data-mode=play]:not([data-event=vault]) #say{bottom:34%;font-size:21px}
+
+/* What Coach says to do next */
+#page .coach{display:grid;grid-template-columns:minmax(260px,1.5fr) minmax(240px,1fr) auto;gap:12px 28px;align-items:center;background:#1c2547;border-left:5px solid #ff5a36;padding:14px 20px 14px 22px;flex:0 0 auto}#page .coach .words{display:grid;gap:2px}#page .coach small{color:var(--gold);font-weight:700}#page .coach strong{font:italic 800 clamp(24px,3.8vh,40px)/1 Barlow,"Arial Narrow",sans-serif;text-transform:none;color:var(--paper)}#page .coach .words span{color:#dfe2ec}
+#page .trail{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:14px}#page .trail li{display:grid;gap:4px;align-content:start;color:#aab1c8}#page .trail li b{font-size:15px}#page .trail li.on{color:var(--paper)}#page .trail li.done{color:var(--gold)}#page .trail .meter{height:8px;flex:none;width:100%}#page .trail span{font-size:13px}#page .coach .acts{display:grid;gap:8px}
+@media(max-width:900px),(max-height:500px){#page .coach{grid-template-columns:1fr auto;padding:10px 14px}#page .coach .trail{display:none}}

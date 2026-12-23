@@ -1,3 +1,4 @@
+import { entry, PATH } from './book.js';
 // The career. Eight divisions, from first meets at home to the World Finals. Shows are ninety seconds of combos for points. Meets are judged: every event counts, and so does the team.
 // Goals and medals are stars; stars open doors and can be spent on her. In the days before a meet you choose how she trains, and a small thing happens in the gym that's yours to answer.
 // Everyone and everywhere here is invented, except that Aiken is really Aiken.
@@ -101,3 +102,15 @@ export const PIECES = {
   beam: [P('turn', 'Full turn', ['bmturn'], 0.1, (f) => f.done.some((x) => x.k.kind === 'turn')), P('leap', 'Leap', ['bmleap'], 0.2, (f) => f.done.some((x) => x.k.id === 'leap')), P('kick', 'High kick', [], 0.1, (f) => f.done.some((x) => x.k.id === 'kick')), P('cart', 'Cartwheel', ['cart'], 0.1, (f) => did(f, 'Cartwheel')), P('hh', 'Two handsprings', ['bmbhs'], 0.2, (f) => did(f, 'Back handspring', 'Back handspring')), P('ht', 'Handspring, back tuck', ['bmtuck'], 0.3, (f) => did(f, 'Back handspring', 'Back tuck')), P('off1', 'Flip off', ['off1'], 0.2, (f) => f.done.some((x) => x.k.off && x.k.flips)), P('off2', 'Double off', ['off2'], 0.5, (f) => f.done.some((x) => x.k.off && x.k.flips > 1))],
   bars: [B('kip', 'Kip', 'kip', 0.1, /kip|jammount/), B('backhip', 'Back hip circle', 'backhip', 0.1, /^backhip/), B('casths', 'Cast to handstand', 'casths', 0.1, /^casths/), B('clearhip', 'Clear hip circle', 'clearhip', 0.2, /^clearhip/), B('shoot', 'Shoot to high bar', 'shoot', 0.3, /^(toe)?shoot/), B('giant', 'Giant swing', 'giant', 0.2, /^giant/), B('pirouette', 'Giant with a turn', 'pirouette', 0.2, /^pirouette/), B('pak', 'Pak salto', 'pak', 0.4, /^pak/), B('tkachev', 'Tkachev', 'tkachev', 0.4, /tkachev/), B('jaeger', 'Jaeger', 'jaeger', 0.4, /^jaeger/), P('boff1', 'Flip off', ['boff1'], 0.2, (f) => f.done.some((x) => x.k.off && x.k.flips)), P('boff2', 'Double off', ['boff2'], 0.5, (f) => f.done.some((x) => x.k.off && x.k.flips > 1))] };
 export { known, learned };
+
+// What Coach thinks she should do next. Always exactly one thing: learn the moves for this division, put them in a show, then go to the meet.
+// Returns { kind: 'lesson' | 'show' | 'meet' | 'free', title, say, id?, venue?, trail: [{ name, n, of }] }
+export function guide(c) {
+  const done = c.lessons ?? {}, meet = VENUES.find((v) => v.kind === 'meet' && !c.medals[v.id]); if (!meet) return { kind: 'free', title: 'World champion', say: 'Coach Dani: “There’s nothing left to win. So go and have fun.”', venue: VENUES[0], trail: [] };
+  const P = PATH[Math.min(meet.div, PATH.length - 1)], n = P.ids.filter((id) => done[id]).length, left = P.ids.find((id) => !done[id]), have = stars(c), ready = open(c, meet), show = VENUES.filter((v) => v.kind === 'show' && open(c, v)).at(-1);
+  const trail = [{ name: 'Learn', n, of: P.ids.length }, { name: 'Stars', n: Math.min(have, meet.need), of: meet.need }, { name: meet.name, n: 0, of: 1 }], first = !Object.keys(done).length;
+  if (n >= 3 && !c.shows && left) return { kind: 'show', title: 'Try a short show', say: 'Coach Dani: “You know three moves. Join them up any way you like, and see what the score says.”', venue: VENUES[0], trail };
+  if (left) { const e = entry(left); return { kind: 'lesson', id: left, title: first ? `Learn your first move: ${e.name.toLowerCase()}` : `Learn: ${e.name.toLowerCase()}`, say: first ? 'Coach Dani: “Do it with me. Time stops until you press the right key, so you can’t get it wrong.”' : ready ? `Coach Dani: “The ${meet.name} is open whenever you want it. More moves, more points.”` : `Coach Dani: “${P.say} One move at a time.”`, trail, meet: ready ? meet : null }; }
+  if (ready) return { kind: 'meet', title: `Go to the ${meet.name}`, say: 'Coach Dani: “You’ve learned all of it. Now show the judges.”', venue: meet, trail };
+  const more = meet.need - have; return { kind: 'show', title: `Earn ${more} more star${more === 1 ? '' : 's'}`, say: `Coach Dani: “Every goal on the list is a star. ${more} more and the ${meet.name} opens.”`, venue: show, trail };
+}

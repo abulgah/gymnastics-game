@@ -27,7 +27,8 @@ export class Vault {
     const press = held && !this.was; this.was = held; this.t += dt;
     if (this.phase === 'ready') { if (press) { this.phase = 'run'; this.t = 0; this.say('go'); } return; }
     if (this.phase === 'run') return this.run(press, dt);
-    if (this.phase === 'toTable') { if (press) this.pushed = this.t; if (this.t >= 0.3) { this.phase = 'table'; this.t = 0; this.pushed = this.pushed === null ? null : this.pushed - 0.3; this.say('hands'); } return; }
+    if (this.phase === 'toTable') { if (press) this.pushed = this.t; if (this.t >= 0.3) { this.phase = 'table'; this.t = 0; this.early = this.pushed !== null && this.pushed < 0.16; this.pushed = this.pushed === null || (this.early && this.help > 0.25) ? null : this.pushed - 0.3; // a learner who pushed in midair may push again
+      this.say('hands'); } return; }
     if (this.phase === 'table') { if (press && this.pushed === null) this.pushed = this.t; if (this.t >= 0.17) this.off(); return; }
     if (this.phase === 'air') {
       // Holding folds her up. Close to the floor a new press bends the knees instead: folding again there would never be what anyone meant.
@@ -38,10 +39,14 @@ export class Vault {
   }
   // Twisting: hold to wrap up and turn, let go to stop. While she's learning it stops by itself when she's round.
   wind(b, hold, dt) { const goal = this.v.halves * Math.PI, full = this.help > 0.25 && this.tw + b.twistRate * 0.05 >= goal, go = hold && !full ? 8.6 + this.v.halves * 2 : 0; b.twistRate += (go - b.twistRate) * (1 - Math.exp(-dt / (go ? 0.07 : 0.05))); this.tw += b.twistRate * dt; if (hold) this.used = 1; }
+  // Seconds until the next push should come: on the board, or off the table. Below nothing means it's gone by. Null when neither is near.
+  get due() { return this.phase === 'run' ? (this.x > -4.5 ? (-0.12 - this.x) / Math.max(2, this.speed) : null) : this.phase === 'toTable' ? 0.33 - this.t : this.phase === 'table' ? 0.03 - this.t : null; }
+  // Someone still learning gets more room around the right moment. It closes in as her help fades.
+  get room() { return 1 + 0.9 * this.help; }
   // Each footfall is a beat. Pushing on the beat builds speed; steps get quicker as she does. Reaching the board, one more push is the punch.
   run(press, dt) {
     const gap = 0.36 - 0.17 * (this.speed / FAST); this.stepAt += dt;
-    if (press && this.x > -1.1) { this.punch = timing((-0.12 - this.x) / Math.max(2, this.speed), 0.055); this.punched = true; }
+    if (press && this.x > -1.1) { this.punch = timing((-0.12 - this.x) / Math.max(2, this.speed), 0.055 * this.room); this.punched = true; }
     else if (press) { // One push per footfall. A tap between steps, or a second one, breaks her rhythm: mashing is slower than doing nothing.
       const late = this.stepAt < gap / 2, d = late ? this.stepAt : gap - this.stepAt, foot = this.step + (late ? 0 : 1), q = foot === this.pushedFoot ? 0 : timing(d, Math.max(0.04, gap * 0.17)); this.pushedFoot = foot; this.beat = q; this.speed += q > 0.4 ? 0.2 + 0.8 * q : -0.45; this.say('push', { q }); }
     if (this.stepAt >= gap) { this.stepAt -= gap; this.step++; this.say('foot', { side: this.step % 2 }); }
@@ -50,7 +55,7 @@ export class Vault {
   }
   // Leaving the table. Speed, punch and block together make the height and the spin.
   off() {
-    this.block = this.pushed === null ? 0.2 : timing(this.pushed - 0.03, 0.06); const run = this.speed / FAST, up = 0.32 * run + 0.3 * this.punch + 0.38 * this.block;
+    this.block = this.pushed === null ? 0.2 : timing(this.pushed - 0.03, 0.06 * this.room); const run = this.speed / FAST, up = 0.32 * run + 0.3 * this.punch + 0.38 * this.block;
     this.power = Math.min(1, up + this.help * 0.12); const p = this.power;
     this.body = launch({ x: TABLE.x + 0.2, y: TABLE.y + 0.92, vx: 2 + 1.5 * run, vy: 1.5 + 1.95 * p, angle: Math.PI, spin: this.v.spin * (0.72 + 0.32 * p) });
     this.body.twist = this.v.entry === 'front' ? 0 : Math.PI; this.phase = 'air'; this.low = false; this.used = 0; this.tapped = null; this.t = 0; this.say('off', { power: p });

@@ -27,6 +27,9 @@
 - ✅ Leotards, hair, skin and floor music to choose
 - 👀 Is it too easy or too hard for a person?
 - ✅ Event finals at the World Finals: score 12.3 on an event to be one of the eight, then one routine for the title
+- ✅ Career always shows one thing to do next: learn this division's moves, earn stars, go to the meet. Moves proved in a lesson tick off Coach's list
+- ✅ Lessons call the keys early enough for a real person to press them, and Coach spots her flips until she's on her own. `test/human.test.js` plays them with slow, average and quick reactions
+- ⬜ A few elite moves (layout flyaways, a toe-on flyaway, Silivas) are still too tight in the slow step of their lessons
 
 ## 3 · A gym to walk around
 - ✅ Aiken Gymnastics: spring floor, three beams, bars, trampoline, foam pit, vault runway, locker room, coach's office, trophy case, leotard shop, conditioning corner. Walk up and start
@@ -48,6 +51,9 @@
 - ✅ Shoulders and hips share the bend, so they stay round with her arms overhead or in a tuck
 - ⬜ Up close, a fingertip or two still pokes through the bar
 - ✅ Files are packed as they're sent: the gymnast is a 5 MB download, not 10
+- ✅ Every movement runs into the next (`client/smooth.js`): no snapping, feet stay on the floor, ankles only bend the way ankles do
+- ✅ She, Coach and teammates breathe, talk, warm up and clap (Mixamo, converted by `tools/mixamo.mjs`)
+- ⬜ Her feet still slide a little as she settles after some flips
 
 ## 5 · Looks and cameras
 - ✅ Front menu, HUD, seven arenas in their own colors
@@ -55,6 +61,7 @@
 - ✅ Moving crowds, light beams, banners and flags that move
 - ✅ Meet introductions, automatic replay angles, close-ups after a stick, broadcast score graphics, photo mode
 - ⬜ Frame rate measured on a real laptop and phone (there's a Fast setting in Options)
+- ✅ Polished floors reflect, carpet has a pile, light wraps round people, crisper picture, a picture for every venue
 
 ## 6 · Later
 - ⬜ Rooftops, beach and foam-pit freestyle · ⬜ two players taking turns · ⬜ daily challenge
