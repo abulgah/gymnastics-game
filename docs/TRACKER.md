@@ -34,7 +34,7 @@
 - ✅ **The story:** twelve chapters, scenes with choices, nobody can get stuck
 - ✅ Meets show live standings, how far off Tess is, and what she needs on her last event
 - ⬜ Vault isn't part of the story's meets yet: it has its own season
-- ⬜ Some fast moves still jerk for a frame, mostly beam dismounts and the leg-up turn. Vault does not use the pointed-toe pass yet
+- ⬜ Some fast moves still jerk for a frame, mostly beam dismounts and the leg-up turn. (vault has the pointed-toe pass now)
 
 ## 3 · A gym to walk around
 - ✅ Aiken Gymnastics: spring floor, three beams, bars, trampoline, foam pit, vault runway, locker room, coach's office, trophy case, leotard shop, conditioning corner. Walk up and start

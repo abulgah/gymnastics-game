@@ -114,3 +114,4 @@ body[data-scene]::before,body[data-scene]::after{content:"";position:fixed;left:
 @media(max-width:760px),(max-height:500px){#gauge{right:10px;padding:10px 12px}#gauge b{font-size:32px}#gauge .lane{height:110px}#gauge>i{width:96px}}
 #page .node.solid{background:var(--gold);color:#1a1408}#page .node.solid span{color:#1a1408}
 #page .result .big+p{margin-top:14px}
+#cheer.low{top:auto;bottom:14%}

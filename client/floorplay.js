@@ -37,7 +37,7 @@ export class FloorPlay {
       else if (e.e === 'dance' && f.beat) this.word(e.q, ['On the beat', 'Good', '', '']);
       else if (e.e === 'letter') { sound.hit('stick', 0.5, 1.5); $('word').children[e.n]?.classList.add('on'); const o = this.gold?.children[e.n]; if (o) { for (let i = 0; i < 26; i++) this.fx.spark(o.position); o.visible = false; } }
       else if (e.e === 'lit') { sound.hit('cheer', 0.9); this.shout('Spotlight! Points doubled'); }
-      else if (e.e === 'pretty') { this.finishes = (this.finishes ?? 0) + 1; sound.hit('cheer', 0.55); sound.hit('clap', 0.4, 1.05, 0.15); this.shout(e.points ? `Pretty! +${e.points}` : 'Pretty!'); this.fx.puff(this.girl.at('handL'), 5, 0.5); this.fx.puff(this.girl.at('handR'), 5, 0.5); }
+      else if (e.e === 'pretty') { this.finishes = (this.finishes ?? 0) + 1; sound.hit('cheer', 0.55); sound.hit('clap', 0.4, 1.05, 0.15); this.shout(e.points ? `Pretty! +${e.points}` : 'Pretty!', true); this.fx.puff(this.girl.at('handL'), 5, 0.5); this.fx.puff(this.girl.at('handR'), 5, 0.5); }
       else if (e.e === 'skill') { if (this.fresh !== false) { $('combo').replaceChildren(); this.fresh = false; } if (e.v || e.k.flips) { const c = $('combo'); if (c.childElementCount) c.append(el('i', e.link ? 'link' : '', e.link ? `+ link ${e.link.toFixed(1)}` : '+')); c.append(el('span', e.early ? 'early' : '', `${e.name} ${e.v.toFixed(2).replace(/0$/, '')}`)); while (c.childElementCount > 15) c.firstElementChild.remove(); } }
       else if (e.e === 'miss') { sound.hit('land', 0.5); this.lost('Nothing called! Hold back to catch it'); }
       else if (e.e === 'saved') { if (e.missed) this.lost(e.steps > 2 ? 'Saved it, just. Flick mid-skill next time' : 'Saved it!'); }
@@ -55,7 +55,7 @@ export class FloorPlay {
   lost(t) { $('combo').replaceChildren(el('span', 'lost', t)); this.fresh = true; }
   // A line across the bottom for the big ones, like a broadcast.
   floorNote(e) { const top = [...e.skills].sort((a, b) => (b.v ?? 0) - (a.v ?? 0))[0]; if (!top) return; plate(lower(top.name, e.n > 1 ? `${e.n} skills linked` : 'Landed', '+' + e.sum.toFixed(2))); clearTimeout(this.noteOff); this.noteOff = setTimeout(() => plate(), 2600); }
-  shout(t) { $('cheer').replaceChildren(el('span', '', t)); this.cheerAt = this.clock; }
+  shout(t, low = false) { $('cheer').className = low ? 'low' : ''; $('cheer').replaceChildren(el('span', '', t)); this.cheerAt = this.clock; }
   // In front of judges: both scores, live. And the routine she built, ticking itself off.
   marks() { const j = $('judges'), on = this.mode.kind === 'meet'; j.hidden = !on; if (!on) return; const f = this.f, best = counting(f.done); $('jd').textContent = (best.reduce((s, x) => s + x.l / 10, 0) + needs(f.level, f.event).filter((n) => n.ok(f)).length * 0.5).toFixed(1); $('je').textContent = Math.max(0, 10 - f.cuts.reduce((s, c) => s + c.n, 0)).toFixed(1); }
   todo() { const P = PIECES[this.kind_] ?? [], L = this.mode.kind === 'show' || this.lesson || (this.mode.kind === 'practice' && this.goal) ? [] : (this.mode.career?.plan?.[this.kind_] ?? []); let first = true; $('todo').replaceChildren(...L.map((id) => { const p = P.find((x) => x.id === id), done = p.has(this.f), li = el('li', done ? 'done' : '', p.name), e = teaches(this.kind_, id); if (!done && first) { first = false; li.className = 'now'; if (e) li.append(caps(keys(e))); } return li; })); }

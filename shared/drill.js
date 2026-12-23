@@ -33,8 +33,8 @@ export class Drill extends Floor {
   }
   rope(i, hold, dt) {
     const x = Math.abs(i.lx) > 0.5 ? Math.sign(i.lx) : Math.abs(i.rx) > 0.5 ? Math.sign(i.rx) : 0, gap = this.clock - this.moved, fresh = x && x !== this.heldSide; this.heldSide = x; this.locked = hold && !x;
-    if (fresh) { if (x === this.side) this.slip('Other hand'); else if (gap < 0.24) this.slip('Too fast'); else { this.side = x; this.moved = this.clock; this.n = Math.min(TOPR, this.n + PULL); this.tired += 1 / (7 + 2.4 * this.power); this.say('pull', { n: this.n, side: x }); if (this.n >= TOPR - 1e-6) return this.stop('She touches the beam at the top!'); } }
-    if (this.locked) { if (this.tired > this.rest) this.tired = Math.max(this.rest, this.tired - 0.2 * dt); if (!this.resting) { this.resting = true; this.rest = Math.min(0.75, this.rest + 0.12); } } else { this.resting = false; this.tired += 0.025 * dt; }
+    if (fresh) { if (x === this.side) this.slip('Other hand'); else if (gap < 0.24) this.slip('Too fast'); else { this.side = x; this.moved = this.clock; this.n = Math.min(TOPR, this.n + PULL); this.tired += 1 / (5 + 1.5 * this.power); this.say('pull', { n: this.n, side: x }); if (this.n >= TOPR - 1e-6) return this.stop('She touches the beam at the top!'); } }
+    if (this.locked) { if (this.tired > this.rest) this.tired = Math.max(this.rest, this.tired - 0.16 * dt); if (!this.resting) { this.resting = true; this.rest = Math.min(0.75, this.rest + 0.12); } } else { this.resting = false; this.tired += 0.025 * dt; }
     if (this.tired >= 1) this.stop('Her hands let go. Down she comes.');
   }
   slip(why) { this.n = Math.max(0, this.n - 0.12); this.tired += 0.04; this.moved = this.clock; this.say('slip', { why }); }

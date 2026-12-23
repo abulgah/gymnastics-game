@@ -15,7 +15,7 @@ export const HELLO = ['Do it with me. Time stops until you press the right key, 
 const EARLY = 0.09;
 // What to look at when Coach shows her: the picture stops on each shape that makes the move work. [when, what to say, id]
 const LOOK = {
-  hands: (f, k) => (f.t / f.last > 0.42 ? ['hands', k.from > 0 ? 'Hands down, arms by her ears, legs driving over' : k.turn ? 'Hands turn, legs snap together on top' : 'Long body, straight arms, push through the shoulders'] : null),
+  hands: (f, k) => (f.t / f.last > 0.42 ? ['hands', k.turn ? 'Hands turn, legs snap together on top' : k.from > 0 ? 'Hands down, arms by her ears, legs driving over' : 'Long body, straight arms, push through the shoulders'] : null),
   air: (f) => { const b = f.body, s = b.fold; if (b.t > 0.07 && b.t < 0.2 && Math.max(s.tuck, s.pike) < 0.04) return ['set', 'Arms up by her ears. She jumps up first, then flips']; if (s.tuck > 0.16) { if (f.shape === 'tuck') return ['tuck', 'Knees to her chest. Small is fast']; } if (s.pike > 0.16 && f.shape === 'pike') return ['pike', 'Folded at the hips, knees straight']; if (b.wrap > 0.8) return ['twist', 'Arms wrapped in tight. That’s what twists her']; if (b.vy < 0 && f.floorIn() < 0.2) return ['spot', 'Opened out, and she’s looking at the floor']; return null; },
   settle: (f) => (f.t > 0.12 && f.pass.concat(f.done).some((x) => x.k.kind === 'salto') ? ['land', 'Knees bend, chest up, arms still. That’s a stick'] : null),
   leap: (f) => (f.t > 0.4 ? ['leap', 'The shape opens at the very top, toes pointed'] : null), turn: (f) => (f.t > 0.3 ? ['turn', 'Up on her toes, tall, tummy tight'] : null),
