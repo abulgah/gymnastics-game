@@ -8,12 +8,16 @@ export const canvas = (w, h, draw) => { const c = document.createElement('canvas
 export function cloth(map, time, i = 0, o = {}) { const m = new THREE.MeshStandardMaterial({ ...(map ? { map } : {}), roughness: 0.95, side: THREE.DoubleSide, alphaTest: 0.5, ...o }); m.onBeforeCompile = (s) => { lit(s); s.uniforms.uWave = time; s.vertexShader = 'uniform float uWave;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', `vec2 hv=vec2(0.); hv=uv; float hang=1.-hv.y, w0=uWave*1.3+${(i * 1.7).toFixed(2)}+position.x*2.6-position.y*1.9; vec3 objectNormal=normalize(vec3(-cos(w0)*.19*hang,cos(w0)*.12*hang,1.));`).replace('#include <begin_vertex>', 'vec3 transformed=position+vec3(0.,0.,(sin(w0)*.055+sin(w0*.43+1.)*.06)*hang);'); }; m.customProgramCacheKey = () => 'cloth' + i; return m; }
 // Carpet up close: short loops that part this way and that where feet have brushed them, and a pale edge where the light skims the tips.
 const PILE = `float ph(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*45758.54);} float pn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ph(i),ph(i+vec2(1,0)),f.x),mix(ph(i+vec2(0,1)),ph(i+vec2(1,1)),f.x),f.y);}`;
+// Where the floor is giving under her: x, z, and how deep (0 to 1).
+export const dent = { value: new THREE.Vector3(0, 0, 0) };
 export function carpet(shader) {
-  shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\n' + PILE).replace('#include <opaque_fragment>', `{ vec3 w = worldAt(); if (abs(inverseTransformDirection(geometryNormal, viewMatrix).y) > .8) {
+  shader.uniforms.uDent = dent;
+  shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uDent;\n' + PILE).replace('#include <opaque_fragment>', `{ vec3 w = worldAt(); if (abs(inverseTransformDirection(geometryNormal, viewMatrix).y) > .8) {
     float far1 = 1. - smoothstep(.0015, .006, fwidth(w.x) + fwidth(w.z)), far2 = 1. - smoothstep(.02, .09, fwidth(w.x) + fwidth(w.z));
     float loops = pn(w.xz * 420.) * .6 + pn(w.xz * 190. + 7.) * .4, tuft = pn(w.xz * 46.) * .55 + pn(w.xz * 17. + 3.) * .45, brush = pn(w.xz * vec2(1.1, 2.3) + pn(w.xz * .7) * 2.);
     outgoingLight *= 1. + (loops - .5) * .5 * far1 + (tuft - .5) * .22 * far2 + (brush - .5) * .17;
-    float skim = pow(1. - abs(dot(normalize(vViewPosition), geometryNormal)), 3.); outgoingLight += diffuseColor.rgb * skim * .16; } }
+    float skim = pow(1. - abs(dot(normalize(vViewPosition), geometryNormal)), 3.); outgoingLight += diffuseColor.rgb * skim * .16;
+    vec2 dd = w.xz - uDent.xy; float dg = exp(-dot(dd, dd) * 7.); outgoingLight *= 1. - uDent.z * dg * (.3 + dot(dd, vec2(1.5, 1.1))); } }
   #include <opaque_fragment>`);
 }
 // Without the finishing pass (Fast graphics) nothing reads the alpha, so it has to stay 1 or the page shows through. The lamps' own glint is kept small: the pass draws the real reflections.

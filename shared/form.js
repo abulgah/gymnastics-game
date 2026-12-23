@@ -106,7 +106,8 @@ export function general(m, f) {
 export const formAt = (id, m, f) => (m ? (FORM[id] ? FORM[id].at[m] ?? null : general(m, f)) : null);
 // After a miss: what her body did. The keys that fix it come from Coach's why(). Only says what the rules really saw; otherwise the mistake everyone makes with this one.
 export function body(e, f, ev = []) {
-  const land = ev.filter((x) => x.e === 'land').at(-1), k = land?.k, common = FORM[e.id]?.bad ?? '';
+  const land = ev.filter((x) => x.e === 'land').at(-1), k = land?.k, common = FORM[e.id]?.bad ?? '', slow = ev.filter((x) => x.e === 'slow').at(-1);
+  if (slow && e.k?.kind === 'salto' && (!land || land.way === 'short' || k?.flips < e.k.flips)) return 'She lost her speed on the way in, so there wasn’t enough height left for the flip.';
   if (f.phase === 'fall' && f.cuts?.at(-1)?.why === 'Fell off the beam') return 'Her hips drifted off the line of the beam, and the rest of her followed.';
   if (land && k?.kind === 'salto' && e.k?.kind === 'salto') {
     if (k.halves < e.k.halves) return 'Her arms opened before the twist was finished.'; if (k.halves > e.k.halves) return 'She stayed wrapped up too long, so she kept on twisting.';
