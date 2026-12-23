@@ -1,7 +1,7 @@
 // The judges. Arcade is for shows: it's in floor.js, and it's points. Competition is here: a difficulty score with nothing on top, and an execution score that starts at ten.
 // It's modelled on how women's artistic gymnastics is really scored (letters for skills, the best eight count, half a point for each requirement, a tenth, three, five or a whole point off).
 // It is a simplified version, not the rule book: the letters below are ours, set close to the real ones.
-import { STEPS } from './acts.js';
+import { STEPS } from './acts.js'; import { FLIGHTS } from './circles.js';
 const r2 = (x) => Math.round(x * 100) / 100, flip = (k) => k.kind === 'salto' && k.flips, hands = (k) => (k.kind === 'hands' && !k.whip) || (k.kind === 'dance' && STEPS[k.id]?.kind === 'acro' && !/roll|aerial/.test(k.id));
 export const LETTERS = '-ABCDEFGHIJ';
 export function letter(k) {
@@ -17,7 +17,7 @@ const NEED = {
 // Beam and bars ask for their own four things.
 const salto = (f) => some(f.done, flip), OTHER = {
   beam: [{ name: 'A leap or a split jump', ok: (f) => some(f.done, LEAP) }, { name: 'A full turn on one foot', ok: (f) => some(f.done, (k) => k.kind === 'turn' && k.rounds >= 1) }, { name: 'Two skills in a row, up on the beam', ok: (f) => f.passes.some((p) => p.skills.filter((x) => !x.k.off && (hands(x.k) || flip(x.k))).length >= 2) }, { name: 'A flip to get down', ok: (f) => some(f.done, (k) => k.off && flip(k)) }],
-  bars: [{ name: 'A flight from one bar to the other', ok: (f) => some(f.done, (k) => k.id === 'shoot' || k.id === 'pak') }, { name: 'Let go and catch the same bar', ok: (f) => some(f.done, (k) => k.id === 'tkachev' || k.id === 'jaeger') }, { name: 'A turn in handstand', ok: (f) => some(f.done, (k) => k.id === 'pirouette') }, { name: 'A flip to get down', ok: (f) => some(f.done, (k) => k.off && flip(k)) }] };
+  bars: [{ name: 'A flight from one bar to the other', ok: (f) => some(f.done, (k) => k.kind === 'bar' && FLIGHTS[k.id] && !FLIGHTS[k.id].same && k.id !== 'jumphigh') }, { name: 'Let go and catch the same bar', ok: (f) => some(f.done, (k) => k.kind === 'bar' && FLIGHTS[k.id]?.same) }, { name: 'A turn in handstand', ok: (f) => some(f.done, (k) => /^(pirouette|healy|ono|casths[12])/.test(k.id ?? '')) }, { name: 'A flip to get down', ok: (f) => some(f.done, (k) => k.off && flip(k)) }] };
 export const LEVELS = [null, ['leap', 'turn', 'hands', 'flip'], ['leap', 'turn', 'hands', 'both'], ['leap', 'turn', 'both', 'passage'], ['passage', 'turn', 'both', 'full'], ['passage', 'both', 'full', 'double'], ['passage', 'both', 'full', 'double'], ['passage', 'both', 'full', 'double']];
 export const needs = (level, event = 'floor') => OTHER[event] ?? LEVELS[level].map((id) => ({ id, ...NEED[id] }));
 export const counting = (done) => { const seen = new Set(), L = []; for (const x of [...done].map((x) => ({ ...x, l: letter(x.k) })).sort((a, b) => b.l - a.l)) if (x.l && !seen.has(x.name)) { seen.add(x.name); L.push(x); } return L.slice(0, 8); }; // each skill counts once
