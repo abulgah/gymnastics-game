@@ -28,7 +28,7 @@
 - ✅ The trampoline: bounce, flip, twist. The pit forgives everything, and practice there counts toward new skills
 - ✅ Coach Dani and teammates in the room, with something to say
 - 👀 Is it easy to find your way, and does the camera behave?
-- ⬜ Walking uses the running movement slowed down: needs a real recorded walk
+- ✅ A real recorded walk, which breaks into a jog if she keeps going
 
 ## 4 · Her
 - ✅ A new face with lashes and brows made of hairs; eyes that look around and blink; she smiles, grins, worries, concentrates and looks surprised
@@ -39,7 +39,7 @@
 - ✅ Jointed fingers, and forearms that twist. On the bars she holds the bar in her palm
 - ✅ Four leotard patterns with crystals and trim
 - ✅ At meets: chalking up, saluting, celebrating, being disappointed
-- ⬜ Getting ready and recovering between skills, outside meets
+- ✅ Between skills she catches her breath (harder when she's tired), lifts her arms ready, and shakes out her arms if she's kept waiting
 - ✅ Shoulders and hips share the bend, so they stay round with her arms overhead or in a tuck
 - ⬜ Up close, a fingertip or two still pokes through the bar
 - ✅ Files are packed as they're sent: the gymnast is a 5 MB download, not 10

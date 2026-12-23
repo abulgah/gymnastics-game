@@ -6,7 +6,7 @@ export const ZERO = { curl: 0, side: 0, head: 0, hipL: 0, hipR: 0, outL: 3, outR
 export const pose = (o) => { const p = { ...ZERO }; for (const k in o) if (k in p) p[k] = o[k]; else for (const s of 'LR') p[k + s] = o[k]; return p; };
 export const mix = (a, b, k) => { const o = {}; for (const n in ZERO) o[n] = a[n] + (b[n] - a[n]) * k; return o; };
 export const POSES = {
-  stand: pose({}), salute: pose({ curl: -10, arm: 168, armOut: 16, elb: 4, head: -10, out: 1, grip: 4 }), ready: pose({ curl: 2, arm: 172, armOut: 6, elb: 2, out: 1 }),
+  stand: pose({}), easy: pose({ curl: 2, side: 1.5, armL: 3, armR: 9, armOutL: 5, armOutR: 7, elbL: 14, elbR: 24, kneeL: 1, kneeR: 13, hipL: -1, hipR: 8, outL: -1.5, outR: 5, ankR: -4, grip: 30 }), salute: pose({ curl: -10, arm: 168, armOut: 16, elb: 4, head: -10, out: 1, grip: 4 }), ready: pose({ curl: 2, arm: 172, armOut: 6, elb: 2, out: 1 }),
   straight: pose({ curl: -3, arm: 170, armOut: 8, elb: 4, ank: 60, knee: 0, out: 0 }), tight: pose({ curl: 5, arm: 62, armOut: 10, elb: 105, ank: 60, knee: 0, out: 0, hip: 3 }),
   open: pose({ curl: 6, hip: 14, arm: 120, armOut: 32, elb: 6, ank: 42, knee: 3, out: 1 }), tuck: pose({ curl: 62, hip: 128, knee: 138, arm: 78, armOut: 9, elb: 48, ank: 52, head: 22, out: 5, grip: 50 }),
   pike: pose({ curl: 58, hip: 118, knee: 2, arm: 104, armOut: 7, elb: 10, ank: 60, head: 16, out: 0, grip: 40 }), hands: pose({ curl: -8, hip: -6, arm: 178, armOut: 9, elb: 3, ank: 60, knee: 0, head: -26, out: 0, grip: -8 }),
@@ -78,10 +78,13 @@ export class Gymnast {
     }
   }
   // A recorded move, `t` seconds in. Sets the joints; returns how her hips are turned (from where the move began) and how high they are.
-  clip(name, t) {
-    const c = this.clips.clips[name], u = Math.min(c.n - 1.001, Math.max(0, t * this.clips.rate)), i = Math.floor(u), k = u - i, B = this.clips.bones, at = (b) => { const a = c.data, w = B.length + 1, p = (i * w + b) * 4, q = p + w * 4; return new THREE.Quaternion(a[p], a[p + 1], a[p + 2], a[p + 3]).slerp(qa.set(a[q], a[q + 1], a[q + 2], a[q + 3]), k); }, f = {}; B.forEach((n, b) => (f[n] = at(b + 1)));
+  // A second time and a weight mix two moments of the same recording, which is how a walk loops without a hitch.
+  clip(name, t, t2 = 0, w2 = 0, chin = 0) {
+    const c = this.clips.clips[name], part = (x) => Math.min(c.n - 1.001, Math.max(0, x * this.clips.rate)), B = this.clips.bones, frame = (u, b) => { const i = Math.floor(u), k = u - i; const a = c.data, w = B.length + 1, p = (i * w + b) * 4, q = p + w * 4; return new THREE.Quaternion(a[p], a[p + 1], a[p + 2], a[p + 3]).slerp(qa.set(a[q], a[q + 1], a[q + 2], a[q + 3]), k); }, u = part(t), i = Math.floor(u), k = u - i, at = (b) => (w2 > 0 ? frame(u, b).slerp(frame(part(t2), b), w2) : frame(u, b)), f = {}; B.forEach((n, b) => (f[n] = at(b + 1))); if (chin) for (const n of ['neck', 'head']) f[n].multiply(Q().setFromAxisAngle(X, -chin * D * (n === 'head' ? 1 : 0.5)));
     for (const s of 'LR') { const a = va.set(0, -1, 0).applyQuaternion(qb.copy(f.chest).invert().multiply(f['arm' + s])); f['up' + s] = Math.min(1, Math.max(0, (a.y + 0.5) / 1.4)); f['toe' + s] = 8; } this.frames(f, 6); return { body: at(0).normalize(), y: c.y[i] + (c.y[i + 1] - c.y[i]) * k };
   }
+  // Walking. `u` counts footfalls, left on the even ones, the same way running does.
+  walk(u) { const A = 15, N = 35, x = ((25 + u * N / 2) % N + N) % N, r = this.clips.rate; return this.clip('walk', (A + x) / r, (A + x - N) / r, x > N - 9 ? (x - N + 9) / 9 : 0, 17); }
   // Remember exactly how she is now, and ease from it into whatever comes next. This is what keeps one movement running into another.
   names() { return (this.list ??= Object.keys(this.b).filter((n) => n !== 'hips' && !/^(tail|look)/.test(n))); }
   freeze(a = new Float32Array(this.names().length * 4 + 11)) { let n = 0; for (const q of [this.root.quaternion, this.body.quaternion, ...this.names().map((k) => this.b[k].quaternion)]) { a[n++] = q.x; a[n++] = q.y; a[n++] = q.z; a[n++] = q.w; } a[n++] = this.root.position.x; a[n++] = this.root.position.y; a[n] = this.root.position.z; return a; }
