@@ -4,7 +4,7 @@
 import * as THREE from 'three'; import { low } from './acts.js';
 const Q = () => new THREE.Quaternion(), V = () => new THREE.Vector3(), ID = Q(), q0 = Q(), q1 = Q(), v0 = V(), v1 = V();
 // The big joints, and how far each may turn in one sixtieth of a second beyond what it was already doing (radians).
-const WATCH = { armL: 0.42, armR: 0.42, legL: 0.3, legR: 0.3, shinL: 0.42, shinR: 0.42, chest: 0.2 }, TURN = 0.32, SHIFT = 0.075;
+const WATCH = { armL: 0.42, armR: 0.42, legL: 0.3, legR: 0.3, shinL: 0.42, shinR: 0.42, footL: 0.35, footR: 0.35, foreL: 0.5, foreR: 0.5, chest: 0.2 }, TURN = 0.32, SHIFT = 0.075;
 const angle = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a.dot(b)))), fade = (x) => { x = Math.min(1, Math.max(0, x)); return 1 - x * x * x * (x * (6 * x - 15) + 10); };
 export class Smooth {
   constructor(girl) { this.g = girl; this.names = girl.names(); this.reset(); }
@@ -19,7 +19,7 @@ export class Smooth {
       let jump = angle(now.turn, raw.turn) - (raw.w ?? 0) > TURN * k60; if (!jump) { v0.copy(now.at).sub(raw.at).sub(raw.v); jump = v0.length() > SHIFT * k60; } if (!jump) this.names.forEach((n, i) => { const m = WATCH[n]; if (m && !jump) jump = angle(now.j[i], raw.j[i]) - (raw.jw?.[i] ?? 0) > m * k60; }); if (jump) this.want = 0.13;
     }
     if (this.want && was) {
-      this.s = this.want; this.t = 0; const o = (this.off ??= { at: V(), turn: Q(), j: this.names.map(Q) }); o.at.copy(was.at).add(raw.v).sub(now.at); if (o.at.length() > 1.6) { this.off = null; } else { o.turn.copy(was.turn).multiply(q0.copy(now.turn).invert()); this.names.forEach((n, i) => o.j[i].copy(was.j[i]).multiply(q0.copy(now.j[i]).invert())); }
+      this.s = this.want; this.t = 0; const o = (this.off ??= { at: V(), turn: Q(), j: this.names.map(Q) }); o.at.copy(was.at).add(raw.v).sub(now.at); if (o.at.length() > 1.6) { this.off = null; } else { o.turn.copy(was.turn).multiply(q0.copy(now.turn).invert()); this.names.forEach((n, i) => o.j[i].copy(was.j[i]).multiply(q0.copy(now.j[i]).invert())); let far = 0; this.names.forEach((n, i) => { if (WATCH[n]) far = Math.max(far, angle(was.j[i], now.j[i])); }); this.s = Math.max(this.s, Math.min(0.26, far * 0.1)); /* a limb with a long way to go gets longer to get there */ }
     }
     this.want = 0; now.w = raw ? angle(now.turn, raw.turn) : 0; now.jw = raw ? this.names.map((n, i) => (WATCH[n] ? angle(now.j[i], raw.j[i]) : 0)) : null; now.v.set(0, 0, 0); if (raw) { now.v.copy(now.at).sub(raw.at); if (now.v.length() > 0.25) now.v.setLength(0.02); }
     if (this.off) {

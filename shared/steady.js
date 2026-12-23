@@ -24,8 +24,14 @@ export function steady(data, n, bones) {
   }
   return data;
 }
-// An ankle doesn't jump either: ease it, seen from the shin.
+// How an ankle is bent, seen from the shin: how far the toes point down (degrees, minus is flexed up) and how far they swing sideways.
+export const bend = (shin, foot) => { const t = spin(mul(inv(shin), foot), [0, 0, 1]), deg = 180 / Math.PI; return [Math.atan2(-t[1], t[2]) * deg, Math.asin(Math.max(-1, Math.min(1, t[0]))) * deg]; };
+export const POINT = 72, FLEX = -38, SIDE = 16; // as far as an ankle goes
+// The recordings sometimes lose the foot and turn it right round backwards. Frames no ankle could make are filled in from the good ones either side,
+// the rest are kept to what a foot can do, and then it's eased so it never jumps.
 function ankle(get, put, n, shin, foot) {
-  let A = Array.from({ length: n }, (_, i) => mul(inv(get(i, shin)), get(i, foot))); for (let i = 1; i < n; i++) if (A[i].reduce((s, v, k) => s + v * A[i - 1][k], 0) < 0) A[i] = A[i].map((v) => -v);
-  for (let r = 0; r < 3; r++) A = A.map((q, i) => unit(q.map((v, k) => ((A[i - 1] ?? q)[k] + 2 * v + (A[i + 1] ?? q)[k]) / 4))); for (let i = 0; i < n; i++) put(i, foot, unit(mul(get(i, shin), A[i])));
+  const seen = Array.from({ length: n }, (_, i) => bend(get(i, shin), get(i, foot))), good = [...seen.keys()].filter((i) => seen[i][0] > -60 && seen[i][0] < 100 && Math.abs(seen[i][1]) < 45), to = (v, a, b) => Math.max(a, Math.min(b, v));
+  let A = seen.map((_, i) => { const a = good.findLast((g) => g <= i) ?? good[0], b = good.find((g) => g >= i) ?? good.at(-1); if (a == null) return [50, 0]; const k = a === b ? 0 : (i - a) / (b - a); return [0, 1].map((j) => seen[a][j] + (seen[b][j] - seen[a][j]) * k); }).map(([p, s]) => [to(p, FLEX, POINT), to(s, -SIDE, SIDE)]);
+  for (let r = 0; r < 4; r++) A = A.map((q, i) => q.map((v, k) => ((A[i - 1] ?? q)[k] + 2 * v + (A[i + 1] ?? q)[k]) / 4));
+  A.forEach(([p, s], i) => { const x = (p * Math.PI) / 360, y = (s * Math.PI) / 360; put(i, foot, unit(mul(get(i, shin), mul([Math.sin(x), 0, 0, Math.cos(x)], [0, Math.sin(y), 0, Math.cos(y)])))); });
 }
