@@ -45,5 +45,5 @@ The plan, and what we learned from other sports games: [docs/PLAN.md](docs/PLAN.
 - `shared/`: the rules, the same in Node and the browser. `flight.js` (physics), `floor.js` (two sticks to tumbling, names, values), `career.js` (venues, goals, stars, training, medals), `skills.js` (the skill tree), `judge.js`, `balance.js`, `beam.js`, `bars.js`, `gymbot.js` (players made of numbers for beam and bars), `goals.js`, `vault.js`, `season.js`, `tumbler.js` and `robot.js` (players made of numbers, for tests and tuning).
 - `client/`: three.js. `gymnast.js` (poses and materials), `gym.js` (home gym), `venues.js` (oaks and arenas), `careerui.js` (career screens), `fx.js` (chalk and sparks), `moves.js` (run and handsprings), `sticks.js` (input), `floorplay.js` (floor), `apparatus.js` (beam and bars), `ragdoll.js` (falls), `main.js` (vault, places, start).
 - `npm test` before every commit. Add `?test` to the address for `window.__game`.
-- `tools/gymnast.py` rebuilds her in Blender; `tools/fetch.py` fetches the textures; `tools/stride.py` measures the run.
+- `tools/skin.py` prepares her skin and hair pictures, `tools/gymnast.py` rebuilds her in Blender; `tools/fetch.py` fetches the textures; `tools/stride.py` measures the run.
 - Rules we keep: see "Rules we keep" in the plan. No real child's photo, name or likeness in this repository, ever.

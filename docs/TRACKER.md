@@ -33,6 +33,9 @@
 ## 4 · Her
 - ✅ A new face with lashes and brows made of hairs; eyes that look around and blink; she smiles, grins, worries, concentrates and looks surprised
 - ✅ Combed hair in a bun, ponytail or braid. The ponytail and braid swing when she flips
+- ✅ Real skin detail for every skin tone, soft light on skin, a natural hairline, a full ponytail, and about 2,400 cut crystals that show or hide with the leotard's pattern
+- ✅ Make her your own in the Locker: eight face sliders, eye, skin and hair color, freckles, scrunchie. Drag to turn her round. Nothing leaves the device
+- 👀 Does she look right to a real gymnast? Is the Locker fun?
 - ✅ Jointed fingers, and forearms that twist. On the bars she holds the bar in her palm
 - ✅ Four leotard patterns with crystals and trim
 - ✅ At meets: chalking up, saluting, celebrating, being disappointed
