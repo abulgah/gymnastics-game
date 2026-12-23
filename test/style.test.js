@@ -48,8 +48,8 @@ test('the studio cancels drafts and saves a custom design separately from earned
   globalThis.document = {createElement:tag=>new Element(tag)};
   t.after(()=>{ delete globalThis.document; });
   let root, saved, worn;
-  const career = { c:fresh(), girl:{wear:p=>{worn=p;}}, page:r=>{root=r;},
-    tour(){this.preview=null;}, wear(id){this.c.look=id;}, save(){saved=JSON.stringify(this.c);} };
+  const career = { c:fresh(), girl:{wear:p=>{worn=p;}}, appearance:()=>profile(), page:(kind,r)=>{root=r;},
+    closet(){this.preview=null;}, wear(id){this.c.look=id;}, save(){saved=JSON.stringify(this.c);} };
   const click = label => root.all().find(n=>n.tag==='button' && n.textContent===label).onclick();
   studio(career); click('Braid'); click('Back');
   assert.equal(career.c.profile,undefined);

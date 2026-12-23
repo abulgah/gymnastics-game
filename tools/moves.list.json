@@ -1,0 +1,14 @@
+{
+"arabesque": {"file": "05_03", "from": 0.45, "to": 2.0, "name": "Arabesque", "kind": "dance"},
+"kick": {"file": "05_05", "from": 2.0, "to": 3.55, "name": "High kick", "kind": "dance"},
+"jete": {"file": "05_06", "from": 3.35, "to": 4.55, "name": "Grand jete", "kind": "leap", "ahead": "go"},
+"leap": {"file": "49_05", "from": 0.3, "to": 1.15, "name": "Split leap", "kind": "leap", "ahead": "go"},
+"spin": {"file": "05_13", "from": 4.4, "to": 6.6, "speed": 1.15, "name": "Pirouette", "kind": "dance"},
+"attitude": {"file": "05_09", "from": 5.6, "to": 7.9, "speed": 1.25, "name": "Attitude", "kind": "dance"},
+"fold": {"file": "49_12", "from": 1.9, "to": 4.6, "speed": 1.3, "name": "Open and fold", "kind": "dance"},
+"pose": {"file": "49_12", "from": 0.2, "to": 1.6, "name": "Pose", "kind": "dance"},
+"tour": {"file": "05_17", "from": 5.3, "to": 6.95, "name": "Tour jete", "kind": "leap", "ahead": "go"},
+"walk": {"file": "05_01", "from": 0.8, "to": 2.8, "name": "Walk", "kind": "walk", "ahead": "go"},
+"cartwheel": {"file": "88_05", "from": 0, "to": 0.5, "name": "Round-off", "kind": "hands", "ahead": "go", "speed": 0.5},
+"backflip": {"file": "87_03", "from": 0.75, "to": 2.0, "name": "Back tuck", "kind": "flip", "speed": 0.5}
+}

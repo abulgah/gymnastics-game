@@ -24,3 +24,8 @@
  #studio>div:first-child{padding:10px 12px 0}
  #studio .tabs{margin:5px 0}
 }
+
+#studio .tabs{margin-left:0;flex-wrap:nowrap}
+#studio .portrait{touch-action:none;cursor:grab}
+#studio .portrait:active{cursor:grabbing}
+#studio .fields{overscroll-behavior:contain}

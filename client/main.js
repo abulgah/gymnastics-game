@@ -1,15 +1,27 @@
+import { contacts, portraitSet } from './lighting.js';
 import { previewFrame } from './studio.js';
 // Stick the Landing: the vault. The rules are in /shared; this file turns them into a gymnast, a camera, a score and a replay.
 import * as THREE from 'three'; import { DT, SHAPES } from '/shared/flight.js'; import { MAT, RUN, TABLE, toFloor, Vault, VAULTS, FAST } from '/shared/vault.js'; import { robot } from '/shared/robot.js';
-import { runPose } from './moves.js'; import { Gymnast, mix, pose, POSES } from './gymnast.js'; import { buildGym } from './gym.js'; import * as sound from './sound.js'; import { MEETS, standings } from '/shared/season.js'; import { FloorPlay } from './floorplay.js'; import { Career } from './careerui.js'; import { arena, oaks } from './venues.js'; import { VENUES } from '/shared/career.js'; import { tumble } from '/shared/tumbler.js'; import * as sticks from './sticks.js';
+import { runPose } from './moves.js'; import { Gymnast, mix, pose, POSES } from './gymnast.js'; import { buildGym } from './gym.js'; import * as sound from './sound.js'; import { MEETS, standings } from '/shared/season.js'; import { FloorPlay } from './floorplay.js'; import { BarsPlay, BeamPlay, TrampPlay } from './apparatus.js'; import { Hub } from './hub.js'; import { HOME } from '/shared/hub.js'; import { bouncer } from '/shared/tramp.js'; import { C } from './floorplay.js'; import { Career } from './careerui.js'; import { arena, oaks } from './venues.js'; import { VENUES } from '/shared/career.js'; import { tumble } from '/shared/tumbler.js'; import { barsBot, beamBot } from '/shared/gymbot.js'; import * as sticks from './sticks.js';
 const $ = (id) => document.getElementById(id), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); }, V = (x, y, z) => new THREE.Vector3(x, y, z);
 const saved = (() => { try { return JSON.parse(localStorage.getItem('stl')) ?? {}; } catch { return {}; } })(), book = { clean: {}, best: {}, tries: {}, meets: {}, day: 1, ...saved }, save = () => { try { localStorage.setItem('stl', JSON.stringify(book)); return true; } catch { return false; } };
 const order = ['handspring', 'tuckfront', 'pikefront'], NEED = 3, open = (id) => { const i = order.indexOf(id); return i === 0 || (book.clean[order[i - 1]] ?? 0) >= NEED; }, helpFor = (id) => clamp(1 - (book.clean[id] ?? 0) * 0.25);
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.35;
-const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(38, 1, 0.1, 160), size = () => { renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
-const [girl, gym] = await Promise.all([Gymnast.load(), buildGym(renderer), document.fonts?.load('italic 900 40px Barlow')]); scene.add(girl.root); $('load').hidden = true;
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(38, 1, 0.1, 160), size = () => { renderer.setPixelRatio(Math.min(devicePixelRatio, book.quality === 'low' ? 1 : book.quality === 'high' ? 2.5 : 1.75)); renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
+const [girl, gym] = await Promise.all([Gymnast.load(), buildGym(renderer), document.fonts?.load('italic 900 40px Barlow')]); scene.add(girl.root);
+const contact=contacts(girl), portrait=portraitSet(gym.env);
+scene.add(contact.mesh);
+function quality() {
+  gym.details.receiveShadow=book.quality!=='low';
+  const res=book.quality==='low'?1024:book.quality==='high'?3072:2048;
+  if(gym.key.shadow.mapSize.x!==res) {
+    gym.key.shadow.mapSize.set(res,res);
+    gym.key.shadow.map?.dispose(); gym.key.shadow.map=null;
+  }
+}
+quality(); $('load').hidden = true;
 // Travel: each venue is a group of its own, built on the first visit and hidden when she leaves.
-const places = { gym: gym }, MAKE = { oaks: () => oaks(renderer), state: () => arena(renderer, { name: 'State Championships', place: 'Capitol Arena' }), nationals: () => arena(renderer, { name: 'National Finals', place: 'Lakefront Center', floor: '#7a2348', edge: '#ffe9c9', glow: '#ff7a4d', seats: '#2a1626' }) }; let here = null;
+const places = { gym: gym }, DRESS = { palmetto: { floor: '#1f7a63', edge: '#f4efdc', glow: '#5fe3b0', seats: '#16322c' }, state: {}, regionals: { floor: '#5a3fa0', edge: '#f2ecff', glow: '#a98bff', seats: '#221a3d' }, nationals: { floor: '#7a2348', edge: '#ffe9c9', glow: '#ff7a4d', seats: '#2a1626' }, selection: { floor: '#0e4f86', edge: '#e6f4ff', glow: '#37c0ff', seats: '#0f2233' }, continental: { floor: '#0f6b74', edge: '#ecfffb', glow: '#59ffd2', seats: '#10282d' }, worlds: { floor: '#1a1d4f', edge: '#ffd98a', glow: '#ffb73d', seats: '#241c12' } }, MAKE = { oaks: () => oaks(renderer), home: () => gym, ...Object.fromEntries(Object.entries(DRESS).map(([id, d]) => { const v = VENUES.find((x) => x.id === id); return [id, () => arena(renderer, { name: v.name, place: v.where, ...d })]; })) }; let here = null;
 // Every picture a place asked for has arrived.
 let waiting = 0; const M = THREE.DefaultLoadingManager, s0 = M.itemStart, e0 = M.itemEnd; M.itemStart = (u) => { waiting++; s0(u); }; M.itemEnd = (u) => { waiting--; e0(u); }; async function settled() { for (let i = 0; i < 200 && waiting > 0; i++) await new Promise((r) => setTimeout(r, 50)); }
 async function travel(id) { if (!places[id]) { $('load').textContent = `On the way to ${VENUES.find((v) => v.id === id).name}…`; $('load').hidden = false; await new Promise((r) => setTimeout(r, 30)); try { places[id] = await MAKE[id](); await settled(); } finally { $('load').hidden = true; } } if (here) scene.remove(here.root); here = places[id]; scene.add(here.root); scene.environment = here.env; scene.environmentIntensity = here.envPower; scene.environmentRotation.y = here.turn; scene.background = here.bg; renderer.toneMappingExposure = here.exposure; }
@@ -50,15 +62,15 @@ async function go(which) {
   event = which; document.body.dataset.event = which; $('page').hidden = true; for (const k of ['goal', 'combo', 'beat', 'cheer', 'clock', 'keys']) $(k).replaceChildren(); $('balance').hidden = $('hud').hidden = true; document.body.classList.remove('lit'); say('');
   $('season').hidden = $('skills').hidden = which !== 'vault'; if (which === 'vault') { await travel('gym'); document.body.dataset.mode = 'play'; sound.music('gym'); gym.key.position.set(4, 11, 7); gym.key.target.position.set(2, 0, -0.5); gym.key.target.updateMatrixWorld(); start(); }
 }
-const tour = () => { go('floor'); $('card').hidden = $('replay').hidden = true; career.tour(); }; $('toCareer').onclick = () => { $('toCareer').blur(); sound.wake(); tour(); };
-const note = () => { $('music').textContent = sound.isQuiet() ? 'Music off' : 'Music on'; }; $('music').onclick = () => { sound.quiet(); note(); $('music').blur(); }; note(); addEventListener('keydown', (e) => { if (e.target.matches?.('input') && e.code !== 'Escape') return; if (e.code === 'KeyM') { sound.quiet(); note(); } if (e.code === 'Escape') tour(); });
+const leave = () => { if (event === 'hub' || !career.inside || !$('page').hidden) { if (!$('page').hidden && career.inside) return walk(); go('floor'); $('card').hidden = $('replay').hidden = $('do').hidden = true; career.inside = false; use('floor'); return career.front(); } const at = event; replay = null; walk(at); }, tour = () => { career.inside = false; go('floor'); $('card').hidden = $('replay').hidden = true; career.front(); }; $('toCareer').onclick = () => { $('toCareer').blur(); sound.wake(); leave(); };
+const note = () => { $('music').textContent = sound.isQuiet() ? 'Music off' : 'Music on'; }; $('music').onclick = () => { sound.quiet(); note(); $('music').blur(); }; note(); addEventListener('keydown', (e) => { if (e.target.matches?.('input') && e.code !== 'Escape') return; if (e.code === 'KeyM') { sound.quiet(); note(); } if (e.code === 'Escape') { if(career.preview) career.closet(); else leave(); } });
 sticks.anyone.press = () => sound.wake();
 // The vault's input: one action. Space, a tap, or a gamepad button.
 const down = (e) => { if (e?.target?.closest?.('button')) return; sound.wake(); if (event !== 'vault') return; if (menu || lock) return; if (replay) { start(); return; } if (v.phase === 'done') { if (over > 1.1) start(); return; } held = true; }, up = () => { held = false; };
 addEventListener('pointerdown', down); addEventListener('pointerup', up); addEventListener('pointercancel', up); addEventListener('blur', up); addEventListener('keydown', (e) => { if (!e.target.closest?.('#studio') && e.code === 'Space' && !e.repeat) { e.preventDefault(); down(); } }); addEventListener('keyup', (e) => { if (e.code === 'Space') up(); });
 let pad = false; function gamepad() { const b = [...(navigator.getGamepads?.() ?? [])].some((g) => g?.buttons.slice(0, 4).some((x) => x.pressed)); if (b !== pad) { pad = b; b ? down() : up(); } }
 $('season').onclick = () => { season(); $('season').blur(); };
-$('replay').onclick = () => { $('replay').blur(); if (event === 'floor') return floor.watch(); $('card').hidden = $('replay').hidden = true; replay = { t: tape.at(0)?.t ?? 0, end: tape.at(-1)?.t ?? 0 }; const a = tape.find((f) => f.phase === 'toTable'); if (a) replay.t = a.t - 0.9; };
+$('replay').onclick = () => { $('replay').blur(); if (event !== 'vault') return floor.watch(); $('card').hidden = $('replay').hidden = true; replay = { t: tape.at(0)?.t ?? 0, end: tape.at(-1)?.t ?? 0 }; const a = tape.find((f) => f.phase === 'toTable'); if (a) replay.t = a.t - 0.9; };
 
 const lerp = (a, b, k) => a + (b - a) * k;
 // Where she is this instant: hips, tilt and joints. `foot`: stand on this height. `hand`: pin the hands here.
@@ -97,7 +109,7 @@ function camera(f, dt, slow = false) {
 }
 let clock = 0, press = 0; const at = V();
 function step(real) {
-  here.tick(real, floor.cheering > 0); if (event === 'floor') { if (!$('page').hidden) return idle(real); return floor.step(real); }
+  here.tick(real, floor.cheering > 0); if (event === 'hub') { if (!$('page').hidden) { hub.crowd(real, false); return idle(real); } hub.step(real); const a = Math.round(hub.w.x / 2) * 2, b = Math.round(hub.w.z / 2) * 2; if (hub.lx !== a || hub.lz !== b) { hub.lx = a; hub.lz = b; aimLight(a, b); } return; } if (here === gym) hub.crowd(real, false); if (event !== 'vault') { if (!$('page').hidden) return idle(real); return floor.step(real); }
   gamepad(); const near = v.phase === 'air' && v.help > 0.2 && toFloor(v.body, MAT + 0.8) < 0.34; const dt = Math.min(real, 0.05) * (near ? 0.55 : 1);
   if (replay) { replay.t += dt * (replay.t > replay.end - 1.4 ? 0.8 : 0.32); let i = tape.findIndex((f) => f.t >= replay.t); if (i < 0) { replay = null; $('card').hidden = $('replay').hidden = false; return; } const f = { ...tape[i], foot: null, hand: null }; draw(f); camera(f, real, true); return; }
   bank += dt; while (bank >= DT) { bank -= DT; v.tick(script ? script.shift() ?? false : held); }
@@ -107,7 +119,36 @@ function step(real) {
   camera(f, real); say(hint()); $('speed').style.opacity = v.phase === 'run' ? 1 : 0; $('speed').firstElementChild.style.width = `${clamp((v.speed - 2) / (FAST - 2)) * 100}%`;
 }
 // Behind the menus: she stands on whichever floor she's at, and the camera drifts.
-let drift = 0; function idle(dt) { drift += dt; girl.set(mix(POSES.stand, POSES.proud, 0.04 + 0.03 * Math.sin(drift * 1.4))); girl.place(4, 0.9, -10.2, 0.9, 0, 0); girl.place(4, 0.9 + 0.122 - girl.sole(), -10.2, 0.9, 0, 0); const a = 0.72 + 0.22 * Math.sin(drift * 0.1); const side = cam.aspect > 1 ? 1.15 : 0; cam.position.set(4 + Math.sin(a) * 4.6, 1.55, -10.2 + Math.cos(a) * 4.6); cam.lookAt(4 - Math.cos(a) * side, 1.12, -10.2 + Math.sin(a) * side); if (cam.fov !== 34) { cam.fov = 34; cam.updateProjectionMatrix(); } }
-floor = new FloorPlay({ girl, cam, scene }); const career = new Career({ book, save, girl, floor, travel: async (v) => { event = 'floor'; document.body.dataset.event = 'floor'; await travel(v.id); if (v.id === 'gym') { gym.key.position.set(8, 12, 1); gym.key.target.position.set(4, 0, -10.2); gym.key.target.updateMatrixWorld(); } floor.screen = here.screen; }, play: go }); floor.career = career; start(); await career.travel(VENUES[0]); tour(); let then = performance.now(), hand = false; renderer.setAnimationLoop((now) => { if (hand) return; step(Math.max(0, (now - then) / 1000)); then = now; renderer.render(scene, career.preview ? previewFrame(career.preview, girl, cam, drift) : cam); });
+let drift = 0, scene_ = ''; function idle(dt) { drift += dt; girl.set(mix(POSES.stand, POSES.proud, 0.04 + 0.03 * Math.sin(drift * 1.4))); girl.place(4, 0.9, -10.2, 0.9, 0, 0); girl.place(4, 0.9 + 0.122 - girl.sole(), -10.2, 0.9, 0, 0); const a = 0.72 + 0.22 * Math.sin(drift * 0.1); const side = cam.aspect > 1 ? 1.15 : 0; cam.position.set(4 + Math.sin(a) * 4.6, 1.55, -10.2 + Math.cos(a) * 4.6); cam.lookAt(4 - Math.cos(a) * side, 1.12, -10.2 + Math.sin(a) * side); if (cam.fov !== 34) { cam.fov = 34; cam.updateProjectionMatrix(); } }
+const plays = { floor: new FloorPlay({ girl, cam, scene }), beam: new BeamPlay({ girl, cam, scene }), bars: new BarsPlay({ girl, cam, scene }), tramp: new TrampPlay({ girl, cam, scene }), pit: new TrampPlay({ girl, cam, scene }, true) }, MID = [...C]; floor = plays.floor;
+// Which of her events is on: the apparatus rolls out, and that event's rules and cameras take over.
+function use(k) {
+  floor = plays[k]; event = k; document.body.dataset.event = k; const home = here === gym, at = (n) => (home ? HOME[n] : MID); C[0] = at(k)[0]; C[1] = at(k)[1]; for (const n of ['beam', 'bars', 'tramp', 'pit']) { const kit = plays[n].kit; kit.visible = home || n === k; kit.position.x = at(n)[0]; kit.position.z = at(n)[1]; }
+  if (plays.floor.gold) plays.floor.gold.visible = k === 'floor'; plays.floor.chalk.visible = false; floor.career = career; floor.screen = here.screen; if (home) aimLight(C[0], C[1]); return floor;
+}
+// The lamp that throws the shadows follows whoever is on.
+function aimLight(x, z) { gym.key.position.set(x + 4, 12, z + 9); gym.key.target.position.set(x, 0, z); gym.key.target.updateMatrixWorld(); }
+const career = new Career({ book, save, girl, floor, travel: async (v) => { event = floor === plays.floor ? 'floor' : event; await travel(v.id); use(floor.kind_); floor.screen = here.screen; }, play: go, use, hub: (at) => walk(at), look: (k) => (scene_ = k), options: { quality: (q) => { if (q) { book.quality = q; save(); size(); quality(); } return book.quality ?? 'auto'; } } }); floor.career = career; start(); await career.travel(VENUES[0]);
+// Walking around. Every door and every piece of equipment leads somewhere.
+const PAGES = { tree: 'tree', train: 'training', locker: 'closet', office: 'builder', case: 'trophies', meets: 'tour', team: 'team', shop: 'shop' }, hub = new Hub({ girl, cam, gym, career, act: (id) => { $('do').hidden = true; $('say').textContent = ''; hub.quiet = 0; if (id === 'vault') return go('vault'); if (PAGES[id]) return career[PAGES[id]](); career.practice(VENUES[0], id); } }); plays.pit.foamAt = (x, z, v) => hub.pit.userData.splash(x, z, v);
+async function walk(at) { career.preview=null; career.practiceLook=false; career.wear(); await travel('gym'); use('floor'); event = 'hub'; document.body.dataset.event = document.body.dataset.mode = 'hub'; $('page').hidden = $('card').hidden = $('replay').hidden = $('season').hidden = $('skills').hidden = true; for (const k of ['goal', 'combo', 'beat', 'cheer', 'clock', 'keys', 'cut', 'todo']) $(k).replaceChildren(); $('balance').hidden = $('hud').hidden = $('judges').hidden = true; $('speed').style.opacity = 0; document.body.classList.remove('lit'); hub.enter(at); sound.music('gym'); }
+$('do').onclick = () => { $('do').blur(); hub.press(); }; addEventListener('keydown', (e) => { if (event === 'hub' && !e.repeat && $('page').hidden && ['KeyE', 'Enter', 'Space'].includes(e.code)) { e.preventDefault(); hub.press(); } });
+tour(); let then = performance.now(), hand = false; function display(now,dt) {
+  const preview=career.preview;
+  const world=preview ? portrait : scene;
+  if(girl.root.parent!==world) world.add(girl.root,contact.mesh);
+  const view=preview ? previewFrame(preview,girl,cam,drift) : cam;
+  girl.animateDetail(now,dt,!!preview || (!$('page').hidden && scene_==='won') || (event==='floor' && floor.f?.phase==='end'));
+  contact.update(!!preview || event==='floor' || !$('page').hidden);
+  const exposure=renderer.toneMappingExposure;
+  if(preview) renderer.toneMappingExposure=1.18;
+  renderer.render(world,view);
+  renderer.toneMappingExposure=exposure;
+}
+renderer.setAnimationLoop(now=>{
+  if(hand)return;
+  const dt=Math.max(0,(now-then)/1000);
+  step(dt); then=now; display(now/1000,dt);
+});
 // For tests and pictures (?test): run the clock by hand and let the robot play.
-if (new URLSearchParams(location.search).has('test')) window.__game = { floor, career, travel, to: go, tour, get here() { return here; }, tumble(plan, o) { const f = floor.f, r = tumble(plan, { ...o, help: f.help, timed: floor.timed, show: f.show, stats: floor.mode.career?.stats, letters: f.letters }); floor.script = r.log; return r; },  get v() { return v; }, get phase() { return v.phase; }, start, season, book, girl, cam, scene, renderer, robot(k, o) { start(k); const r = robot(k, { ...o, help: v.help }); script = r.log; return r.result; }, go(s, fps = 60) { hand = true; for (let i = 0; i < s * fps; i++) step(1 / fps); renderer.render(scene, cam); }, replay: () => $('replay').onclick(), aim(e, l, z = 30) { cam.position.set(...e); cam.lookAt(...l); cam.fov = z; cam.updateProjectionMatrix(); renderer.render(scene, cam); } };
+if (new URLSearchParams(location.search).has('test')) window.__game = { career, travel, to: go, tour, get here() { return here; }, use, get floor() { return floor; }, beam(plan, o) { const r = beamBot(plan, { ...o, timed: floor.timed, help: floor.f.help, level: floor.f.level, stats: floor.mode.stats, nerve: floor.mode.nerve }); floor.script = r.log; return r; }, bounce(plan, o) { const r = bouncer(plan, { ...o, pit: floor.pit, help: floor.f.help, stats: floor.mode.stats }); floor.script = r.log; return r; }, hub, walk, bars(plan, o) { const r = barsBot(plan, { ...o, timed: floor.timed, help: floor.f.help, level: floor.f.level, stats: floor.mode.stats, nerve: floor.mode.nerve }); floor.script = r.log; return r; }, tumble(plan, o) { const f = floor.f, r = tumble(plan, { ...o, help: f.help, timed: floor.timed, show: f.show, stats: floor.mode.stats ?? floor.mode.career?.stats, nerve: floor.mode.nerve, letters: f.letters, level: f.level, known: f.known }); floor.script = r.log; return r; },  get v() { return v; }, get phase() { return v.phase; }, start, season, book, girl, cam, scene, renderer, robot(k, o) { start(k); const r = robot(k, { ...o, help: v.help }); script = r.log; return r.result; }, go(s, fps = 60) { hand = true; for (let i = 0; i < s * fps; i++) step(1 / fps); display(drift+clock,1/fps); }, until(fn, most = 20) { hand = true; for (let i = 0; i < most * 60 && !fn(floor.f); i++) step(1 / 60); renderer.render(scene, cam); }, replay: () => $('replay').onclick(), aim(e, l, z = 30) { cam.position.set(...e); cam.lookAt(...l); cam.fov = z; cam.updateProjectionMatrix(); renderer.render(scene, cam); } };

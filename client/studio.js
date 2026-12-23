@@ -29,7 +29,7 @@ const palette = ['#16255e','#138578','#962eac','#de2863','#ffbc35','#f9ede6','#1
 
 export function studio(career) {
   const { c, girl } = career;
-  const draft = profile(c.profile);
+  const draft = career.appearance();
   let tab = 'Gymnast', custom = c.look === 'custom';
   const preset = LOOKS.find(l => l.id === c.look) ?? LOOKS[0];
   const root = node('section'), panel = node('div'), fields = node('div'), view = node('div');
@@ -40,7 +40,7 @@ export function studio(career) {
     const p = outfit(draft, custom ? null : preset);
     girl.wear(tab === 'Kit' ? { ...p, jacket: !state.training, showBag: true, main: state.training && p.training === 'Practice kit' ? p.practice : p.main } : p);
   };
-  const cancel = () => career.tour();
+  const cancel = () => career.closet();
   function save() {
     c.profile = profile(draft);
     career.wear(custom ? 'custom' : preset.id);
@@ -48,7 +48,7 @@ export function studio(career) {
       status.textContent = 'Storage unavailable. Changes last for this session.';
       return;
     }
-    career.tour();
+    career.closet();
   }
   const top = node('div'), status = node('small'), nav = node('div');
   top.className = 'studioTop'; nav.className = 'tabs';
@@ -59,6 +59,16 @@ export function studio(career) {
   function syncZoom() { zoom.textContent = state.zoom ? 'Full body' : 'Close up'; }
   const turn = button('Turn',() => { state.angle += Math.PI/2; });
   view.append(turn,zoom);
+  let drag;
+  view.onpointerdown=e=>{
+    if(e.target!==view)return;
+    view.setPointerCapture(e.pointerId);
+    drag={id:e.pointerId,x:e.clientX,angle:state.angle};
+  };
+  view.onpointermove=e=>{
+    if(drag?.id===e.pointerId) state.angle=drag.angle+(e.clientX-drag.x)*.013;
+  };
+  view.onlostpointercapture=()=>{ drag=null; };
   const choices = [];
   function update() {
     for (const [b,k,v] of choices) b.setAttribute('aria-pressed',draft[k] === v);
@@ -141,7 +151,7 @@ export function studio(career) {
   }
   for (const t of Object.keys(tabs)) nav.append(button(t,()=>{ tab=t; draw(); }));
   panel.append(top,nav,status,fields); root.append(panel,view);
-  career.page(root); draw();
+  career.page('studio',root); draw();
 }
 
 // Use an off-centre projection so the preview fits beside or above the controls.
@@ -149,7 +159,7 @@ export function previewFrame(state, girl, cam, time) {
   const rect = state.view.getBoundingClientRect(), w = innerWidth, h = innerHeight;
   const height = Math.max(80,rect.height-56), width = Math.max(80,rect.width);
   const size = state.zoom ? Math.max(.52,.47*height/width) : Math.max(2.05,1.6*height/width);
-  const y = state.zoom ? 1.39 : 1.01;
+  const y = state.zoom ? 1.397 : 1.01;
   const t = state.pose ? .72+.28*Math.sin(time*2) : .035+.025*Math.sin(time*1.4);
   girl.set(mix(POSES.stand, state.pose ? girl.finishPose : POSES.proud, t));
   girl.place(4,.9,-10.2,state.angle);

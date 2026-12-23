@@ -1,0 +1,18 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { answer, award, buy, DIVISIONS, division, DRILLS, form, fresh, nerves, open, overall, PIECES, podium, spend, STATS, STORIES, story, VENUES } from '../shared/career.js'; import { ALL, learned, practise, ready, TREE } from '../shared/skills.js'; import { barsBot, beamBot } from '../shared/gymbot.js'; import { tumble } from '../shared/tumbler.js';
+const T = { flips: 1, shape: 'tuck' }, L = { flips: 1 };
+test('skills are learned by landing them, in order, and only when the landing is good', () => {
+  const c = fresh(), f = tumble([['right', 'left', T]], { timed: true }), pass = f.done.slice(0, 3); assert.ok(!ready(c, TREE.floor.find((n) => n.id === 'btuck')));
+  for (let i = 0; i < 3; i++) practise(c, pass, 'floor', true); assert.ok(learned(c, 'roundoff')); for (let i = 0; i < 9; i++) practise(c, pass, 'floor', false); assert.ok(learned(c, 'bhs') && !learned(c, 'btuck')); const got = [1, 2, 3].flatMap(() => practise(c, pass, 'floor', true)); assert.deepEqual(got.map((n) => n.id), ['btuck']);
+  const ids = new Set(ALL.map((n) => n.id)); assert.equal(ids.size, ALL.length); for (const n of ALL) for (const id of n.needs) assert.ok(TREE[n.event].some((x) => x.id === id), n.id + ' needs ' + id); for (const L of Object.values(PIECES)) for (const p of L) for (const id of p.needs) assert.ok(ids.has(id), p.id);
+});
+test('the days before a meet: training sticks after two sessions, tiredness costs, sleep mends, everything ends', () => {
+  const c = fresh(); spend(c, 'power'); spend(c, 'power'); assert.equal(c.stats.power, 4); assert.ok(c.energy < 0.6); spend(c, 'rest'); assert.ok(c.energy > 0.9); assert.equal(spend(c, 'power'), null); c.energy = 0; assert.ok(form(c).power < c.stats.power);
+  const v = VENUES.find((x) => x.id === 'nationals'), a = nerves(c, v); c.stats.calm = 8; assert.ok(nerves(c, v) < a && nerves(c, v, 'clean') < nerves(c, v, 'dare'));
+});
+test('every story can be answered both ways, and never names a body or a weight', () => { for (const s of STORIES) for (const n of [0, 1]) { const c = fresh(); assert.ok(answer(c, s, n).length > 10); assert.ok(c.told[s.id]); assert.ok(!/weigh|\bthin\b|skinny|\bfat\b|diet|calor/i.test(s.text + JSON.stringify(s.choices))); } const c = fresh(), seen = []; for (let s; (s = story(c, 7)); ) { seen.push(s.id); answer(c, s, 0); } assert.equal(seen.length, STORIES.length); });
+test('eight divisions open one after the other, and teams are ranked too', () => {
+  const c = fresh(); let div = 0; for (const g of [...VENUES.flatMap((v) => v.goals), ...Object.values(DRILLS).flat()]) c.got[g.id] = true; for (const v of VENUES.filter((x) => x.kind === 'meet')) { assert.ok(open(c, v), v.id); const p = podium(v, 1, v.events.map(() => DIVISIONS[v.div].best + 0.6), { imani: 3, lucy: 3 }); assert.ok(p.medal >= 2, v.id); assert.ok(p.team.some((t) => t.you) && p.team.length >= 4); c.medals[v.id] = p.medal; assert.ok(division(c) >= div); div = division(c); } assert.equal(div, 7); assert.ok(award(c, {}).some((a) => a.id === 'eight')); assert.ok(overall(c) > 45);
+  assert.ok(!buy(fresh(), 'pit'));
+});
+test('Coach’s lists for beam and bars can all be done', () => { const hit = (ev, f) => { const got = new Set(); for (const e of f.events) if (e.e === 'bank') for (const g of DRILLS[ev]) if (g.ok(e)) got.add(g.id); return got; }; const b = hit('beam', beamBot(['turn', ['left', 'up'], 'leap', ['right'], { off: T }], { timed: true })), u = hit('bars', barsBot(['shoot', 'giant', 'pirouette', 'tkachev', { off: L }], { timed: true })); assert.deepEqual(DRILLS.beam.filter((g) => !b.has(g.id)).map((g) => g.id), []); assert.deepEqual(DRILLS.bars.filter((g) => !u.has(g.id)).map((g) => g.id), []); });
