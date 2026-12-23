@@ -1,6 +1,6 @@
 // The trampoline, and the little one beside the foam pit. The bed gives back most of what she brings it, and a flick at the bottom adds the rest. In the air it's the floor's rules: only her shape changes how fast she turns.
 //   Flick up: bounce higher. Flick left: back flip. Flick right: front flip. Hold back in the air to tuck, sideways for a pike, let go to open. Hold back on the bed to stop.
-import { DT, G, launch } from './flight.js'; import { Floor, name } from './floor.js'; import { timing } from './vault.js';
+import { DT, G, launch } from './flight.js'; import { Floor, name, shaped } from './floor.js'; import { timing } from './vault.js';
 export const BED = 0.32, DEEP = 0.5, TOPV = 8.3, FOAM = 0.62; const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export class Tramp extends Floor {
   constructor({ pit = false, ...o } = {}) { super(o); this.pit = pit; this.event = pit ? 'pit' : 'tramp'; this.home = pit ? -Math.PI / 2 : Math.PI / 2; this.x = this.z = 0; this.dir = this.view = this.home; this.vin = 0; this.count = 0; this.bounces = 0; }
@@ -14,12 +14,13 @@ export class Tramp extends Floor {
   // A long body turns about two thirds of the way round before she's back on the bed, however high she goes. Leaning back as she leaves makes that a whole flip; folding up makes it more.
   off(n, i) {
     this.face(); this.dir = this.home; const q = n?.q ?? 0, where = n?.where ?? 'up', v = clamp(this.vin * 0.8 + 2.4 * q, 2.6, TOPV) * this.able.up, flip = where !== 'up', from = where === 'left' ? -1 : 1, T = (2 * v) / G; this.bounces++; this.q = q; this.away = this.pit && flip; if (from < 0) { this.dir = this.home + Math.PI; this.twist = Math.PI; } this.start = { twist: this.twist, from };
-    this.body = launch({ x: 0, y: 0.9, vx: 0, vy: v, angle: 0.06, spin: flip ? ((0.27 * Math.PI * 2 * 0.62) / T) * (1 + 0.56 * clamp(-i.ly)) * this.able.spin : 0 }); Object.assign(this.body, { twist: this.twist, wrap: 0, fold: { tuck: 0, pike: 0 }, least: 1 }); if (this.away) this.body.vx = (3.9 / (T + 0.1)) * from; this.low = false; this.say('go', { where, q }); this.to('air');
+    this.body = launch({ x: 0, y: 0.9, vx: 0, vy: v, angle: 0.06, spin: flip ? ((0.27 * Math.PI * 2 * 0.62) / T) * (1 + 0.56 * clamp(-i.ly)) * this.able.spin : 0 }); Object.assign(this.body, { twist: this.twist, wrap: 0, fold: { tuck: 0, pike: 0 }, least: 1 }); if (this.away) this.body.vx = (3.9 / (T + 0.1)) * from; this.key = flip ? where : null; this.low = false; this.say('go', { where, q }); this.to('air');
   }
+  launching(b) { if (this.key && (this.was !== this.key || b.t > 0.32)) this.key = null; return !!this.key; }
   base() { return this.away ? -FOAM : 0; }
   landed() {
     const b = this.body; this.vin = Math.abs(b.vy); if (Math.abs(b.spin) < 0.01 || this.away) this.soft ??= 0; if (!this.away) return super.landed();
-    const flips = Math.round((b.angle - 0.06) / (Math.PI * 2)), halves = Math.round(Math.abs(b.twist - this.start.twist) / Math.PI), f = b.fold, k = { kind: 'salto', from: this.start.from, flips, halves, shape: f.tuck > 0.12 && f.tuck >= f.pike ? 'tuck' : f.pike > 0.12 ? 'pike' : 'layout' }; this.high = Math.max(this.high, b.peak); this.add(k); this.pass.at(-1).grade = 0; this.say('foam', { v: -b.vy, name: name(k) }); this.bank(); this.to('foam');
+    const flips = Math.round((b.angle - 0.06) / (Math.PI * 2)), halves = Math.round(Math.abs(b.twist - this.start.twist) / Math.PI), f = b.fold, k = { kind: 'salto', from: this.start.from, flips, halves, shape: shaped(f) }; this.high = Math.max(this.high, b.peak); this.add(k); this.pass.at(-1).grade = 0; this.say('foam', { v: -b.vy, name: name(k) }); this.bank(); this.to('foam');
   }
   // Up to her waist in foam, then climbing out.
   foam() { this.speed = 0; if (this.t > 1.7) { this.away = false; this.x = this.z = 0; this.twist = 0; this.dir = this.home; this.vin = 0; this.to('stand'); } }
