@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { blocked, HOME, line, PEOPLE, ROOMS, SPOTS, Walker } from '../shared/hub.js'; import { bouncer } from '../shared/tramp.js';
+import { blocked, clear, HOME, line, PEOPLE, ROOMS, SPOTS, Walker } from '../shared/hub.js'; import { bouncer } from '../shared/tramp.js';
 test('she can walk from the front doors to everything in the gym, and never into a wall', () => {
   const key = (x, z) => Math.round(x / 0.25) + ',' + Math.round(z / 0.25), seen = new Set(), todo = [[-3.5, 11.5]]; for (let c; (c = todo.pop()); ) { const [x, z] = c, k = key(x, z); if (seen.has(k) || blocked(x, z, 0.26)) continue; seen.add(k); todo.push([x + 0.25, z], [x - 0.25, z], [x, z + 0.25], [x, z - 0.25]); }
   const near = (s, r) => [...seen].some((k) => { const [x, z] = k.split(',').map((n) => n * 0.25); return Math.hypot(x - s.x, z - s.z) < r; }); for (const s of SPOTS) { assert.ok(near(s, s.r * 0.7), s.id); } for (const p of PEOPLE) assert.ok(near(p, 1), p.id);
@@ -16,3 +16,4 @@ test('the trampoline: bounces build, flips land, and the pit forgives everything
 test('trampoline skills count toward the skill tree, but the last one has to be on the floor', async () => {
   const { practise, need, nodeFor } = await import('../shared/skills.js'), { fresh } = await import('../shared/career.js'); const c = fresh(), T = [{ q: 1, name: 'Back tuck', k: { kind: 'salto', from: -1, flips: 1, halves: 0, shape: 'tuck' } }]; const n = nodeFor(T[0].k), id = n.id; c.skill ??= {}; for (const k of n.needs) c.skill[k] = 9; for (let i = 0; i < 40; i++) practise(c, T, 'floor', true, true); assert.equal(c.skill[id], need(c) - 1); practise(c, T, 'floor', true); assert.equal(c.skill[id], need(c)); const f = bouncer([{ where: 'left', flips: 1, shape: 'tuck' }], { skill: {} }); assert.ok(f.passes.length);
 });
+test('no camera ends up inside a wall', () => { for (let a = 0; a < 6.28; a += 0.1) for (const [x, z] of Object.values(HOME)) { const ex = x + Math.sin(a) * 9, ez = z + Math.cos(a) * 9, k = clear(x, z, ex, ez); assert.ok(!blocked(x + (ex - x) * k, z + (ez - z) * k, 0.2, true) || k === 0, `${x},${z} at ${a.toFixed(1)}`); assert.ok(k > 0.12, `${x},${z} at ${a.toFixed(1)} is too close: ${k}`); } });

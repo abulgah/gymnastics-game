@@ -38,9 +38,10 @@
 
 ## 5 · Looks and cameras
 - ✅ Front menu, HUD, seven arenas in their own colors
-- ⬜ Indirect light, contact shadows, reflections on the equipment, spring-floor texture
-- ⬜ Moving crowds, light beams, banners and flags that move
-- ⬜ Meet introductions, automatic replay angles, close-ups after a stick, broadcast score graphics, photo mode
+- ✅ Indirect light, contact shadows, reflections on the equipment, spring-floor texture
+- ✅ Moving crowds, light beams, banners and flags that move
+- ✅ Meet introductions, automatic replay angles, close-ups after a stick, broadcast score graphics, photo mode
+- ⬜ Frame rate measured on a real laptop and phone (there's a Fast setting in Options)
 
 ## 6 · Later
 - ⬜ Rooftops, beach and foam-pit freestyle · ⬜ two players taking turns · ⬜ daily challenge
