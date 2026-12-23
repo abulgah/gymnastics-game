@@ -37,7 +37,7 @@
 - ✅ Four leotard patterns with crystals and trim
 - ✅ At meets: chalking up, saluting, celebrating, being disappointed
 - ⬜ Getting ready and recovering between skills, outside meets
-- ⬜ Shoulders, elbows and knees that bend like skin and muscle
+- ✅ Shoulders and hips share the bend, so they stay round with her arms overhead or in a tuck
 - ⬜ Up close, a fingertip or two still pokes through the bar
 - ⬜ The gymnast file is 10 MB: make it smaller for phones
 

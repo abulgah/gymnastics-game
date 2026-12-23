@@ -56,17 +56,25 @@ export class Gymnast {
       f['leg' + s] = t(X, -p['hip' + s]).multiply(t(Z, o * p['out' + s])); f['shin' + s] = f['leg' + s].clone().multiply(t(X, p['knee' + s])); f['foot' + s] = f['shin' + s].clone().multiply(t(X, p['ank' + s])); f['toe' + s] = Math.max(0, p['ank' + s]) * 0.35;
     } this.frames(f, p.grip);
   }
+  // A joint turned half as far as the limb. Arms and legs go up by the front or the side, never through her back, and that
+  // picks which half. When it could be either, it stays with the half it was on.
+  halfway(n, from, to, up, o) {
+    const r = this.d[from].clone().invert().multiply(this.d[to]), sure = r.w - r.x + o * r.z; if (sure < 0) r.set(-r.x, -r.y, -r.z, -r.w);
+    const h = Q().set(r.x, r.y, r.z, r.w + 1).normalize(), was = (this.half ??= {})[n]; if (was && Math.abs(sure) < 1.35) { const g = Q().set(-r.x, -r.y, -r.z, 1 - r.w).normalize(); if (Math.abs(g.dot(was)) > Math.abs(h.dot(was))) h.copy(g); }
+    if (was && Math.abs(h.dot(was)) < 0.94) h.copy(qb.copy(was).slerp(h, 0.3));   // right round and over the top: ease across
+    this.half[n] = h; this.put(n, this.d[from].clone().multiply(h), up);
+  }
   // The middle of whatever a closed hand is holding: just under the knuckles, on the palm side.
   palm(s) { const k = this.at('base3' + s), u = k.clone().sub(this.at('hand' + s)).normalize(), n = this.at('tip3' + s).sub(k); n.addScaledVector(u, -n.dot(u)).normalize(); return k.addScaledVector(n, 0.036).addScaledVector(u, 0.012); }
   // Every joint from a set of frames. A frame's own down points along the limb and its X is the hinge.
   frames(f, grip) {
     for (const [n, up] of [['spine', 'hips'], ['chest', 'spine'], ['neck', 'chest'], ['head', 'neck']]) this.put(n, f[n], up);
     for (const s of 'LR') {
-      const o = s === 'L' ? 1 : -1, T = this.toDown; this.put('shoulder' + s, f.chest.clone().multiply(Q().setFromAxisAngle(Z, o * f['up' + s] * 24 * D)), 'chest'); this.put('arm' + s, f['arm' + s].clone().multiply(T['arm' + s]), 'shoulder' + s); this.put('fore' + s, f['fore' + s].clone().multiply(T['fore' + s]), 'arm' + s);
+      const o = s === 'L' ? 1 : -1, T = this.toDown; this.put('shoulder' + s, f.chest.clone().multiply(Q().setFromAxisAngle(Z, o * f['up' + s] * 24 * D)), 'chest'); this.put('arm' + s, f['arm' + s].clone().multiply(T['arm' + s]), 'shoulder' + s); this.put('fore' + s, f['fore' + s].clone().multiply(T['fore' + s]), 'arm' + s); this.halfway('cap' + s, 'chest', 'arm' + s, 'shoulder' + s, o);
       const hand = f['fore' + s].clone().multiply(Q().setFromAxisAngle(Y, o * HAND * D)); this.put('hand' + s, hand.clone().multiply(T['hand' + s]), 'fore' + s); this.put('twist' + s, f['fore' + s].clone().multiply(Q().setFromAxisAngle(Y, o * HAND * 0.5 * D)).multiply(T['fore' + s]), 'fore' + s);
       for (const q of '2345') { const n = +q, bend = grip * 0.52 + (n - 2) * 1.6 + 3, fan = Q().setFromAxisAngle(X, o * (3.4 - n) * (this.fan ?? 2.2) * D), base = hand.clone().multiply(fan).multiply(Q().setFromAxisAngle(Z, -o * bend * D)); this.put('base' + q + s, base.clone().multiply(T['base' + q + s]), 'hand' + s); this.put('tip' + q + s, base.multiply(Q().setFromAxisAngle(Z, -o * (grip * 1.4 + 5) * D)).multiply(T['base' + q + s]), 'base' + q + s); }
       const th = hand.clone().multiply(Q().setFromAxisAngle(X, o * (4 + Math.max(0, grip) * 0.5) * D)).multiply(Q().setFromAxisAngle(Z, -o * grip * 0.35 * D)); this.put('thumb' + s, th.clone().multiply(T['hand' + s]), 'hand' + s); this.put('tip1' + s, th.multiply(Q().setFromAxisAngle(Z, -o * grip * 0.5 * D)).multiply(T['hand' + s]), 'thumb' + s);
-      this.put('leg' + s, f['leg' + s].clone().multiply(T['leg' + s]), 'hips'); this.put('shin' + s, f['shin' + s].clone().multiply(T['shin' + s]), 'leg' + s); this.put('foot' + s, f['foot' + s], 'shin' + s); this.put('toes' + s, f['foot' + s].clone().multiply(Q().setFromAxisAngle(X, f['toe' + s] * D)), 'foot' + s);
+      this.put('leg' + s, f['leg' + s].clone().multiply(T['leg' + s]), 'hips'); this.halfway('seat' + s, 'hips', 'leg' + s, 'hips', o); this.put('shin' + s, f['shin' + s].clone().multiply(T['shin' + s]), 'leg' + s); this.put('foot' + s, f['foot' + s], 'shin' + s); this.put('toes' + s, f['foot' + s].clone().multiply(Q().setFromAxisAngle(X, f['toe' + s] * D)), 'foot' + s);
     }
   }
   // A recorded move, `t` seconds in. Sets the joints; returns how her hips are turned (from where the move began) and how high they are.
@@ -107,7 +115,7 @@ function dress(kind, at, look, part) {
   else if (kind === 'suit') { m.roughness = 0.38; m.sheen = 0.6; m.sheenRoughness = 0.35; m.sheenColor = col('#8c98d8'); m.clearcoat = 0;
     body = `float nk=collar(r); if(nk<0. && abs(r.x)<.2 && r.y>.9) discard; float cf=cuff(r); if(cf>.002) discard; if(hem(r)>0.) discard;
       float hipLine=.70+.055*smoothstep(.02,.13,abs(r.x)); float leg=abs(r.x)<.3?smoothstep(.0012,-.0012,r.y-hipLine):0.; vec3 lo=uA; float edge=0., glit=0.; float side=r.z>0.?1.:-1.;
-      if(uKind<.5){ float sw=r.y-.98-.22*(r.x*side+.05)-.05*sin(r.x*side*17.); lo=mix(uA,uA*vec3(.30,.40,.72),smoothstep(.02,-.22,sw)); edge=smoothstep(.0125,.0112,abs(sw))+smoothstep(.0042,.0034,abs(sw-.026)); glit=smoothstep(.10,.0,sw-.03)*step(.034,sw); edge*=step(abs(r.x),.148); }
+      if(uKind<.5){ float sw=r.y-.98-.22*(r.x*side+.05)-.05*sin(r.x*side*17.); lo=mix(uA,uA*vec3(.30,.40,.72),smoothstep(.02,-.22,sw)); float tip=smoothstep(.128,.050,r.x*side); edge=smoothstep(.0013,.0,abs(sw)-.0118*tip)*step(.02,tip)+smoothstep(.0008,.0,abs(sw-.026*tip)-.0038*tip)*step(.02,tip); glit=smoothstep(.10,.0,sw-.03)*step(.034,sw); edge*=step(abs(r.x),.148); }
       else if(uKind<1.5){ vec2 q=vec2(r.x,r.y-.93); float a=atan(q.x,q.y),d=length(q); float ray=abs(fract(a*2.546+.5)-.5)*d; edge=smoothstep(.0065,.0055,ray)*step(.03,d)*step(d,.26)*step(abs(r.x),.2); lo=mix(uA,uA*.42,smoothstep(.02,.24,d)); glit=smoothstep(.17,.03,d)*step(.02,d)*step(.008,ray); }
       else if(uKind<2.5){ float ch=r.y-1.06+.85*abs(r.x); float k=ch/.034; edge=smoothstep(.5,.46,abs(fract(k)-.5)*2.)*step(-3.,k)*step(k,0.)*step(abs(r.x),.2); lo=mix(uA*.55,uA*1.15,smoothstep(-.15,.08,ch)); glit=smoothstep(0.,.05,ch)*smoothstep(.12,.05,ch); }
       else { float w=.062+.022*cos((r.y-.93)*17.); float p=abs(r.x)-w; float in1=step(abs(r.x),.2); lo=mix(uA,uA*.35,smoothstep(-.002,.002,p)*in1); lo=mix(lo,uA*.35,1.-in1); edge=smoothstep(.0045,.0037,abs(p))*in1+smoothstep(.0022,.0016,abs(p-.010))*in1; glit=smoothstep(.06,.0,-p)*step(p,-.008)*in1*smoothstep(.80,.95,r.y); }

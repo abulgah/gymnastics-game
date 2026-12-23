@@ -44,7 +44,7 @@ def part(b):
     if n in ('spine04', 'spine03'): return 'spine'
     if n in ('spine02', 'spine01', 'breast'): return 'chest'
     return 'neck' if n.startswith('neck') else 'head'
-N = len(V); names = ['hips', 'spine', 'chest', 'neck', 'head'] + [p + s for s in 'LR' for p in ('shoulder', 'arm', 'fore', 'twist', 'hand', 'thumb', 'tip1', 'base2', 'tip2', 'base3', 'tip3', 'base4', 'tip4', 'base5', 'tip5', 'leg', 'shin', 'foot', 'toes')]
+N = len(V); names = ['hips', 'spine', 'chest', 'neck', 'head'] + [p + s for s in 'LR' for p in ('cap', 'seat', 'shoulder', 'arm', 'fore', 'twist', 'hand', 'thumb', 'tip1', 'base2', 'tip2', 'base3', 'tip3', 'base4', 'tip4', 'base5', 'tip5', 'leg', 'shin', 'foot', 'toes')]
 B = {n: i for i, n in enumerate(names)}; M = np.zeros((N, len(names)))
 for b, l in W.items():
     for i, w in l: M[i, B[part(b)]] += w
@@ -67,6 +67,12 @@ bare = lambda i: W_(i, *HAND) > .3 or W_(i, 'footL', 'toesL', 'footR', 'toesR') 
 import bmesh
 lips = conv((H('oris01') + H('oris05')) / 2); inside = lambda i: np.linalg.norm((P[i] - lips - (0, .030, 0)) * (1.35, .9, 1.3)) < .021 and P[i, 1] > lips[1] + .014
 print('MOUTH', lips, 'EYE', eye['L'])
+# Joints that swing a long way share the bend with a bone turned half as far, so shoulders and hips keep their roundness.
+for s in 'LR':
+    for half, limb, trunk in (('cap', 'arm', ('chest', 'shoulder', 'spine')), ('seat', 'leg', ('hips', 'spine'))):
+        a = M[:, B[limb + s]].copy(); t = sum(M[:, B[n if n != 'shoulder' else n + s]] for n in trunk); k = np.minimum(a, t) * .8
+        M[:, B[half + s]] = 2 * k; M[:, B[limb + s]] -= k
+        for n in trunk: M[:, B[n if n != 'shoulder' else n + s]] *= 1 - k / np.maximum(t, 1e-9)
 def mesh(name, fs, fts=None, move=None):
     ids = sorted({i for f in fs for i in f}); m = {i: k for k, i in enumerate(ids)}; Q = P if move is None else move
     me = bpy.data.meshes.new(name); me.from_pydata([Q[i] for i in ids], [], [[m[i] for i in f] for f in fs]); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
@@ -225,10 +231,10 @@ def bone(n, a, b, parent=None): x = eb.new(n); x.head = Vector(conv(a)); x.tail 
 hipc = (H('upperleg01.L') + H('upperleg01.R')) / 2
 bone('hips', hipc, H('spine04')); bone('spine', H('spine04'), H('spine02'), 'hips'); bone('chest', H('spine02'), H('neck01'), 'spine'); bone('neck', H('neck01'), H('head'), 'chest'); bone('head', H('head'), E('head'), 'neck')
 for s in 'LR':
-    k = '.' + s; bone('shoulder' + s, H('clavicle' + k), H('upperarm01' + k), 'chest'); bone('arm' + s, H('upperarm01' + k), H('lowerarm01' + k), 'shoulder' + s); bone('fore' + s, H('lowerarm01' + k), H('wrist' + k), 'arm' + s); bone('hand' + s, H('wrist' + k), H('finger3-1' + k), 'fore' + s); bone('twist' + s, H('lowerarm02' + k), H('wrist' + k), 'fore' + s); bone('thumb' + s, H('finger1-1' + k), H('finger1-2' + k), 'hand' + s); bone('tip1' + s, H('finger1-2' + k), E('finger1-3' + k), 'thumb' + s)
+    k = '.' + s; bone('shoulder' + s, H('clavicle' + k), H('upperarm01' + k), 'chest'); bone('arm' + s, H('upperarm01' + k), H('lowerarm01' + k), 'shoulder' + s); bone('cap' + s, H('upperarm01' + k), H('lowerarm01' + k), 'shoulder' + s); bone('fore' + s, H('lowerarm01' + k), H('wrist' + k), 'arm' + s); bone('hand' + s, H('wrist' + k), H('finger3-1' + k), 'fore' + s); bone('twist' + s, H('lowerarm02' + k), H('wrist' + k), 'fore' + s); bone('thumb' + s, H('finger1-1' + k), H('finger1-2' + k), 'hand' + s); bone('tip1' + s, H('finger1-2' + k), E('finger1-3' + k), 'thumb' + s)
     for q in '2345': bone('base' + q + s, H(f'finger{q}-1' + k), H(f'finger{q}-2' + k), 'hand' + s); bone('tip' + q + s, H(f'finger{q}-2' + k), E(f'finger{q}-3' + k), 'base' + q + s)
     x = eb.new('look' + s); x.head = Vector(eye[s]); x.tail = Vector(eye[s]) + Vector((0, -.02, 0)); x.parent = eb['head']
-    bone('leg' + s, H('upperleg01' + k), H('lowerleg01' + k), 'hips'); bone('shin' + s, H('lowerleg01' + k), H('foot' + k), 'leg' + s); bone('foot' + s, H('foot' + k), H('toe2-1' + k), 'shin' + s); bone('toes' + s, H('toe2-1' + k), E('toe2-3' + k), 'foot' + s)
+    bone('leg' + s, H('upperleg01' + k), H('lowerleg01' + k), 'hips'); bone('seat' + s, H('upperleg01' + k), H('lowerleg01' + k), 'hips'); bone('shin' + s, H('lowerleg01' + k), H('foot' + k), 'leg' + s); bone('foot' + s, H('foot' + k), H('toe2-1' + k), 'shin' + s); bone('toes' + s, H('toe2-1' + k), E('toe2-3' + k), 'foot' + s)
 for k in range(TAIL): x = eb.new(f'tail{k}'); x.head = Vector(tb[k]); x.tail = Vector(tb[k + 1]); x.parent = eb[f'tail{k - 1}' if k else 'head']
 bpy.ops.object.mode_set(mode='OBJECT')
 for s in 'LR': o = bpy.data.objects['eye' + s]; o.vertex_groups.clear(); o.vertex_groups.new(name='look' + s).add(range(len(o.data.vertices)), 1, 'REPLACE')
