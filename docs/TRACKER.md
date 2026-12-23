@@ -2,15 +2,20 @@
 
 23 December 2026. ✅ built, tested, and looked at on screen · ⬜ to do · 👀 needs a person to play it. The plan behind it: [PLAN.md](PLAN.md).
 
-**Nobody has played this yet, and nobody has listened to it.** Difficulty numbers come from simulated players. Speed on a real laptop or phone hasn't been measured.
+**Played once by a person so far.** They found it very hard, never got a vault trick, and couldn't turn round on the beam. The lessons, move list, new vaults and easier beam came from that, and **nobody has played those yet**. Difficulty numbers come from simulated players. Speed on a real laptop or phone hasn't been measured.
 
 ## 1 · The events
 - ✅ **Floor:** the whole 12 × 12 m mat, any direction, any number of passes. Tumbling, leaps, turns and dance
 - ✅ **Beam:** 10 cm wide. A real balance to hold, steered with the left stick, an arc over her head
 - ✅ **Bars:** swing built by pulling in at the bottom, releases, catches, handstand turns, dismounts
-- ✅ **Vault:** one button, three vaults
+- ✅ **Vault:** one button, twelve vaults, all open from the start
 - ✅ Mistakes have a body: a late call costs a wobble, then a stumble, then a fall. She takes steps to save it, and falls loosely when she can't
 - ✅ Two scores: difficulty and execution, live in a meet. Every deduction can be watched where it happened
+- ✅ **Over 200 moves**, with dance, circles and mounts animated by hand. Shows and meets check her stats
+- ✅ **Lessons:** together, slowly, on your own. The coach can do every move in the book
+- ✅ **Move list** with the keys, from the menu or mid-play (L)
+- 👀 Do the lessons really teach? Is the beam still too hard?
+- ⬜ Handspring step-out, counter-swings · ⬜ a simpler set of moves for phones
 - 👀 Does the rhythm feel good in the hands, on keys, thumbs and gamepad?
 - ⬜ Vault on two sticks · ⬜ moves that score more on the beat
 

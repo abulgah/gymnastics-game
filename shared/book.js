@@ -76,3 +76,17 @@ export function keys(e) {
   if (o.from === 'giant') { const lets = [cap('back', 'through the bottom', true), cap('free', 'at the top')], st = o.steer ? [cap('steer', '', true), { plus: true }] : []; if (o.top) return [...lets, ...st, ...M_(m, cap(o.top, 'at the very top'))]; if (o.fly) return [cap('back', 'through the bottom', true), ...st, ...M_(m, cap('up', { 1.95: 'feet pass the bar', 1.5: 'level with the bar', 1.35: 'level with the bar', 2.95: 'just before the top' }[o.fly])), ...(o.air ? airKeys(o.air, '').slice(1) : [cap('back', 'catch', true)])]; return lets; }
   const first = o.quick ? [cap('back', 'tap')] : o.load ? M_(m, back, cap(o.load)) : [...(o.steer ? [cap(o.steer < 0 ? 'left_' : 'right_', '', true), { plus: true }] : []), ...M_(m, cap(o.tap))]; return [...first, ...(o.vary ? [cap(o.vary, 'straight away')] : []), ...(o.beat ? [cap('up', 'toes at the bar')] : []), ...(o.fly ? [...(o.fsteer ? [cap('steer', '', true), { plus: true }] : []), ...M_(o.fmod, cap('up', 'on the way up')), cap('back', 'catch', true)] : []), ...(o.down ? [cap('back', 'land', true)] : [])];
 }
+// Where a goal, a piece of a routine or a skill in the tree is taught.
+const TEACH = { floor: { rbt: 'btuck', rbl: 'blayout', rbf: 'bfull', rbd: 'dtuck', ft: 'ftuck', ffl: 'flayout', jump: 'splitj', turn: 'turn1', dance: 'kick', split: 'splitj', flip: 'ftuck', round: 'roundoff', pass: 'btuck', stick: 'ftuck', layout: 'blayout', full: 'bfull', link: 'flayout', double: 'dtuck', big: 'dlayout', fullin: 'dfull' },
+  beam: { turn: 'turn1', cart: 'cartwheel', hh: 'bhs2', ht: 'btuck', off1: 'offftuck', off2: 'offdtuck', bmturn: 'turn1', bmleap: 'leap', bmbhs: 'bhs', bmtuck: 'btuck', bmcart: 'cartwheel', bmseries: 'bhs2', bmoff: 'offftuck' },
+  bars: { boff1: 'fly1', boff2: 'flyd', hip: 'backhip', release: 'tkachev', baroff: 'fly1' } };
+export const teaches = (event, id) => entry(`${event}.${TEACH[event]?.[id] ?? id}`) ?? null;
+// The lessons, in order, a stretch for each division. Coach always has a next one.
+export const PATH = [
+  { name: 'Bronze', say: 'The first routines.', ids: ['floor.roundoff', 'floor.ftuck', 'floor.kick', 'floor.splitj', 'floor.turn1', 'beam.walk', 'beam.bmsupport', 'beam.kick', 'beam.cartwheel', 'beam.offroundoff', 'vault.handspring', 'floor.bhs'] },
+  { name: 'Silver', say: 'Going backwards.', ids: ['floor.btuck', 'floor.leap', 'floor.fhs', 'floor.arabesque', 'beam.turn1', 'beam.leap', 'beam.bhs', 'beam.offftuck', 'vault.tuckfront', 'bars.jumpsup', 'bars.backhip', 'bars.glidekip'] },
+  { name: 'Gold', say: 'Bars come in.', ids: ['bars.kip', 'bars.cast', 'bars.underswing', 'bars.casths', 'bars.giant', 'bars.shoot', 'bars.fly1', 'floor.blayout', 'floor.flayout', 'beam.bhs2', 'beam.offtuck', 'vault.tsuktuck'] },
+  { name: 'Platinum', say: 'Twists and circles.', ids: ['floor.bfull', 'floor.switch', 'beam.btuck', 'beam.switch', 'bars.clearhip', 'bars.toeon', 'bars.pirouette', 'bars.fly4', 'vault.yurtuck'] },
+  { name: 'Diamond', say: 'Doubles, and letting go.', ids: ['floor.dtuck', 'floor.popa', 'beam.sideaerial', 'beam.offdtuck', 'bars.toeshoot', 'bars.pak', 'bars.tkachev', 'bars.flyd', 'vault.yurlayout'] },
+  { name: 'Elite', say: 'The hard list.', ids: ['floor.dfull', 'floor.dlayout', 'beam.full', 'beam.arabian', 'bars.shaposh', 'bars.stalder', 'bars.jaeger', 'bars.gienger', 'vault.yurfull', 'floor.silivas', 'vault.yurdouble'] } ];
+export const nextLesson = (done = {}) => { for (const p of PATH) for (const id of p.ids) if (!done[id]) return { ...entry(id), stretch: p.name }; return null; };
