@@ -21,6 +21,15 @@
 
 Sources are at the end.
 
+### How those games are laid out, and what we built from it
+
+| Part | Who does it well | Here |
+|---|---|---|
+| **Menu** | Few choices, and the first one is always "carry on" | Continue, Chapters, Free roam, Quick play, Learn, Gymnast, Options |
+| **Learning** | Skate 3 has a school you can leave and come back to. OlliOlli World teaches one thing, then a level that needs it | Five basics in Learn, and each story chapter teaches two or three moves, then puts on a show or a meet that uses them |
+| **Career** | Tony Hawk's Underground goes from nobody to pro, with a friend who turns rival. FIFA's The Journey puts scenes and choices between matches | Twelve chapters. Tess, Imani, Lucy, Pip and Coach Dani have their own threads. A lost meet gets a little easier each try, so the story never stops |
+| **Free roam** | Skate's open city: people with challenges, and spots to make your own | The gym: dares, records, hidden scrunchies, a map |
+
 ## How it plays
 
 **The bar (owner, 22 December): the mechanical depth and satisfaction of Skate and Tony Hawk's Pro Skater.** The first version ran on one button. That was too shallow, so the controls were rebuilt around two sticks.
@@ -103,5 +112,7 @@ After each step a real gymnast tries it. If she's bored or confused, that comes 
 A web game (three.js), like BLACKOUT: it runs on a laptop, tablet or phone from a link, with nothing to install. The rules and physics are separate from the drawing and are tested automatically.
 
 ## Sources
+
+Layout and story: Skate 3 ([school](https://www.ludo.guide/guide/skate-3/skate-school-tutorial), [review](https://gamesradar.com/skate-3-review), [hands-on](https://gamespot.com/articles/skate-3-updated-hands-on/1100-6250799/)), Tony Hawk's Underground ([overview](https://en.wikipedia.org/wiki/Tony_Hawk%27s_Underground), [review](https://www.gamespot.com/reviews/tony-hawks-underground-review/1900-6077497/)), FIFA's The Journey ([interview](https://www.engadget.com/2017/08/24/fifa-18-the-journey-alex-hunter-interview/), [guide](https://www.redbull.com/gb-en/fifa-19-the-journey-tips-guide)), OlliOlli World ([review](https://gamespot.com/reviews/olliolli-world-review-half-pipe-heaven/1900-6417822/), [tips](https://gamesradar.com/olliolli-world-tips)).
 
 Skate: [EA's own guide](https://www.ea.com/games/skate/skate/news/get-control), [how its controls were made](https://www.gamedeveloper.com/game-platforms/ea-s-blackwood-text-based-prototype-perfected-i-skate-i-s-control-scheme), [review](https://www.gamesradar.com/uk/skate-review/). OlliOlli World: [interview with its makers](https://wireframe.raspberrypi.com/articles/olliolli-world-roll7-on-making-a-bigger-better-skateboarding-game), [review](https://www.destructoid.com/review-olliolli-world-pc-version/). EA football career mode: [player forum](https://forums.ea.com/discussions/fc-27-career-mode-en/ea-fc-27-career-mode-review-%E2%80%94-frustrating-career-mode/13770135). Pro Gymnast Simulator: [review](https://www.thexboxhub.com/pro-gymnast-simulator-review/), [summary of player reviews](https://vaporlens.app/app/1214520/pro_gymnast_simulator). Beijing 2008: [review](https://cheatcc.com/articles/beijing-2008-review-for-xbox-360-x360-xbox360/). Scoring: [FIG rules](https://www.gymnastics.sport/rules/). Motion: [Carnegie Mellon library](https://github.com/sfd158/cmu-mocap). The notes on Tony Hawk's games and on older Olympic games' prompts are partly from general knowledge, not a source.

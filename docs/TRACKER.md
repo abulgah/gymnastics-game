@@ -31,6 +31,10 @@
 - ✅ Lessons call the keys early enough for a real person to press them, and Coach spots her flips until she's on her own. `test/human.test.js` plays them with slow, average and quick reactions
 - ⬜ A few elite moves (layout flyaways, a toe-on flyaway, Silivas) are still too tight in the slow step of their lessons
 
+- ✅ **The story:** twelve chapters, scenes with choices, nobody can get stuck
+- ✅ Meets show live standings, how far off Tess is, and what she needs on her last event
+- ⬜ Vault isn't part of the story's meets yet: it has its own season
+
 ## 3 · A gym to walk around
 - ✅ Aiken Gymnastics: spring floor, three beams, bars, trampoline, foam pit, vault runway, locker room, coach's office, trophy case, leotard shop, conditioning corner. Walk up and start
 - ✅ The trampoline: bounce, flip, twist. The pit forgives everything, and practice there counts toward new skills
@@ -53,13 +57,15 @@
 - ✅ Files are packed as they're sent: the gymnast is a 5 MB download, not 10
 - ✅ Every movement runs into the next (`client/smooth.js`): no snapping, feet stay on the floor, ankles only bend the way ankles do
 - ✅ She, Coach and teammates breathe, talk, warm up and clap (Mixamo, converted by `tools/mixamo.mjs`)
-- ⬜ Her feet still slide a little as she settles after some flips
+- ✅ Feet stay where they land. Toes point and knees lock in the air (`client/form.js`), and leaps open to a full split
+- 👀 A real gymnast's eye on all of it: [GYMNAST_REVIEW.md](GYMNAST_REVIEW.md)
 
 ## 5 · Looks and cameras
 - ✅ Front menu, HUD, seven arenas in their own colors
 - ✅ Indirect light, contact shadows, reflections on the equipment, spring-floor texture
 - ✅ Moving crowds, light beams, banners and flags that move
 - ✅ Meet introductions, automatic replay angles, close-ups after a stick, broadcast score graphics, photo mode
+- ✅ Automatic graphics step down by themselves when the game runs slowly
 - ⬜ Frame rate measured on a real laptop and phone (there's a Fast setting in Options)
 - ✅ Polished floors reflect, carpet has a pile, light wraps round people, crisper picture, a picture for every venue
 

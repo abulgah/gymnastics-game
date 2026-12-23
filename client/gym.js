@@ -1,5 +1,5 @@
 // Aiken Gymnastics: a small-town club. Everything stands where the rules in shared/vault.js say it does (the board is x = 0).
-import * as THREE from 'three'; import { RGBELoader } from 'three/addons/loaders/RGBELoader.js'; import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mirror } from './post.js'; import * as THREE from 'three'; import { RGBELoader } from 'three/addons/loaders/RGBELoader.js'; import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { MAT, RUN, TABLE } from '/shared/vault.js'; import { furnish } from './rooms.js'; import { lit, volume } from './light.js';
 const tl = new THREE.TextureLoader();
 export function stuff(name, rep, o = {}) { const t = (k, srgb) => { const x = tl.load(`assets/${name}_${k}.jpg`); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(...rep); x.anisotropy = 8; if (srgb) x.colorSpace = THREE.SRGBColorSpace; return x; }, arm = t('arm'); return new THREE.MeshStandardMaterial({ map: o.plain ? null : t('diff', true), normalMap: t('nor'), roughnessMap: arm, aoMap: arm, ...o.mat }); }
@@ -16,8 +16,10 @@ export function carpet(shader) {
     float skim = pow(1. - abs(dot(normalize(vViewPosition), geometryNormal)), 3.); outgoingLight += diffuseColor.rgb * skim * .16; } }
   #include <opaque_fragment>`);
 }
+// Without the finishing pass (Fast graphics) nothing reads the alpha, so it has to stay 1 or the page shows through. The lamps' own glint is kept small: the pass draws the real reflections.
+const mirrored = (s) => { s.uniforms.mirror = mirror; s.fragmentShader = 'uniform float mirror;\n' + s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular *= .04;'); };
 // A floor polished enough to see her in. client/post.js reads how shiny it is from the alpha.
-export const polish = (m, gloss) => { m.onBeforeCompile = (s) => { lit(s); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>\ngl_FragColor.a = ${(1 - gloss).toFixed(2)};`); }; m.customProgramCacheKey = () => 'polish' + gloss; return m; };
+export const polish = (m, gloss) => { m.onBeforeCompile = (s) => { lit(s); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>\ngl_FragColor.a = 1. - ${gloss.toFixed(2)} * mirror;`); mirrored(s); }; m.customProgramCacheKey = () => 'polish' + gloss; return m; };
 // The carpet over the springs: rolled out in strips, scuffed and chalky where people land.
 export function spring(color, extra = {}) { const c = new THREE.Color(color), m = canvas(2048, 2048, (g, w, h) => { let s = 31; const r = () => (s = (s * 48271) % 2147483647) / 2147483647; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); const n = 7; for (let i = 0; i < n; i++) { g.fillStyle = `rgba(20,30,60,${0.02 + (i % 2) * 0.05})`; g.fillRect((i * w) / n, 0, w / n, h); g.fillStyle = 'rgba(10,16,34,.34)'; g.fillRect((i * w) / n - 1.5, 0, 3, h); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect((i * w) / n + 2, 0, 1.5, h); } for (let i = 0; i < 90000; i++) { g.fillStyle = r() < 0.5 ? 'rgba(0,0,20,.07)' : 'rgba(255,255,255,.12)'; g.fillRect(r() * w, r() * h, 2, 3); } for (let i = 0; i < 240; i++) { const k = r(), a = r() * 0.9 + 0.05, x = (i % 3 ? a + (r() - 0.5) * 0.1 : r()) * w, y = (i % 3 === 1 ? a : i % 3 === 2 ? 1 - a : r()) * h, q = 20 + k * 90, e = g.createRadialGradient(x, y, 0, x, y, q); e.addColorStop(0, `rgba(${k < 0.6 ? '18,26,52' : '255,255,255'},${0.05 + r() * 0.06})`); e.addColorStop(1, 'rgba(120,130,160,0)'); g.fillStyle = e; g.fillRect(x - q, y - q, q * 2, q * 2); } }); m.wrapS = m.wrapT = THREE.RepeatWrapping; m.anisotropy = 16; const f = stuff('terry_cloth', [30, 30], { plain: true, mat: { color: c, roughness: 1, ...extra } }); f.map = m; f.onBeforeCompile = (s) => { lit(s); carpet(s); }; f.customProgramCacheKey = () => 'carpet'; return f; }
 // Evening light coming in at the high windows, and dust turning in it.
@@ -47,7 +49,7 @@ function daylight(material, wall = false, { gloss = 0, pile = false } = {}) {
       outgoingLight += diffuseColor.rgb * bounds * (vec3(1.24,1.04,.76)*light*bars + vec3(.13,.14,.16)*bounce);
       outgoingLight *= .64 + .36*smoothstep(.0,1.9,p.z+18.4);
     `;
-    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', code + '\n#include <opaque_fragment>\n' + (gloss ? `gl_FragColor.a = ${(1 - gloss).toFixed(2)};` : ''));
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', code + '\n#include <opaque_fragment>\n' + (gloss ? `gl_FragColor.a = 1. - ${gloss.toFixed(2)} * mirror;` : '')); if (gloss) mirrored(shader);
     if (pile) carpet(shader);
   };
   material.customProgramCacheKey = () => `club-${wall ? 'wall' : 'daylight'}-${gloss}-${pile}`;

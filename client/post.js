@@ -28,6 +28,8 @@ void main(){vec4 raw=texture2D(from,u);vec3 c=raw.rgb;
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  c=gl_FragColor.rgb;l=dot(c,vec3(.3,.55,.15));c=mix(vec3(l),c,sat)*tint;c=mix(c,c*c*(3.-2.*c),con);l=dot(c,vec3(.3,.55,.15));c*=mix(vec3(.94,.985,1.07),vec3(1.03,1.005,.96),smoothstep(.12,.72,l));vec2 v=u-.5;c*=1.-smoothstep(.14,.62,dot(v,v)*1.25)*vig;c+=(fract(sin(dot(gl_FragCoord.xy+fract(time)*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*.012;gl_FragColor=vec4(c,1.);}`;
+// 1 while the pass that draws reflections is on.
+export const mirror = { value: 1 };
 export class Post {
   constructor(renderer) {
     this.r = renderer; this.level = 1; this.size = new THREE.Vector2(); this.w = this.h = 0; this.quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3))); this.quad.frustumCulled = false; this.scene = new THREE.Scene(); this.scene.add(this.quad); this.cam = new THREE.Camera(); const v2 = () => val(new THREE.Vector2()), L = this.lens = val(new THREE.Vector4());
@@ -39,7 +41,7 @@ export class Post {
   pass(m, to) { this.quad.material = m; this.r.setRenderTarget(to); this.r.render(this.scene, this.cam); }
   // `focus`: metres to whoever should be sharp; `blur`: how soft everything else goes (0 for none).
   render(scene, cam, { focus = 3, blur = 0, time = 0 } = {}) {
-    const r = this.r; if (!this.level) { r.setRenderTarget(null); return r.render(scene, cam); } this.fit(); const { shade, soft, down, up, mips, w, h, u } = this; r.setRenderTarget(this.full); r.render(scene, cam); const auto = r.autoClear; r.autoClear = false; const ty = Math.tan((cam.fov * Math.PI) / 360) / cam.zoom, D = this.full.depthTexture; this.lens.value.set(cam.near, cam.far, ty * cam.aspect, ty);
+    const r = this.r; mirror.value = this.level ? 1 : 0; if (!this.level) { r.setRenderTarget(null); return r.render(scene, cam); } this.fit(); const { shade, soft, down, up, mips, w, h, u } = this; r.setRenderTarget(this.full); r.render(scene, cam); const auto = r.autoClear; r.autoClear = false; const ty = Math.tan((cam.fov * Math.PI) / 360) / cam.zoom, D = this.full.depthTexture; this.lens.value.set(cam.near, cam.far, ty * cam.aspect, ty);
     shade.uniforms.depth.value = soft.uniforms.depth.value = u.depth.value = D; shade.uniforms.px.value.set(1 / w, 1 / h); this.pass(shade, this.half); soft.uniforms.from.value = this.half.texture; soft.uniforms.px.value.set(2 / w, 2 / h); this.pass(soft, this.half2);
     mips.forEach((m, i) => { const s = i ? mips[i - 1] : this.full; down.uniforms.from.value = s.texture; down.uniforms.px.value.set(0.5 / s.width, 0.5 / s.height).multiplyScalar(i ? 1 : 2); down.uniforms.first.value = i ? 0 : 1; this.pass(down, m); }); for (let i = mips.length - 1; i > 0; i--) { up.uniforms.from.value = mips[i].texture; up.uniforms.px.value.set(1 / mips[i].width, 1 / mips[i].height); this.pass(up, mips[i - 1]); }
     u.from.value = this.full.texture; u.shade.value = this.half2.texture; u.bloom.value = mips[0].texture; u.near.value = focus; u.blur.value = blur; u.px.value.set(h / 1080 / w, h / 1080 / h); u.time.value = time; u.dot1.value.set(1 / w, 1 / h); u.up.value.set(0, 1, 0).transformDirection(cam.matrixWorldInverse); this.pass(blur > 0.01 ? this.sharp : this.last, null); r.autoClear = auto;

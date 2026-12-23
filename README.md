@@ -8,7 +8,7 @@ A gymnastics game for a girl who does gymnastics. *Working title: she gets to pi
 
 ![Walking around the gym](docs/screens/gym.jpg)
 
-Pick **Walk in** and wander around the gym. Walk up to a beam, the foam pit, the trophy case or a teammate, and press E (or tap).
+Pick **Free roam** and wander around the gym. Walk up to a beam, the foam pit, the trophy case or a teammate, and press E (or tap).
 
 ## Play it
 
@@ -21,7 +21,7 @@ Extract the full ZIP and double-click `START_GAME.bat`. Install Node.js 20 or ne
 2. In this folder run `npm install`, then `npm start`.
 3. Open http://localhost:8150.
 
-**Start with Lessons.** Coach does each move with you: first time stops until you press the right key, then it runs slowly, then you're on your own. **Move list** (or **L** while playing) shows the keys for every move, and each one has a Teach me button.
+**Start the story**, or pick **Learn** for the basics. Coach does each move with you: first time stops until you press the right key, then it runs slowly, then you're on your own. **Move list** (or **L** while playing) shows the keys for every move, and each one has a Teach me button.
 
 **Floor, on two sticks** (keyboard, two thumbs on a touch screen, or a gamepad):
 
@@ -35,11 +35,15 @@ Extract the full ZIP and double-click `START_GAME.bat`. Install Node.js 20 or ne
 - **Beam:** walk with the left stick, and push it against the tip to stay up. The same flicks do turns, leaps, cartwheels and handsprings. At the end, press **S** to turn round.
 - **Bars:** hold **↓** through the bottom of the swing and up, let go at the top. Flick **↑** to let go of the bar, hold **↓** to catch. Up on the bar, pull back and flick for circles and handstands.
 
+**Esc** pauses. **Tab** opens the map of the gym. **E** talks to people and starts things.
+
 **Vault, on one button** (space, tap, or a gamepad button): tap on each footstep, tap on the board, tap on the table, hold to tuck, let go to open, tap before landing.
 
 ## What's there now
 
 - **Floor, beam, bars and vault**, with real flight and swing: only her shape changes how fast she turns.
+- **A story in twelve chapters**, from an open door and a borrowed leotard to the World Finals, with friends, a rival, a coach and choices.
+- **Free roam:** the whole gym, 19 dares from the people in it, records to beat and 12 lost scrunchies to find.
 - **A career in eight divisions**, Bronze to World, with training days, friends, choices, team medals, a skill tree and a routine builder.
 - **Lessons and a move list:** over 200 moves, each with its keys and a coach who can show you. In shows and meets, the harder ones need her to be strong, springy or steady enough.
 - **Shows:** 90 seconds of combos for points, letters to collect and a spotlight that doubles your score.
@@ -51,8 +55,8 @@ The plan, and what we learned from other sports games: [docs/PLAN.md](docs/PLAN.
 
 ## For developers
 
-- `shared/`: the rules, the same in Node and the browser. `flight.js` (physics), `floor.js` (two sticks to tumbling, names, values), `career.js` (venues, goals, stars, training, medals), `skills.js` (the skill tree), `judge.js`, `balance.js`, `beam.js`, `bars.js`, `gymbot.js` (players made of numbers for beam and bars), `goals.js`, `acts.js` and `mounts.js` (dance, jumps, ways on), `book.js` (every move, its keys and what it needs), `coach.js` (how to do each one, for lessons), `vault.js`, `season.js`, `tumbler.js` and `robot.js` (players made of numbers, for tests and tuning).
-- `client/`: three.js. `gymnast.js` (poses and materials), `gym.js` (home gym), `venues.js` (oaks and arenas), `careerui.js` (career screens), `fx.js` (chalk and sparks), `moves.js` (run and handsprings), `sticks.js` (input), `floorplay.js` (floor), `apparatus.js` (beam and bars), `acts.js` (hand-made animation), `teach.js` (lessons), `ragdoll.js` (falls), `main.js` (vault, places, start).
+- `shared/`: the rules, the same in Node and the browser. `flight.js` (physics), `floor.js` (two sticks to tumbling, names, values), `career.js` (venues, goals, stars, training, medals), `skills.js` (the skill tree), `judge.js`, `balance.js`, `beam.js`, `bars.js`, `gymbot.js` (players made of numbers for beam and bars), `goals.js`, `acts.js` and `mounts.js` (dance, jumps, ways on), `book.js` (every move, its keys and what it needs), `coach.js` (how to do each one, for lessons), `story.js` (chapters), `roam.js` (dares, records, lost things), `vault.js`, `season.js`, `tumbler.js` and `robot.js` (players made of numbers, for tests and tuning).
+- `client/`: three.js. `gymnast.js` (poses and materials), `gym.js` (home gym), `venues.js` (oaks and arenas), `careerui.js` (career screens), `fx.js` (chalk and sparks), `moves.js` (run and handsprings), `sticks.js` (input), `floorplay.js` (floor), `apparatus.js` (beam and bars), `acts.js` (hand-made animation), `teach.js` (lessons), `storyui.js` (chapters, map), `hub.js` (walking the gym), `form.js` (pointed toes, straight legs, full splits), `ragdoll.js` (falls), `main.js` (vault, places, start).
 - `npm test` before every commit. Add `?test` to the address for `window.__game`.
 - `tools/skin.py` prepares her skin and hair pictures, `tools/gymnast.py` rebuilds her in Blender; `tools/fetch.py` fetches the textures; `tools/stride.py` measures the run.
 - Rules we keep: see "Rules we keep" in the plan. No real child's photo, name or likeness in this repository, ever.
