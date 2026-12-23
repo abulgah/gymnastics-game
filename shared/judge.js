@@ -1,7 +1,7 @@
 // The judges. Arcade is for shows: it's in floor.js, and it's points. Competition is here: a difficulty score with nothing on top, and an execution score that starts at ten.
 // It's modelled on how women's artistic gymnastics is really scored (letters for skills, the best eight count, half a point for each requirement, a tenth, three, five or a whole point off).
 // It is a simplified version, not the rule book: the letters below are ours, set close to the real ones.
-import { STEPS } from './steps.js';
+import { STEPS } from './acts.js';
 const r2 = (x) => Math.round(x * 100) / 100, flip = (k) => k.kind === 'salto' && k.flips, hands = (k) => k.kind === 'hands';
 export const LETTERS = '-ABCDEFGHIJ';
 export function letter(k) {

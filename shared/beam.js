@@ -1,7 +1,7 @@
 // Balance beam: five metres long, ten centimetres wide, as high as her chest. Everything the floor taught her, on a line, and she has to stay on top of it.
 //   Left stick up and down walks; left stick sideways is balance: she is always tipping a little, and you catch it. Flick without loading to dance (right, and hold: a turn), or to leap if she's walking.
 //   Pull back then flick: left is a back handspring, right is a cartwheel, up is a back tuck. Call the next one in the middle, just like on floor. Off the end, up is the way down.
-import { TAU } from './flight.js'; import { Floor, name, value } from './floor.js'; import { STEPS } from './steps.js';
+import { TAU } from './flight.js'; import { Floor, name, value } from './floor.js'; import { STEPS } from './acts.js';
 export const TOP = 1.25, LONG = 2.5, WIDE = 0.05; const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), QUARTER = Math.PI / 2;
 export class Beam extends Floor {
   constructor(o = {}) { super({ limit: 60, ...o }); this.event = 'beam'; this.x = -2; this.z = 0; this.dir = this.view = QUARTER; this.tip = 0.05; this.tipping = 0; this.shaky = 0; this.down = false; this.letters = []; }

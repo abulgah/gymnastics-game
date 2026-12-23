@@ -4,7 +4,7 @@
 //     In the air: back is tuck, sideways is pike, let go is straight. Pulling back again before the floor bends her knees.
 // A pass never stops between skills. The next one is called in the middle of this one: flick to carry on, or hold back to land. No answer, and all that speed has to go somewhere: she stumbles, and holding back saves it.
 // No skill is chosen from a list. The name and the value come from what her body really did (name(), value()).
-import { DT, G, TAU, SHAPES, launch, lean } from './flight.js'; import { timing } from './vault.js'; import { STEPS } from './steps.js'; import { Catch, stepping, W } from './balance.js'; import { judge } from './judge.js';
+import { DT, G, TAU, SHAPES, launch, lean } from './flight.js'; import { timing } from './vault.js'; import { STEPS } from './acts.js'; import { Catch, stepping, W } from './balance.js'; import { judge } from './judge.js';
 export const EDGE = 6, FAST = 7.2, CONTACT = 0.075, CALL = 0.58, SPOT = 0.16, LIMIT = 70, KEEP = 1.7; // metres from the middle to the line, m/s, how long her feet are down between skills, the best moment to call the next one (how far through going over the hands; seconds before the feet land from the air), seconds of music, how long a show's combo waits for her
 const TWO = Math.PI / 2, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), r2 = (x) => Math.round(x * 100) / 100, wrap = (a) => lean(a), HALVES = ['', 'half', 'full', '1½', 'double full', '2½', 'triple full', '3½', 'quadruple full'];
 export const DANCE = { up: 'kick', left: 'arabesque', right: 'attitude' }, LEAPS = { up: 'leap', left: 'jete', right: 'tour' };
