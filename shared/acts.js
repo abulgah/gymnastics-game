@@ -7,6 +7,7 @@ const A = (name, kind, time, worth, pays, more = {}) => ({ name, kind, time, wor
 // kind: 'dance' stays on her feet, 'leap' flies, 'acro' goes over her hands or her head. `split`: the judges want full splits.
 export const ACTS = {
   kick: A('High kick', 'dance', 1.2, 1, 0.1),
+  arabesque: A('Arabesque', 'dance', 1.7, 1, 0.1),
   needle: A('Needle scale', 'dance', 1.9, 2, 0.2),
   illusion: A('Illusion turn', 'dance', 1.5, 2, 0.3, { spins: 1 }),
   fwdroll: A('Forward roll', 'acro', 1.4, 1, 0.1),

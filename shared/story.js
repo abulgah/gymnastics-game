@@ -1,9 +1,10 @@
 // The story: from a girl who has never been inside a gym to the World Finals. Twelve chapters; each is a short list of beats, and there is always exactly one beat to do next.
 // A beat is one of:  scene (people talking; `to` = walk up to someone first)   lesson (learn a move)   do (land something, on your own)   show (a score to beat)   meet (a place to finish)   go (visit a place in the gym)
 // Nobody can get stuck: every try at a show or a meet asks a little less than the last one.
+import { aim } from './drill.js';
 const some = (p, f) => !!p?.skills?.some((x) => f(x.k)), feet = (p) => (p.skills.at(-1)?.grade ?? 0) <= 3;
 const L = (lesson, title, how) => ({ lesson, at: lesson.split('.')[0], title, how }), S = (...scene) => ({ scene }), N = (...scene) => ({ scene, night: true }), T = (to, title, ...scene) => ({ to, at: to, title, scene }), P = (say, does, then) => ({ say, does, then });
-const D = (id, event, title, how, ok) => ({ id, do: event, at: event, title, how, ok }), M = (meet, place, title) => ({ meet, place, at: 'meets', title }), SH = (show, points, title, how) => ({ show, points, at: show === 'gym' ? 'floor' : 'meets', title, how }), G = (go, title, how) => ({ go, at: go, title, how });
+const D = (id, event, title, how, ok) => ({ id, do: event, at: event, title, how, ok }), M = (meet, place, title) => ({ meet, place, at: 'meets', title }), SH = (show, points, title, how) => ({ show, points, at: show === 'gym' ? 'floor' : 'meets', title, how }), G = (go, title, how) => ({ go, at: go, title, how }), W = (drill, title, how) => ({ drill, at: 'train', title, how });
 export const CHAPTERS = [
   { id: 'door', name: 'The open door', div: 0, line: 'She can’t even do a round-off.', beats: [
     N(['', 'Aiken, South Carolina. Nine at night. Every light on the street is off except one.'], ['dani', 'We’re closed, honey.'], ['you', 'The door was open. I heard the springs.'], ['dani', 'Ever been in a gym before?'], ['you', 'I do cartwheels. In the yard. The dog’s seen them.'], ['dani', 'Well, if the dog’s seen them. What’s your name?'], ['you', '{name}.'], ['dani', 'Come over here, {name}. Shoes off.']),
@@ -24,6 +25,8 @@ export const CHAPTERS = [
   { id: 'borrowed', name: 'A borrowed leotard', div: 0, line: 'Three weeks to the first meet. No leotard.', beats: [
     S(['imani', 'What are you wearing to the Home Meet?'], ['you', 'This? A T-shirt?'], ['imani', 'Oh no. Oh, no no no. Lucy! Emergency!'], ['lucy', 'My old one’s in the locker room. It’s got a hole, but it’s a lucky hole.']),
     G('locker', 'Get ready at the mirror', 'The locker room is at the front of the gym. Hair, face, colors: make her yours.'),
+    T('dani', 'Coach is pointing at the corner', ['dani', 'Before beam, conditioning. Everybody. Every day.'], ['you', 'Is that the fun part?'], ['imani', 'It’s the part where you find out who your friends are.'], ['dani', 'Skills are just shapes. You need to be strong enough to hold the shape.']),
+    W('pushups', 'Conditioning: push-ups', 'The corner with the rope. Down, chest to the mat, and up.'),
     L('beam.cartwheel', 'Learn a cartwheel on the beam', 'Same as the floor. Just narrower, and higher, and worse.'),
     L('beam.offroundoff', 'Learn a dismount', 'Every beam routine has to end somewhere.'),
     L('vault.handspring', 'Learn to vault', 'Run, punch the board, push off the table. Coach counts you in.'),
@@ -33,6 +36,7 @@ export const CHAPTERS = [
   { id: 'red', name: 'The girl in red', div: 1, line: 'Someone out there has never lost.', beats: [
     S(['lucy', 'Hm. Hmm. Hm.'], ['you', 'Is that the scared one?'], ['imani', 'Palmetto Open’s in a month. Riverbend goes to Palmetto.'], ['you', 'Who’s Riverbend?'], ['lucy', 'Red leotards. They’ve got a girl called Tess Marlowe. She hasn’t lost since she was nine.'], ['imani', 'She does a double. She eats a banana first and then she just does a double.']),
     T('dani', 'Ask Coach about a back tuck', ['you', 'I want to go backwards.'], ['dani', 'Everybody does, until they’re upside down.'], ['dani', 'Handspring first. Round-off, jump back, find the floor with your hands. You’ll hate not being able to see it. That goes away.']),
+    W('hollow', 'Conditioning: hollow hold', 'On your back, arms and legs off the floor. Every backflip is this shape.'),
     L('floor.bhs', 'Learn a back handspring', 'Out of the round-off: call it while your hands are down.'),
     L('floor.btuck', 'Learn a back tuck', 'Round-off, then up. Hold the tuck, then let go.'),
     L('beam.turn1', 'Learn a full turn on the beam', 'One foot. All the way round.'),
@@ -51,6 +55,8 @@ export const CHAPTERS = [
     L('bars.jumpsup', 'Learn to get up on the bar', 'It’s only a jump. Start there.'),
     L('bars.backhip', 'Learn a back hip circle', 'All the way round the bar, on your hips.'),
     T('lucy', 'Lucy’s sitting on her own', ['lucy', 'I ripped. Look at my hands.'], ['you', 'Lucy! Does it hurt?'], ['lucy', 'Only when I hum. If I can’t go, they’re a score short. Because of me.', [P('“Then I’ll be good enough for both of us.”', { lucy: 1, power: 0.5 }, 'She holds up a taped hand and you very carefully high-five it.'), P('“Let’s tell Coach. Together.”', { lucy: 1, calm: 0.5 }, 'Coach tapes it properly. “Two days. Then you’re back up there.”')]]),
+    W('rope', 'Conditioning: climb the rope', 'Hand over hand. It’s how you get strong enough for a kip.'),
+    S(['lucy', 'You did the rope! Nobody does the rope the first time!'], ['you', 'I can’t feel my hands.'], ['dani', 'Good. Now you’re ready for a kip.']),
     L('bars.kip', 'Learn a kip', 'Everybody’s least favorite. Everybody’s first big one.'),
     L('bars.giant', 'Learn a giant', 'All the way round, long as you can be.'),
     L('bars.fly1', 'Learn a flyaway', 'Let go. That’s the whole move: let go.'),
@@ -71,6 +77,7 @@ export const CHAPTERS = [
   { id: 'offer', name: 'The offer', div: 4, line: 'A glass building, and her name on a locker.', beats: [
     S(['renn', '{name}. I’m Marian Renn. I run the National Academy.'], ['renn', 'Forty coaches. A pit the size of this building. We’d like you to start on Monday.'], ['you', 'What about Coach Dani?'], ['renn', 'She’s a very good beginners’ coach.'], ['', 'It’s meant kindly. That’s what makes it so awful.']),
     T('dani', 'Talk to Coach Dani', ['you', 'Did you hear?'], ['dani', 'She asked me first. That’s how it’s done.'], ['you', 'What did you say?'], ['dani', 'I said it’s your life, and that she’d be lucky to have you. Both true.'], ['dani', 'I can teach you a double. After that we’d be learning together. You should know that.', [P('“Then let’s learn together.”', { imani: 1, lucy: 1, calm: 1 }, 'She has to go and check something in the storeroom. She’s in there for a while.'), P('“Let me try it for one week.”', { tess: 0.5, spin: 1, stamina: 0.5 }, 'The pit is enormous. Nobody hums. By Friday you’ve learned a lot, and you come home.')]]),
+    W('pushups', 'Conditioning: get stronger for the double', 'More than last time. A double is a strong girl’s flip.'),
     L('floor.dtuck', 'Learn a double tuck', 'Go up. Be a ball. Twice.'),
     L('vault.yurtuck', 'Learn a Yurchenko', 'Round-off onto the board. Backwards onto the table. Yes, really.'),
     L('bars.clearhip', 'Learn a clear hip circle', 'Round the bar without touching it.'),
@@ -87,6 +94,7 @@ export const CHAPTERS = [
     S(['', 'A door. A list. Everybody pretending not to run.'], ['tess', 'I can’t look. You look.'], ['you', 'Marlowe.'], ['tess', 'Okay. Okay! And?'], ['you', '…And me.'], ['', 'There’s a noise from Tess Marlowe that nobody in gymnastics has ever heard before.']) ] },
   { id: 'colors', name: 'New colors', div: 6, line: 'Your rival carries your bag now.', beats: [
     S(['dani', 'One suitcase each. Imani, that’s four.'], ['imani', 'I’m her manager.'], ['lucy', 'We made you a tape. It’s forty minutes of me humming.'], ['you', 'Lucy, that’s the best thing I own.']),
+    W('rope', 'Conditioning: the rope, with Tess watching', 'Higher than last time. She’s counting out loud.'),
     L('beam.btuck', 'Learn a back tuck on the beam', 'Up, round, and find ten centimeters of wood.'),
     L('bars.jaeger', 'Learn a Jaeger', 'Let go, front flip, catch.'),
     L('vault.yurfull', 'Learn a full-twisting Yurchenko', 'The one the big girls do. You’re one of the big girls.'),
@@ -122,11 +130,11 @@ const key = (c) => `${c.story.ch}.${c.story.beat}`, tried = (c) => c.story.tries
 export const need = (c, b = beat(c)) => (b?.show ? Math.round((b.points * Math.max(0.25, 1 - tried(c) * 0.2)) / 50) * 50 : b?.meet ? b.place + 2 * tried(c) : 0);
 const nth = (n) => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
 // The one thing to do now, in words, and where in the gym it is.
-export function objective(c) { const b = beat(c); if (!b) return null; const how = b.show ? `Score ${need(c, b).toLocaleString('en-US')}. ${b.how}` : b.meet ? (need(c, b) > 8 ? 'Front doors. Just finish it: that’s all anybody asks.' : `Front doors. Finish ${nth(need(c, b))} or better.`) : b.how ?? ''; return { title: b.title ?? 'Listen', how, at: b.at ?? null, kind: ['lesson', 'do', 'show', 'meet', 'go'].find((k) => b[k]) ?? 'scene', b }; }
+export function objective(c) { const b = beat(c); if (!b) return null; const how = b.show ? `Score ${need(c, b).toLocaleString('en-US')}. ${b.how}` : b.meet ? (need(c, b) > 8 ? 'Front doors. Just finish it: that’s all anybody asks.' : `Front doors. Finish ${nth(need(c, b))} or better.`) : b.how ?? ''; return { title: b.title ?? 'Listen', how, at: b.at ?? null, kind: ['lesson', 'do', 'show', 'meet', 'go', 'drill'].find((k) => b[k]) ?? 'scene', b }; }
 // Tell the story what just happened. True if that was the thing it was waiting for (and it has moved on).
 export function hear(c, what) {
   catchUp(c); const b = beat(c); if (!b) return false; let ok = false;
-  if (b.lesson) ok = what.lesson === b.lesson; else if (b.go) ok = what.go === b.go; else if (b.do) ok = what.event === b.do && !!what.pass?.skills?.length && b.ok(what.pass);
+  if (b.lesson) ok = what.lesson === b.lesson; else if (b.go) ok = what.go === b.go; else if (b.drill) { if (what.drill !== b.drill) return false; ok = what.n >= (what.aim ?? aim(c, b.drill)) * Math.max(0.2, 1 - tried(c) * 0.25); if (!ok) c.story.tries[key(c)] = tried(c) + 1; } else if (b.do) ok = what.event === b.do && !!what.pass?.skills?.length && b.ok(what.pass);
   else if (b.show && what.show === b.show) { ok = what.points >= need(c, b); if (!ok) c.story.tries[key(c)] = tried(c) + 1; } else if (b.meet && what.meet === b.meet) { ok = what.place <= need(c, b); if (!ok) c.story.tries[key(c)] = tried(c) + 1; else (c.passed ??= {})[b.meet] = true; }
   if (ok) { const end = step(c); c.story.ended = end ? end.id : c.story.ended; } return ok;
 }

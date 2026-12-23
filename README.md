@@ -47,15 +47,16 @@ Extract the full ZIP and double-click `START_GAME.bat`. Install Node.js 20 or ne
 - **A career in eight divisions**, Bronze to World, with training days, friends, choices, team medals, a skill tree and a routine builder.
 - **Lessons and a move list:** over 200 moves, each with its keys and a coach who can show you. In shows and meets, the harder ones need her to be strong, springy or steady enough.
 - **Shows:** 90 seconds of combos for points, letters to collect and a spotlight that doubles your score.
+- **Conditioning you play**: push-ups, a hollow hold and the rope. That's how she gets strong enough for the hard moves. Twelve clean repeats make a skill second nature.
 - **Judges** who show you every deduction, in slow motion.
 
-M turns the music off. The full set of moves is meant for a keyboard or gamepad. Touch has the basics.
+Tap Space after a clean landing to finish pretty. M turns the music off. The full set of moves is meant for a keyboard or gamepad. Touch has the basics.
 
 The plan, and what we learned from other sports games: [docs/PLAN.md](docs/PLAN.md). What's done and what's next: [docs/TRACKER.md](docs/TRACKER.md). Credits: [CREDITS.md](CREDITS.md).
 
 ## For developers
 
-- `shared/`: the rules, the same in Node and the browser. `flight.js` (physics), `floor.js` (two sticks to tumbling, names, values), `career.js` (venues, goals, stars, training, medals), `skills.js` (the skill tree), `judge.js`, `balance.js`, `beam.js`, `bars.js`, `gymbot.js` (players made of numbers for beam and bars), `goals.js`, `acts.js` and `mounts.js` (dance, jumps, ways on), `book.js` (every move, its keys and what it needs), `coach.js` (how to do each one, for lessons), `story.js` (chapters), `roam.js` (dares, records, lost things), `vault.js`, `season.js`, `tumbler.js` and `robot.js` (players made of numbers, for tests and tuning).
+- `shared/`: the rules, the same in Node and the browser. `flight.js` (physics), `floor.js` (two sticks to tumbling, names, values), `career.js` (venues, goals, stars, training, medals), `skills.js` (the skill tree), `drill.js` (conditioning), `judge.js`, `balance.js`, `beam.js`, `bars.js`, `gymbot.js` (players made of numbers for beam and bars), `goals.js`, `acts.js` and `mounts.js` (dance, jumps, ways on), `book.js` (every move, its keys and what it needs), `coach.js` (how to do each one, for lessons), `story.js` (chapters), `roam.js` (dares, records, lost things), `vault.js`, `season.js`, `tumbler.js` and `robot.js` (players made of numbers, for tests and tuning).
 - `client/`: three.js. `gymnast.js` (poses and materials), `gym.js` (home gym), `venues.js` (oaks and arenas), `careerui.js` (career screens), `fx.js` (chalk and sparks), `moves.js` (run and handsprings), `sticks.js` (input), `floorplay.js` (floor), `apparatus.js` (beam and bars), `acts.js` (hand-made animation), `teach.js` (lessons), `storyui.js` (chapters, map), `hub.js` (walking the gym), `form.js` (pointed toes, straight legs, full splits), `ragdoll.js` (falls), `main.js` (vault, places, start).
 - `npm test` before every commit. Add `?test` to the address for `window.__game`.
 - `tools/skin.py` prepares her skin and hair pictures, `tools/gymnast.py` rebuilds her in Blender; `tools/fetch.py` fetches the textures; `tools/stride.py` measures the run.

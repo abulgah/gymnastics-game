@@ -19,3 +19,5 @@ export function read() {
   const now = performance.now(); if (!mod && now < latch[1]) mod = latch[0]; if (mod) modAt = [mod, now]; else if (now - modAt[1] < GRACE) mod = modAt[0]; return { lx, ly, rx, ry, mod };
 }
 export const thumbs = () => touch;
+// A knock you can feel, on a gamepad that has motors in it.
+export function thump(strong, ms = 120) { if (seen !== 'pad') return; for (const g of navigator.getGamepads?.() ?? []) g?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, strong * 0.6) })?.catch?.(() => {}); }

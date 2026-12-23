@@ -108,3 +108,9 @@ body[data-scene]::before,body[data-scene]::after{content:"";position:fixed;left:
 #page.deck{background:linear-gradient(100deg,#0e1120f7,#0e1120d9)}#page.deck .pick{align-content:start;background:#1d2546}#page.deck .pick:hover{background:#2a3566}#page .plan2{width:min(100%,calc((100vh - 130px)*1.56))}
 
 .race{margin-top:14px;max-width:560px}.race .plus{font-size:20px;line-height:1.25;padding:0 0 8px}#combo span:last-of-type{animation:link .22s cubic-bezier(.2,1.6,.4,1)}@keyframes link{from{transform:scale(1.45);color:var(--gold)}}
+
+/* Conditioning: how many, how tired, and for the hollow hold, where the green is. */
+#gauge{position:fixed;right:28px;top:50%;transform:translateY(-50%);display:grid;gap:6px;justify-items:end;padding:16px 18px;background:#0e1120cc;border-right:5px solid var(--gold);z-index:2;min-width:150px}#gauge[hidden],body:not([data-mode=play]) #gauge,body[data-film] #gauge{display:none}#gauge small{font-size:15px;color:#d5d9e6}#gauge b{font:italic 900 46px/1 Barlow,sans-serif}#gauge b.on{color:var(--gold)}#gauge span{font-size:14px;color:#d5d9e6}#gauge>i{display:block;width:140px;height:12px;background:#ffffff26}#gauge>i u{display:block;height:100%;background:#5fd38a;transition:width .15s}#gauge>i.low u{background:var(--hot)}#gauge .lane{position:relative;width:34px;height:190px;background:#ffffff1f;margin-top:8px}#gauge .lane s{position:absolute;left:0;right:0;background:#5fd38a88}#gauge .lane em{position:absolute;left:-7px;right:-7px;height:6px;margin-bottom:-3px;background:#fff}#gauge .lane.off em{background:var(--hot)}
+@media(max-width:760px),(max-height:500px){#gauge{right:10px;padding:10px 12px}#gauge b{font-size:32px}#gauge .lane{height:110px}#gauge>i{width:96px}}
+#page .node.solid{background:var(--gold);color:#1a1408}#page .node.solid span{color:#1a1408}
+#page .result .big+p{margin-top:14px}

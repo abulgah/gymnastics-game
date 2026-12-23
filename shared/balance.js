@@ -14,5 +14,5 @@ export class Catch {
     if (!this.safe && (Math.abs(this.c) > (this.c > 0 ? 0.54 : 0.44) || this.steps.length > 4)) return 'fall'; if (this.safe && this.t > 1.6) return 'up'; return this.t > 0.3 && !this.swing && Math.abs(this.point) < 0.05 && Math.abs(this.v) < 0.14 ? 'up' : null;
   }
 }
-// What the judges take for it: a tenth for a small step or hop, three for a big one, never more than eight in all.
-export function stepping(steps) { const n = steps.reduce((s, d) => s + (Math.abs(d) > 0.34 ? 0.3 : 0.1), 0), big = steps.some((d) => Math.abs(d) > 0.34); return { n: Math.min(0.8, n), why: !steps.length ? 'fought for balance' : steps.length === 1 ? (big ? 'a big step' : 'a small step') : `${steps.length} steps` }; }
+// What the judges take for it: a tenth for a small step or hop, three for one longer than her shoulders are wide, never more than eight in all.
+export function stepping(steps) { const n = steps.reduce((s, d) => s + (Math.abs(d) > 0.5 ? 0.3 : 0.1), 0), big = steps.some((d) => Math.abs(d) > 0.5); return { n: Math.min(0.8, n), why: !steps.length ? 'fought for balance' : steps.length === 1 ? (big ? 'a big step' : 'a small step') : `${steps.length} steps` }; }

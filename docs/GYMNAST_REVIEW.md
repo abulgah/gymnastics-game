@@ -27,7 +27,15 @@ These follow the list we were given, and haven't been checked against the offici
 ## Judging
 - The best eight different skills count, plus 0.5 for each of four things the event asks for, plus up to 0.6 for links.
 - Execution starts from 10. We take 0.1, 0.3 or 0.5 for form and steps, and 1.0 for a fall.
+- On beam: a wobble is 0.1 or 0.3, grabbing it is 0.5, falling off is 1.0. On bars, an extra swing is 0.3.
+- A step is 0.1 if it's short and 0.3 if it's longer than about half a metre, never more than 0.8 in all. Landing with the chest well down is 0.3.
+- Fall in the middle of a pass and only that skill is lost. The ones already landed count.
+- Vault is scored out of a start value close to 10, club style. The other events add difficulty and execution, elite style. Should they match?
 - Fewer than five skills costs 0.6 for each one missing. The real penalty is much bigger. Is ours fair for a game?
+
+## Conditioning
+Push-ups, a hollow hold and a rope climb. Coach asks for 8 push-ups, 12 seconds and 3 metres to begin with, and a little more each time.
+- Are those fair for a beginner? What else would you do every day?
 
 ## The order she learns things
 1. High kick, split jump, front tuck

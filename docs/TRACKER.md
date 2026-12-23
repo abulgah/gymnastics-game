@@ -54,6 +54,9 @@
 - ✅ At meets: chalking up, saluting, celebrating, being disappointed
 - ✅ Between skills she catches her breath (harder when she's tired), lifts her arms ready, and shakes out her arms if she's kept waiting
 - ✅ Shoulders and hips share the bend, so they stay round with her arms overhead or in a tuck
+- ✅ Every floor, beam and bars move filmed and looked at, frame by frame. Fixed: a hunched arabesque, tucks that opened upside down, a giant lunge after beam landings, too deep a pike in giants. This was done against how the skills are described, not against footage
+- ✅ She finishes pretty: a small one by herself, a big one with Space (LB on a gamepad)
+- ✅ Push-ups, a hollow hold and a rope climb, made by hand
 - ⬜ Up close, a fingertip or two still pokes through the bar
 - ✅ Files are packed as they're sent: the gymnast is a 5 MB download, not 10
 - ✅ Every movement runs into the next (`client/smooth.js`): no snapping, feet stay on the floor, ankles only bend the way ankles do
@@ -69,6 +72,8 @@
 - ✅ Automatic graphics step down by themselves when the game runs slowly
 - ⬜ Frame rate measured on a real laptop and phone (there's a Fast setting in Options)
 - ✅ Polished floors reflect, carpet has a pile, light wraps round people, crisper picture, a picture for every venue
+
+- ✅ Sound goes through a hall: echo, a low thump under landings, air rushing past, and music that dips while she's flying
 
 ## 6 · Later
 - ⬜ Rooftops, beach and foam-pit freestyle · ⬜ two players taking turns · ⬜ daily challenge
