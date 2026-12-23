@@ -31,10 +31,15 @@
 - ⬜ Walking uses the running movement slowed down: needs a real recorded walk
 
 ## 4 · Her
-- ⬜ A better face, eyes that look and blink, expressions
-- ⬜ Hair that moves, fingers, shoulders and knees that bend like skin and muscle
-- ⬜ Leotards with crystals and mesh
-- ⬜ Getting ready, celebrating, being disappointed
+- ✅ A new face with lashes and brows made of hairs; eyes that look around and blink; she smiles, grins, worries, concentrates and looks surprised
+- ✅ Combed hair in a bun, ponytail or braid. The ponytail and braid swing when she flips
+- ✅ Jointed fingers, and forearms that twist. On the bars she holds the bar in her palm
+- ✅ Four leotard patterns with crystals and trim
+- ✅ At meets: chalking up, saluting, celebrating, being disappointed
+- ⬜ Getting ready and recovering between skills, outside meets
+- ⬜ Shoulders, elbows and knees that bend like skin and muscle
+- ⬜ Up close, a fingertip or two still pokes through the bar
+- ⬜ The gymnast file is 10 MB: make it smaller for phones
 
 ## 5 · Looks and cameras
 - ✅ Front menu, HUD, seven arenas in their own colors

@@ -95,7 +95,8 @@ function camera(f, dt, slow = false) {
   cam.position.copy(eye); cam.position.y += Math.sin(performance.now() / 19) * shake; cam.lookAt(look); if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
 }
 let clock = 0, press = 0; const at = V();
-function step(real) {
+function step(real) { advance(real); if (event === 'vault') girl.feel(v.phase === 'done' ? (v.result?.fell ? { sad: 0.7 } : { grin: 0.8 }) : { focus: 0.6 }); girl.alive(real); }
+function advance(real) {
   if (photo.on) return photo.step(Math.min(real, 0.05)); here.tick(real, floor.cheering > 0 || tv.on); if (tv.on) { if (here === gym) hub.crowd(real, false); return tv.step(Math.min(real, 0.05)); } if (event === 'hub') { if (!$('page').hidden) { hub.crowd(real, false); return idle(real); } hub.step(real); const a = Math.round(hub.w.x / 2) * 2, b = Math.round(hub.w.z / 2) * 2; if (hub.lx !== a || hub.lz !== b) { hub.lx = a; hub.lz = b; aimLight(a, b); } return; } if (here === gym) hub.crowd(real, false); if (event !== 'vault') { if (!$('page').hidden) return idle(real); return floor.step(real); }
   gamepad(); const near = v.phase === 'air' && v.help > 0.2 && toFloor(v.body, MAT + 0.8) < 0.34; const dt = Math.min(real, 0.05) * (near ? 0.55 : 1);
   if (replay) { replay.t += dt * (replay.t > replay.end - 1.4 ? 0.8 : 0.32); let i = tape.findIndex((f) => f.t >= replay.t); if (i < 0) { replay = null; $('card').hidden = $('replay').hidden = false; return; } const f = { ...tape[i], foot: null, hand: null }; draw(f); camera(f, real, true); return; }
