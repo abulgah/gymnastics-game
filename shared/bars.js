@@ -32,7 +32,7 @@ export class Bars extends Floor {
     if (s.fly && this.tap === 'up' && k > 0.55) { let to = s.fly[this.bar === 'low' ? 0 : 1]; if (to === 'toeshoot') to = Math.abs(i.lx) > 0.3 ? 'vanleeuwen' : this.mod === 2 ? 'maloney' : to; if (this.no(to)) return; const q = timing((k - 0.82) * s.time, 0.2 + 0.14 * this.help); this.add(this.kind(id, 0.8)); this.a = 1.9 * this.face; this.r = LEN; this.w = 3.9 * this.face; this.spot(); this.say('go', { where: 'up', q }); return this.shoot(to, q, this.face); }
     if (k < 1) return; const q = s.beat ? this.act.beat ?? 0 : 0.8;
     if (s.beat && q < 0.15) { if (this.help > 0.35 || this.level < 2) this.cut(0.1, `${s.name}: late with the pull`, 'arms'); else { this.cut(0.3, `${s.name}: didn’t get up to the bar`, 'arms'); this.a = 0.5 * this.face; this.w = 0; this.r = LEN; this.spot(); this.act = null; this.say('nokip'); return this.to('swing'); } }
-    if (s.end === 'jump') { this.a = Math.PI; this.r = 0.5; this.spot(); this.w = 3; this.act = null; return this.shoot('jumphigh', 0.9, 1); }
+    if (s.end === 'jump') { this.a = Math.PI; this.r = 0.85; this.spot(); this.w = 3; this.act = null; return this.shoot('jumphigh', 0.9, 1); }
     if (s.end === 'off') return this.leave(s);
     this.add(this.kind(id, q)); if (s.end === 'support') return this.rest();
     const d = this.face; if (id === 'casths1') this.face = -this.face; this.a = -(Math.PI - 0.07) * d; this.w = 1.35 * d; if (id === 'casths1') { this.a = -this.a; this.w = -this.w; } this.r = LEN; this.wWas = 0; this.idleSwings = 0; this.high_ = true; this.act = null; this.spot(); this.to('swing');
@@ -40,7 +40,7 @@ export class Bars extends Floor {
   kind(id, q) { const s = ACT[id]; this.q = q; return { kind: 'bar', id, name: id === 'kip' && this.bar === 'high' ? 'Long hang kip' : s.name, worth: s.worth, pays: s.pays }; }
   // Off the bar feet first, no flip: lying back as she lets go, upright by the time she lands.
   leave(s) {
-    this.down = true; this.off = 0; const d = this.face; this.dir = -QUARTER * d; this.twist = Math.PI; this.start = { twist: Math.PI, from: -1 }; this.q = 0.8; this.next = this.soft = null; this.speed = 2; this.offName = { name: s.name, worth: s.worth, pays: s.pays }; const b = BARS[this.bar]; this.x = b.x + 0.75 * d; this.y = b.y - 0.12; this.arab = false;
+    this.down = true; this.off = 0; const d = this.face; this.dir = -QUARTER * d; this.twist = Math.PI; this.start = { twist: Math.PI, from: -1 }; this.q = 0.8; this.next = this.soft = null; this.speed = 2; this.offName = { name: s.name, worth: s.worth, pays: s.pays }; const b = BARS[this.bar]; this.x = b.x + 0.8 * d; this.y = b.y - 0.5; this.arab = false;
     this.body = launch({ x: 0, y: this.y, vx: -1.7, vy: 1.7, angle: 0.95, spin: 0 }); Object.assign(this.body, { twist: Math.PI, wrap: 0, fold: { tuck: 0, pike: 0 }, least: 1 }); this.low = false; this.act = null; this.body.spin = (-0.93 / Math.max(0.3, this.floorIn())) * 0.27; this.to('air');
   }
   swing(i, flick, dt) {
