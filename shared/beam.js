@@ -25,17 +25,18 @@ export class Beam extends Floor {
   slip(why) { this.side = Math.sign(this.tip) || 1; this.crash(this.k ?? { kind: 'dance', id: 'kick' }, { off: 0, tw: 0, way: 'off', drop: 0, vx: 0 }, why); }
   stand(i, flick, dt) {
     if (this.sway({ ...i }, dt, this.shaky > 0 ? 1.25 : 0.8)) return; this.shaky = Math.max(0, this.shaky - dt); if (flick) return this.load(flick, i); if (this.rolls(i)) return; if (this.tap === 'right' && !this.mod) return this.spin('passe'); if (this.tap) return this.perform(SETS.tap[this.mod][this.tap]);
-    // Turning round: pull S any time, or just keep pushing forward at the end.
-    this.atEnd = this.room() <= 0.32; this.pushing = this.atEnd && i.ly > 0.4 ? (this.pushing ?? 0) + dt : 0; if ((i.ly < -0.4 && this.t > 0.12 && this.was === 'mid' && this.clock - this.pulled > 0.24) || this.pushing > 0.3) { this.pushing = 0; this.to('pivot'); return this.say('about'); }
+    // Turning round: S any time, even a quick tap while she's walking, or just keep pushing forward at the end. One press is one turn.
+    this.wantsTurn(i);    this.atEnd = this.room() <= 0.32; this.pushing = this.atEnd && i.ly > 0.4 ? (this.pushing ?? 0) + dt : 0; if ((this.turnAt != null && this.clock - this.turnAt < 0.7 && this.t > 0.12 && this.was === 'mid') || this.pushing > 0.3) { this.pushing = 0; this.turnAt = null; this.to('pivot'); return this.say('about'); }
     if (i.ly > 0.4 && this.room() > 0.25) { this.speed = 0.6; this.steps = this.ran = 0; this.to('run'); }
   }
+  wantsTurn(i) { if (i.ly > -0.3) this.turnHeld = false; else if (i.ly < -0.4 && !this.turnHeld && this.was === 'mid' && this.clock - this.pulled > 0.24) { this.turnHeld = true; this.turnAt = this.clock; } }
   // Half a turn, up on her toes.
-  pivot(i, flick, dt) { if (this.sway(i, dt, 0.35)) return; if (this.t >= 0.75) { this.dir = Math.atan2(Math.sin(this.dir + Math.PI), Math.cos(this.dir + Math.PI)); this.to('stand'); } }
+  pivot(i, flick, dt) { this.wantsTurn(i); this.turnAt = null; if (this.sway(i, dt, 0.35)) return; if (this.t >= 0.75) { this.dir = Math.atan2(Math.sin(this.dir + Math.PI), Math.cos(this.dir + Math.PI)); this.to('stand'); } }
   about() { this.dir = Math.atan2(Math.sin(this.dir + Math.PI), Math.cos(this.dir + Math.PI)); }
   // Going over needs beam to go over on.
   perform(id) { const s = STEPS[id], z = s?.kind === 'acro' ? s.z.at(-1) : s?.kind === 'leap' ? 1.35 : 0, on = this.x + Math.sin(this.dir) * z; if (Math.abs(on) > LONG - 0.02) { this.say('noroom', { back: z < 0 }); this.speed = 0; return this.to('stand'); } super.perform(id); }
   run(i, flick, dt) {
-    if (this.sway(i, dt, 0.95)) return; const go = i.ly > 0.3 && this.room() > 0.22; this.speed += ((go ? 1.9 : 0) - this.speed) * dt * (go ? 2 : 9); this.move(this.speed * dt); this.ran += this.speed * dt; this.steps += dt * (1.3 + this.speed * 0.7); if (Math.floor(this.steps) !== this.foot) { this.foot = Math.floor(this.steps); this.say('foot'); }
+    if (this.sway(i, dt, 0.95)) return; this.wantsTurn(i); const go = this.turnAt == null && i.ly > 0.3 && this.room() > 0.22; this.speed += ((go ? 1.9 : 0) - this.speed) * dt * (go ? 2 : 9); this.move(this.speed * dt); this.ran += this.speed * dt; this.steps += dt * (1.3 + this.speed * 0.7); if (Math.floor(this.steps) !== this.foot) { this.foot = Math.floor(this.steps); this.say('foot'); }
     if (flick) return this.load(flick, i); if (this.tap) return this.perform(SETS[this.room() > 1.5 && this.speed > 1 ? 'run' : 'tap'][this.mod][this.tap]); if (this.speed < 0.35) this.to('stand');
   }
   // From standing, handsprings and tucks go backwards; a cartwheel goes the way she's facing. Close to the end, up is the dismount.
