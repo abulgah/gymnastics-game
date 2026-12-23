@@ -73,3 +73,4 @@ body[data-mode=hub] h1,body:not([data-mode=hub]) #do,body[data-mode=hub] :is(#ma
 /* Photo mode: only the picture and one row of buttons. */
 #shoot{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:max-content;max-width:94vw;z-index:9}#shoot[hidden]{display:none}#shoot button{background:#0e1120d8;border:0;border-radius:4px;font-weight:700}#shoot button:nth-last-child(2){background:var(--hot)}body[data-photo]>:not(canvas#view,#shoot,script){visibility:hidden!important}body.snap:after{content:'';position:fixed;inset:0;background:#fff;z-index:20}
 @media(max-height:500px){#tv .lower b{font-size:24px;padding-top:9px}#tv .lower span{font-size:14px;padding-bottom:9px}#tv .lower i{font-size:26px}#tv .title{bottom:9vh}}
+#page .day.go .nerve i{background:#fff}#page .shelf .m3,#page .shelf .m3 span{color:#1a1408}

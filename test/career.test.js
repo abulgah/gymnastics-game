@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { answer, award, buy, DIVISIONS, division, DRILLS, form, fresh, nerves, open, overall, PIECES, podium, spend, STATS, STORIES, story, VENUES } from '../shared/career.js'; import { ALL, learned, practise, ready, TREE } from '../shared/skills.js'; import { barsBot, beamBot } from '../shared/gymbot.js'; import { tumble } from '../shared/tumbler.js';
+import { answer, award, buy, DIVISIONS, division, DRILLS, eventFinal, form, fresh, nerves, open, overall, PIECES, podium, qualify, spend, stars, STATS, STORIES, story, VENUES } from '../shared/career.js'; import { ALL, learned, practise, ready, TREE } from '../shared/skills.js'; import { barsBot, beamBot } from '../shared/gymbot.js'; import { tumble } from '../shared/tumbler.js';
 const T = { flips: 1, shape: 'tuck' }, L = { flips: 1 };
 test('skills are learned by landing them, in order, and only when the landing is good', () => {
   const c = fresh(), f = tumble([['right', 'left', T]], { timed: true }), pass = f.done.slice(0, 3); assert.ok(!ready(c, TREE.floor.find((n) => n.id === 'btuck')));
@@ -16,3 +16,8 @@ test('eight divisions open one after the other, and teams are ranked too', () =>
   assert.ok(!buy(fresh(), 'pit'));
 });
 test('Coach’s lists for beam and bars can all be done', () => { const hit = (ev, f) => { const got = new Set(); for (const e of f.events) if (e.e === 'bank') for (const g of DRILLS[ev]) if (g.ok(e)) got.add(g.id); return got; }; const b = hit('beam', beamBot(['turn', ['left', 'up'], 'leap', ['right'], { off: T }], { timed: true })), u = hit('bars', barsBot(['shoot', 'giant', 'pirouette', 'tkachev', { off: L }], { timed: true })); assert.deepEqual(DRILLS.beam.filter((g) => !b.has(g.id)).map((g) => g.id), []); assert.deepEqual(DRILLS.bars.filter((g) => !u.has(g.id)).map((g) => g.id), []); });
+test('event finals: a good score at the World Finals gets you in, and gold there is hard but possible', () => {
+  const c = fresh(), worlds = VENUES.at(-1); assert.deepEqual(qualify(c, VENUES.find((v) => v.id === 'nationals'), [14, 14, 14]), []); assert.deepEqual(qualify(c, worlds, [13, 11, 12.6]), ['floor', 'bars']); assert.ok(!c.through.beam);
+  let gold = 0, easy = 0; const before = stars(c); for (let d = 1; d <= 60; d++) { const x = fresh(); x.day = d; const p = eventFinal(x, 'floor', 13.7); assert.equal(p.all.length, 8); if (p.medal === 3) gold++; const y = fresh(); y.day = d; if (eventFinal(y, 'floor', 12.6).medal === 3) easy++; } assert.ok(gold > 20 && gold < 58, 'gold ' + gold); assert.equal(easy, 0);
+  const p = eventFinal(c, 'bars', 15); assert.equal(p.medal, 3); assert.equal(stars(c), before + 3); assert.equal(eventFinal(c, 'bars', 9).better, false); assert.equal(c.finals.bars, 3);
+});

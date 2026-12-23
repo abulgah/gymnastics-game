@@ -21,7 +21,7 @@
 - ✅ Team medals, awards, skill tree (40 skills), routine builder, gym upgrades
 - ✅ Leotards, hair, skin and floor music to choose
 - 👀 Is it too easy or too hard for a person?
-- ⬜ Event finals at the World Finals
+- ✅ Event finals at the World Finals: score 12.3 on an event to be one of the eight, then one routine for the title
 
 ## 3 · A gym to walk around
 - ✅ Aiken Gymnastics: spring floor, three beams, bars, trampoline, foam pit, vault runway, locker room, coach's office, trophy case, leotard shop, conditioning corner. Walk up and start
@@ -39,7 +39,7 @@
 - ⬜ Getting ready and recovering between skills, outside meets
 - ✅ Shoulders and hips share the bend, so they stay round with her arms overhead or in a tuck
 - ⬜ Up close, a fingertip or two still pokes through the bar
-- ⬜ The gymnast file is 10 MB: make it smaller for phones
+- ✅ Files are packed as they're sent: the gymnast is a 5 MB download, not 10
 
 ## 5 · Looks and cameras
 - ✅ Front menu, HUD, seven arenas in their own colors
