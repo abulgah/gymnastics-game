@@ -1,5 +1,5 @@
 // The gymnast: loads her, dresses her, and puts her in a pose. A pose is a short list of joint angles in degrees, so any two can be blended.
-import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import * as THREE from 'three'; import { lit } from './light.js'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { clone } from 'three/addons/utils/SkeletonUtils.js';
 const D = Math.PI / 180, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), X = V(1), Y = V(0, 1), Z = V(0, 0, 1);
 // curl: rounding the back. hip, knee, elbow: bend. ankle: 60 is pointed toes. arm: 0 by her sides, 90 in front, 180 by her ears. *Out: sideways.
 export const ZERO = { curl: 0, side: 0, head: 0, hipL: 0, hipR: 0, outL: 3, outR: 3, kneeL: 2, kneeR: 2, ankL: 0, ankR: 0, armL: 0, armR: 0, armOutL: 8, armOutR: 8, elbL: 8, elbR: 8, grip: 12 };
@@ -87,7 +87,7 @@ function dress(kind, at, look) {
       : `vec3 k=(r-uCrown)*60.; float s=n3(vec3(atan(k.x,k.y)*2.+length(k)*3.,k.z*4.+k.y*3.,1.))*.5+n3(k*vec3(6.,9.,6.))*.5; col*=.5+1.05*s;`; }
   else if (kind === 'tie') { m.color = col(c.tie); m.roughness = 0.75; m.sheen = 1; m.sheenColor = col('#ff9cc0'); }
   else { m.roughness = 0.08; m.clearcoat = 1; m.map = iris(c.eye); }
-  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = 'varying vec3 vRest;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest=position;');
+  m.onBeforeCompile = (s) => { lit(s); Object.assign(s.uniforms, u); s.vertexShader = 'varying vec3 vRest;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest=position;');
     s.fragmentShader = 'varying vec3 vRest; uniform vec3 uEye,uMouth,uNeck,uCrown,uA,uB,uC;\n' + NOISE + '\n' + s.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n{ vec3 r=vRest; vec3 col=diffuseColor.rgb; float rough=roughnessFactor; ${body} diffuseColor.rgb=col; roughnessFactor=rough; }`); };
   m.customProgramCacheKey = () => 'gym-' + kind; return m;
 }
