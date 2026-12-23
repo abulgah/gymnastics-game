@@ -4,7 +4,7 @@
 //     In the air: back is tuck, sideways is pike, let go is straight. Pulling back again before the floor bends her knees.
 // A pass never stops between skills. The next one is called in the middle of this one: flick to carry on, or hold back to land. No answer, and all that speed has to go somewhere: she stumbles, and holding back saves it.
 // No skill is chosen from a list. The name and the value come from what her body really did (name(), value()).
-import { DT, G, TAU, SHAPES, launch, lean } from './flight.js'; import { timing } from './vault.js'; import { SETS, STEPS, VARY } from './acts.js'; import { Catch, stepping, W } from './balance.js'; import { judge } from './judge.js';
+import { push, whirl } from './strength.js'; import { DT, G, TAU, SHAPES, launch, lean } from './flight.js'; import { timing } from './vault.js'; import { SETS, STEPS, VARY } from './acts.js'; import { Catch, stepping, W } from './balance.js'; import { judge } from './judge.js';
 export const EDGE = 6, FAST = 7.2, CONTACT = 0.075, CALL = 0.58, SPOT = 0.16, LIMIT = 70, KEEP = 1.7, THROW = 1.9; // metres from the middle to the line, m/s, how long her feet are down between skills, the best moment to call the next one (how far through going over the hands; seconds before the feet land from the air), seconds of music, how long a show's combo waits for her, and how much more spin a hard throw has (E with the flick: enough for a double with a straight body)
 const TWO = Math.PI / 2, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), r2 = (x) => Math.round(x * 100) / 100, wrap = (a) => lean(a), HALVES = ['', 'half', 'full', '1½', 'double full', '2½', 'triple full', '3½', 'quadruple full'];
 export const DANCE = { up: 'kick', left: 'arabesque', right: 'attitude' }, LEAPS = { up: 'leap', left: 'jete', right: 'tour' };
@@ -26,11 +26,11 @@ export function value(k) {
   return r2([0, 0.2, 0.8, 1.6][Math.min(3, k.flips)] + { tuck: 0, pike: 0.1, layout: 0.2 }[k.shape] * k.flips + k.halves * 0.1 * k.flips);
 }
 export class Floor {
-  constructor({ help = 0, timed = false, stats = null, show = false, limit = show ? 90 : LIMIT, letters = [], level = 1, known = null, nerve = 0, limits = null, spot = null } = {}) {
+  constructor({ help = 0, timed = false, stats = null, show = false, limit = show ? 90 : LIMIT, letters = [], level = 1, known = null, nerve = 0, limits = null, spot = null, hoist = 0 } = {}) {
     this.spotter = spot; // the moves Coach is spotting her through, in a lesson
-    this.limits = limits; // in her career: what she's strong enough for (shared/book.js). Without it, anything goes.
+    this.strong = stats?.strength != null; this.limits = limits; // in her career: what she's strong enough for (shared/book.js). Without it, anything goes.
     this.nerve = nerve; this.perfect = 0; this.flex = ((stats?.flex ?? 5) - 5) / 5; this.wide = 1 - 0.3 * nerve;
-    const s = (k) => ((stats?.[k] ?? 5) - 5) / 5; this.able = { top: FAST * (1 + 0.05 * s('speed')), up: 1 + 0.035 * s('power'), spin: 1 + 0.07 * s('spin'), steady: 1 - 0.3 * s('balance'), feet: 0.09 * s('landing'), tire: 1 - 0.4 * s('stamina') }; // stats: 0 to 10, and 5 is the plain rules. They nudge; timing still decides.
+    const s = (k) => ((stats?.[k] ?? 5) - 5) / 5; this.able = { top: FAST * (1 + 0.05 * s('speed')), up: 1 + 0.035 * s('power'), push: stats?.strength == null ? 1 + 0.035 * s('power') : push(stats.strength, hoist), /* `hoist`: Coach lifting her through it */ spin: 1 + 0.07 * s('spin'), steady: 1 - 0.3 * s('balance'), feet: 0.09 * s('landing'), tire: 1 - 0.4 * s('stamina') }; // stats: 0 to 10, and 5 is the plain rules. They nudge; timing still decides.
     Object.assign(this, { limit, show, letters, level, known, taken: [], points: 0, glow: 0, lit: 0, litTimes: 0, sticks: 0, idle: 0, linked: 0, misses: 0, keep: 0, cells: new Set(), beat: null, high: 0 });
     Object.assign(this, { help, timed, phase: 'stand', t: 0, clock: 0, x: -5.4, z: 5.4, dir: 0.75 * Math.PI, view: 0.75 * Math.PI, ran: 0, speed: 0, twist: 0, tired: 0, body: null, pulled: -9, was: 'mid', next: null, tap: null, soft: null, pass: [], done: [], passes: [], seen: {}, cuts: [], out: false, over: false, wobble: 0, tip: 0, events: [], seed: 7 });
   }
@@ -98,7 +98,7 @@ export class Floor {
      this.q = q; this.next = null; const from = this.facing; this.arab = false; this.say('go', { where, q }); this.soft = null; this.start = { twist: this.twist, from }; this.touch();
     if (where !== 'up') { this.k = { kind: 'hands', from, turn: where === 'right' }; if (extra && where === 'left' && from < 0 && !this.no('whip')) this.k = { ...this.k, whip: true, name: 'Whip back', worth: 1, pays: 0.2 }; this.last = 0.62 - 0.12 * (this.speed / FAST); this.to('hands'); return; }
     this.arab = extra && from < 0 && !this.no('arabian'); const p = this.power = clamp(0.64 * (this.speed / FAST) + 0.36 * q + 0.06 * this.help) * (1 - 0.22 * this.tired) + (this.lit > 0 ? 0.03 : 0), high = clamp(i.ly, -1, 1);
-    this.told = false; const big = hard && !(this.event === 'beam' && !this.down) && !this.gainer && !this.no('throw') ? THROW : 1; this.body = launch({ x: 0, y: 0.98, vx: 1.2 + this.speed * 0.2, vy: (2.75 + 2.1 * p + 0.22 * high) * (from > 0 ? 0.96 : 1) * this.able.up, angle: 0.06, spin: (0.92 + 0.72 * p) * (0.92 - 0.14 * high) * this.able.spin * big });
+    this.told = false; const big = hard && !(this.event === 'beam' && !this.down) && !this.gainer && !this.no('throw') ? THROW : 1; this.body = launch({ x: 0, y: 0.98, vx: 1.2 + this.speed * 0.2, vy: (2.75 + 2.1 * p + 0.22 * high) * (from > 0 ? 0.96 : 1) * this.able.push, angle: 0.06, spin: (0.92 + 0.72 * p) * (0.92 - 0.14 * high) * this.able.spin * (this.strong ? (this.able.push > 1 && this.event === 'beam' && !this.down ? 1 : whirl(this.able.push)) : 1) * big });
     Object.assign(this.body, { twist: this.twist, wrap: 0, fold: { tuck: 0, pike: 0 }, least: 1 }); this.low = false; this.to('air');
   }
   // A flick a moment too soon isn't lost: it waits, and goes as soon as it can. It's never better than a bit off. A sideways one held down is a pike, so only a real flick counts.

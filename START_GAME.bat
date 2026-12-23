@@ -1,9 +1,9 @@
 @echo off
 setlocal
-title Stick the Landing
+title Stick the Landing TYCOON
 cd /d "%~dp0"
 echo.
-echo   STICK THE LANDING
+echo   STICK THE LANDING  (tycoon version)
 echo.
 if not exist "server.mjs" goto notextracted
 if not exist "package-lock.json" goto notextracted
@@ -45,7 +45,7 @@ if errorlevel 1 goto nonet
 echo   Opening the game in your browser.
 echo   Keep this window open while you play. Close it to stop.
 echo.
-set "PORT=8150"
+set "PORT=8151"
 node server.mjs --open
 if errorlevel 1 goto failed
 exit /b 0

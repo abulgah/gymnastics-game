@@ -1,5 +1,7 @@
 # Stick the Landing
 
+**This is the tycoon version** (branch `claude/tycoon-strength`), for comparing with `claude/coach-and-moves`. Strength is points that keep growing: workouts earn them, ankle weights and equipment multiply them, meets and shows pay for the equipment, and how high she flips depends on them. It uses its own port and its own save, so both versions can sit side by side. Rules in `shared/strength.js`, the reasoning in `docs/STRENGTH_PLAN.md`.
+
 A gymnastics game for a girl who does gymnastics. *Working title: she gets to pick the real one.*
 
 ![A show under the oaks](docs/screens/oaks.jpg)
@@ -13,13 +15,13 @@ Pick **Free roam** and wander around the gym. Walk up to a beam, the foam pit, t
 ## Play it
 
 **Windows**  
-Extract the full ZIP (right-click, Extract All) and double-click `START_GAME.bat`. Nothing to install: the first start fetches what it needs, which takes a minute or two and needs the internet once. Keep the black window open while playing; close it to stop. If the browser does not open, visit http://127.0.0.1:8150/ . If Windows shows a blue warning, choose More info, then Run anyway.
+Extract the full ZIP (right-click, Extract All) and double-click `START_GAME.bat`. Nothing to install: the first start fetches what it needs, which takes a minute or two and needs the internet once. Keep the black window open while playing; close it to stop. If the browser does not open, visit http://127.0.0.1:8151/ . If Windows shows a blue warning, choose More info, then Run anyway.
 
 **Manual launch**
 
 1. Install [Node](https://nodejs.org) (version 20 or newer).
 2. In this folder run `npm install`, then `npm start`.
-3. Open http://localhost:8150.
+3. Open http://localhost:8151.
 
 **Start the story**, or pick **Learn** for the basics. Coach does each move with you: first time stops until you press the right key, then it runs slowly, then you're on your own. **Move list** (or **L** while playing) shows the keys for every move, and each one has a Teach me button.
 

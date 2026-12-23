@@ -1,7 +1,7 @@
 // The story: from a girl who has never been inside a gym to the World Finals. Twelve chapters; each is a short list of beats, and there is always exactly one beat to do next.
 // A beat is one of:  scene (people talking; `to` = walk up to someone first)   lesson (learn a move)   do (land something, on your own)   show (a score to beat)   meet (a place to finish)   go (visit a place in the gym)
 // Nobody can get stuck: every try at a show or a meet asks a little less than the last one.
-import { aim } from './drill.js';
+import { aim } from './drill.js'; import { entry } from './book.js'; import { fmt, gain, short } from './strength.js';
 const some = (p, f) => !!p?.skills?.some((x) => f(x.k)), feet = (p) => (p.skills.at(-1)?.grade ?? 0) <= 3;
 const L = (lesson, title, how) => ({ lesson, at: lesson.split('.')[0], title, how }), S = (...scene) => ({ scene }), N = (...scene) => ({ scene, night: true }), T = (to, title, ...scene) => ({ to, at: to, title, scene }), P = (say, does, then) => ({ say, does, then });
 const D = (id, event, title, how, ok) => ({ id, do: event, at: event, title, how, ok }), M = (meet, place, title) => ({ meet, place, at: 'meets', title }), SH = (show, points, title, how) => ({ show, points, at: show === 'gym' ? 'floor' : 'meets', title, how }), G = (go, title, how) => ({ go, at: go, title, how }), W = (drill, title, how) => ({ drill, at: 'train', title, how });
@@ -118,19 +118,22 @@ export const chapter = (c) => CHAPTERS[c.story?.ch ?? 0], finished = (c) => (c.s
 // The beat she's on. Lessons she's already done are behind her. Looking never changes anything: `catchUp` is what moves the bookmark.
 export function beat(c) { const s = c.story; if (!s) return null; for (let ch = s.ch, n = s.beat; ch < CHAPTERS.length; ) { const b = CHAPTERS[ch].beats[n]; if (!b) { ch++; n = 0; continue; } if (b.lesson && c.lessons?.[b.lesson]) { n++; continue; } return b; } return null; }
 export function catchUp(c) { const s = c.story; let end = null; for (let b; s && (b = CHAPTERS[s.ch]?.beats[s.beat]) && b.lesson && c.lessons?.[b.lesson]; ) end = step(c) ?? end; if (end) s.ended = end.id; }
-function step(c) { const s = c.story, was = CHAPTERS[s.ch]; s.beat++; if (s.beat < was.beats.length) return null; s.ch++; s.beat = 0; s.stars += REWARD; if (was.gift?.kit) { c.kit ??= {}; if (!c.kit[was.gift.kit]) { c.kit[was.gift.kit] = true; (c.given ??= {})[was.gift.kit] = true; } } return was; }
+// The town chips in: every chapter puts something in the gym fund, more as word gets round.
+export const chapterPay = (ch) => 100 * (1 + ch.div);
+function step(c) { const s = c.story, was = CHAPTERS[s.ch]; s.beat++; if (s.beat < was.beats.length) return null; s.ch++; s.beat = 0; s.stars += REWARD; gain(c, 0); c.fund += chapterPay(was); if (was.gift?.kit) { c.kit ??= {}; if (!c.kit[was.gift.kit]) { c.kit[was.gift.kit] = true; (c.given ??= {})[was.gift.kit] = true; } } return was; }
 // Move on. Returns the chapter that just ended, if one did.
 export const onward = (c) => step(c);
 const fill = (c, t) => t.replaceAll('{name}', c.story.name);
 // Who says what: [{ who, text, picks }]
 export const lines = (c, b) => (b.gold && c.medals?.worlds === 3 ? b.gold : b.scene).map(([who, text, picks]) => ({ who, text: fill(c, text), picks }));
-export function choose(c, p) { const s = c.story; s.picks[`${s.ch}.${s.beat}`] = p.say; for (const [k, v] of Object.entries(p.does)) { if (k in (c.friends ?? {})) c.friends[k] = Math.min(5, c.friends[k] + v); else (c.xp ??= {})[k] = (c.xp[k] ?? 0) + v; } return p.then; }
+export function choose(c, p) { const s = c.story; s.picks[`${s.ch}.${s.beat}`] = p.say; for (const [k, v] of Object.entries(p.does)) { if (k in (c.friends ?? {})) c.friends[k] = Math.min(5, c.friends[k] + v); else if (k === 'power') gain(c, 60 * v); else (c.xp ??= {})[k] = (c.xp[k] ?? 0) + v; } return p.then; }
 const key = (c) => `${c.story.ch}.${c.story.beat}`, tried = (c) => c.story.tries[key(c)] ?? 0;
 // What this try asks for: a bit less each time.
 export const need = (c, b = beat(c)) => (b?.show ? Math.round((b.points * Math.max(0.25, 1 - tried(c) * 0.2)) / 50) * 50 : b?.meet ? b.place + 2 * tried(c) : 0);
 const nth = (n) => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
 // The one thing to do now, in words, and where in the gym it is.
-export function objective(c) { const b = beat(c); if (!b) return null; const how = b.show ? `Score ${need(c, b).toLocaleString('en-US')}. ${b.how}` : b.meet ? (need(c, b) > 8 ? 'Front doors. Just finish it: that’s all anybody asks.' : `Front doors. Finish ${nth(need(c, b))} or better.`) : b.how ?? ''; return { title: b.title ?? 'Listen', how, at: b.at ?? null, kind: ['lesson', 'do', 'show', 'meet', 'go', 'drill'].find((k) => b[k]) ?? 'scene', b }; }
+export function objective(c) { const b = beat(c); if (!b) return null; const weak = b.lesson && short(c, entry(b.lesson)); if (weak) return { title: `Get strong enough: ${fmt(c.strength ?? 100)} of ${fmt(weak)}`, how: `${entry(b.lesson).name} is next. She needs strength ${fmt(weak)} to get up high enough.`, at: 'train', kind: 'train', b };
+  const how = b.show ? `Score ${need(c, b).toLocaleString('en-US')}. ${b.how}` : b.meet ? (need(c, b) > 8 ? 'Front doors. Just finish it: that’s all anybody asks.' : `Front doors. Finish ${nth(need(c, b))} or better.`) : b.how ?? ''; return { title: b.title ?? 'Listen', how, at: b.at ?? null, kind: ['lesson', 'do', 'show', 'meet', 'go', 'drill'].find((k) => b[k]) ?? 'scene', b }; }
 // Tell the story what just happened. True if that was the thing it was waiting for (and it has moved on).
 export function hear(c, what) {
   catchUp(c); const b = beat(c); if (!b) return false; let ok = false;

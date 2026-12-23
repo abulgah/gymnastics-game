@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
-// npm start, then open http://localhost:8150
+// npm start, then open http://localhost:8151
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { fileURLToPath } from 'node:url';
-const root = path.dirname(fileURLToPath(import.meta.url)), port = process.env.PORT ?? 8150, types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.glb': 'model/gltf-binary', '.json': 'application/json', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg' };
+const root = path.dirname(fileURLToPath(import.meta.url)), port = process.env.PORT ?? 8151, types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.glb': 'model/gltf-binary', '.json': 'application/json', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg' };
 const at = (u) => u.startsWith('/shared/') ? u : u.startsWith('/three/addons/') ? '/node_modules/three/examples/jsm/' + u.slice(14) : u.startsWith('/three/fonts/') ? '/node_modules/three/examples/fonts/' + u.slice(13) : u.startsWith('/three/') ? '/node_modules/three/build/' + u.slice(7) : '/client' + (u === '/' ? '/index.html' : u);
 const packed = new Map();
 const server = http.createServer((q, r) => { const f = path.join(root, path.normalize(at(decodeURIComponent(q.url.split('?')[0])))); if (!f.startsWith(root)) { r.writeHead(403); return r.end(); }

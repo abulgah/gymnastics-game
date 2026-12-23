@@ -11,7 +11,7 @@ test('nothing the buttons can do is missing from the list', () => {
 });
 test('a new gymnast can do every beginner move in a show, and is told what a hard one needs', () => {
   const s = Object.fromEntries(['speed', 'power', 'flex', 'balance', 'landing', 'spin'].map((k) => [k, 3])), L = limits(s); for (const id of ['floor.roundoff', 'floor.bhs', 'floor.ftuck', 'floor.btuck', 'floor.turn1', 'beam.cartwheel', 'bars.kip', 'bars.backhip', 'bars.giant', 'vault.handspring']) assert.equal(lacks(entry(id).wants, s).length, 0, id);
-  assert.match(L.no('tkachev').why, /Strength 5/); assert.equal(L.max.flips, 1); assert.equal(limits({ ...s, power: 5 }).max.flips, 2); assert.equal(limits(Object.fromEntries(Object.keys(s).map((k) => [k, 10]))).no('intkachev'), null);
+  assert.match(L.no('tkachev').why, /Strength 2,000/); assert.equal(L.max.flips, 1); assert.equal(limits({ ...s, power: 5 }).max.flips, 2); assert.equal(limits(Object.fromEntries(Object.keys(s).map((k) => [k, 10]))).no('intkachev'), null);
 });
 test('in a show she can only do what she is strong enough for', () => {
   const stats = { power: 3, spin: 3, flex: 3, balance: 3 }, f = demo(entry('floor.dtuck'), { help: 1, limits: limits(stats) }); assert.ok(!f.done.concat(f.pass).some((x) => x.k.flips > 1)); const g = new Floor({ limits: limits(stats) }); g.tick({ mod: 1, ry: 1 }); assert.equal(g.d.id, 'kick'); assert.ok(g.events.some((e) => e.e === 'cant' && /Flexibility/.test(e.why))); for (let t = 0; t < 1; t += DT) g.tick({});

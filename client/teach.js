@@ -1,5 +1,5 @@
 // A lesson. Three steps, the way a real coach does it: first together, with the clock stopping until the right key is down; then slowly, with the cues; then on her own.
-import { entry, keys, throwIt } from '/shared/book.js'; import { guide } from '/shared/career.js'; import { Coach, setup, why } from '/shared/coach.js'; import { body, FORM, formAt, moment } from '/shared/form.js'; import * as sticks from './sticks.js'; import * as sound from './sound.js';
+import { entry, keys, throwIt } from '/shared/book.js'; import { guide } from '/shared/career.js'; import { Coach, setup, why } from '/shared/coach.js'; import { body, FORM, formAt, moment } from '/shared/form.js'; import { fmt, short } from '/shared/strength.js'; import * as sticks from './sticks.js'; import * as sound from './sound.js';
 const $ = (id) => document.getElementById(id), el = (t, c, ...x) => { const e = document.createElement(t); if (c) e.className = c; e.append(...x.filter((y) => y != null && y !== '')); return e; };
 const NAMES = { keys: { back: '↓', up: '↑', left: '←', right: '→', m1: 'Space', m2: 'E', go: 'W', steer: 'A or D', stop: 'S', free: 'let go', left_: 'A', right_: 'D' }, pad: { back: 'R stick ↓', up: 'R stick ↑', left: 'R stick ←', right: 'R stick →', m1: 'LB', m2: 'RB', go: 'L stick ↑', steer: 'L stick ↔', stop: 'L stick ↓', free: 'let go', left_: 'L stick ←', right_: 'L stick →' }, touch: { back: 'pull down', up: 'flick up', left: 'flick left', right: 'flick right', m1: 'Space', m2: 'E', go: 'left thumb up', steer: 'left thumb sideways', stop: 'left thumb down', free: 'let go', left_: 'left thumb left', right_: 'left thumb right' } };
 export const cap = (b) => NAMES[sticks.kind()][b] ?? b;
@@ -19,12 +19,15 @@ export function light(m) { if (m) for (const li of document.querySelectorAll('#l
 export const HOLD = 1.9; // seconds: long enough to read a line and look at her
 export class Lesson {
   constructor(play, id) { this.p = play; this.e = entry(id); this.stage = 0; this.tries = 0; this.demo = false; this.over = 0; this.fresh(); this.show(HELLO[0]); }
-  rules(o) { return setup(this.e, { ...o, help: this.stage < 2 ? 1 : Math.max(0.45, o.help), limits: null, spot: this.stage < 2 && !this.demo ? this.c.seq.concat(this.e.do.air ?? []) : null }); }
+  rules(o) { return setup(this.e, { ...o, help: this.stage < 2 ? 1 : Math.max(0.45, o.help), hoist: this.stage < 2 || this.demo ? 1 : o.hoist ?? 0, limits: null, spot: this.stage < 2 && !this.demo ? this.c.seq.concat(this.e.do.air ?? []) : null }); }
   fresh() { this.c = new Coach(this.e, this.stage === 1 && !this.demo ? EARLY : 0); this.ev = []; this.sig = ''; this.used = null; this.w = this.last = null; this.stuck = false; this.seen = new Set(); this.hold = 0; }
   get speed() { return this.done ? 1 : this.demo ? 0.6 : [0.6, 0.45, 1][this.stage]; }
+  // Too weak for it still? What it wants, and what she's got.
+  get weak() { return short(this.p.career.c, this.e); }
+  tooWeak() { const n = this.weak; return n ? ` She has ${fmt(this.p.career.c.strength)} strength and this wants ${fmt(n)}, so she’ll come up low.` : ''; }
   show(say, good = false, miss = '') {
     const car = this.p.career, go = (id) => () => car.learn(id), nx = guide({ ...car.c, lessons: { ...car.c.lessons, [this.e.id]: true } }), end = this.done; this.said = say;
-    panel({ e: this.e, stage: end ? 3 : this.stage, say, good, miss, buttons: end ? [[nx.kind === 'lesson' ? nx.title.replace('Learn: ', 'Next: ') : nx.title, () => car.onward(nx), 'hot'], ['Again', go(this.e.id)], ['All lessons', () => car.lessons()]] : [[this.demo ? 'Watching…' : 'Show me', () => { this.demo = true; this.again(); this.show('Watch this one. The keys light up as I press them, and I’ll stop to show you her shape.'); }], ...(this.stage ? [['Together again', () => { this.stage = 0; this.demo = false; this.again(); this.show(HELLO[0]); }]] : [['Skip ahead', () => { this.stage++; this.demo = false; this.again(); this.show(HELLO[this.stage]); }]]), ['Leave', () => car.lessons()]] });
+    panel({ e: this.e, stage: end ? 3 : this.stage, say, good, miss, buttons: end ? [[nx.kind === 'lesson' ? nx.title.replace('Learn: ', 'Next: ') : nx.title, () => car.onward(nx), 'hot'], ['Again', go(this.e.id)], ['All lessons', () => car.lessons()]] : [[this.demo ? 'Watching…' : 'Show me', () => { this.demo = true; this.again(); this.show('Watch this one. The keys light up as I press them, and I’ll stop to show you her shape.'); }], ...(this.stage ? [['Together again', () => { this.stage = 0; this.demo = false; this.again(); this.show(HELLO[0]); }]] : [['Skip ahead', () => { this.stage++; this.demo = false; this.again(); this.show(HELLO[this.stage]); }]]), ...(this.stage === 2 && !this.demo && this.weak ? [['Get stronger', () => car.training(), 'hot']] : []), ['Leave', () => car.lessons()]] });
   }
   again() { this.over = 0; this.fresh(); this.p.reset(); }
   hear(e) { this.ev.push(e); }
@@ -48,8 +51,8 @@ export class Lesson {
   }
   next() {
     if (this.demo) { this.demo = false; this.again(); return this.show('Your turn. ' + HELLO[this.stage], false, FORM[this.e.id]?.bad); }
-    if (!this.ok) { this.tries++; const down = this.tries >= 3 && this.stage > 0; if (down) { this.stage--; this.tries = 0; } const say = this.why; this.again(); return this.show(down ? `${say} Let’s take it one step slower.` : say, false, this.body); }
-    this.tries = 0; this.stage++; if (this.stage < 3) { this.again(); return this.show(['', 'That’s it! ', 'You did that yourself! '][this.stage] + HELLO[this.stage], true); }
+    if (!this.ok) { this.tries++; const down = this.tries >= 3 && this.stage > 0; if (down) { this.stage--; this.tries = 0; } const lag = this.stage === 2 && this.weak && this.p.f.pass.concat(this.p.f.done).length + this.ev.filter((x) => x.e === 'land').length > 0, say = lag ? `That may not be you.${this.tooWeak()} ${this.why}` : this.why; this.again(); return this.show(down ? `${say} Let’s take it one step slower.` : say, false, this.body); }
+    this.tries = 0; this.stage++; if (this.stage < 3) { this.again(); return this.show(['', 'That’s it! ', 'You did that yourself! '][this.stage] + (this.stage === 2 && this.weak ? `Up to now I was lifting her.${this.tooWeak()} Go and get stronger, or try it anyway.` : HELLO[this.stage]), true); }
     this.done = true; const won = this.p.career.learned(this.e.id); this.show(`${won ? '★ A star! ' : ''}You can do it: ${this.e.name.toLowerCase()}. ${this.e.tip}`.trim(), true);
   }
 }

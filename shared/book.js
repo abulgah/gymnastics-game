@@ -1,6 +1,6 @@
 // The skill book: every move in the game, what to press for it, and how strong she has to be. Everything else reads from here: the move list,
 // the coach's lessons (coach.js works out the timing from the same `do`), and the limits in career.
-import { name } from './floor.js'; import { letter, LETTERS } from './judge.js'; import { STEPS } from './acts.js'; import { MOUNTS } from './mounts.js'; import { ACT, FLIGHTS, HANG } from './circles.js'; import { blocked, VAULTS } from './vault.js';
+import { name } from './floor.js'; import { fmt, pointsAt } from './strength.js'; import { letter, LETTERS } from './judge.js'; import { STEPS } from './acts.js'; import { MOUNTS } from './mounts.js'; import { ACT, FLIGHTS, HANG } from './circles.js'; import { blocked, VAULTS } from './vault.js';
 export const STAT = { speed: 'Speed', power: 'Strength', spin: 'Air awareness', flex: 'Flexibility', balance: 'Balance', landing: 'Form' };
 // What it takes. Anything missing is open to everyone; she starts with 3 in everything.
 const pw = (power, more) => ({ power, ...more }), fx = (flex, more) => ({ flex, ...more }), sp = (spin, more) => ({ spin, ...more });
@@ -18,12 +18,12 @@ export function wants(k) {
   if (k.kind === 'jump') return { ...(REQ[k.shape + 'jump'] ?? {}), ...(k.halves > 1 ? { spin: k.halves + 2 } : {}) };
   return REQ[k.whip ? 'whip' : k.name === 'Onodi' ? 'onodi' : k.id] ?? {};
 }
-export const lacks = (w, stats) => Object.entries(w ?? {}).filter(([s, n]) => (stats?.[s] ?? 3) < n), say = (L) => L.map(([s, n]) => `${STAT[s]} ${n}`).join(' and ');
+export const lacks = (w, stats) => Object.entries(w ?? {}).filter(([s, n]) => (stats?.[s] ?? 3) < n), say = (L) => L.map(([s, n]) => `${STAT[s]} ${s === 'power' ? fmt(pointsAt(n)) : n}`).join(' and ');
 const INSTEAD = { switch: 'leap', yangbo: 'leap', needle: 'kick', illusion: 'arabesque', sideaerial: 'cartwheel', frontaerial: 'cartwheel' };
 // What she isn't strong enough for yet, for shows and meets. Practice is open: Coach is standing right there.
 export function limits(stats) {
   const v = (s) => stats?.[s] ?? 3, why = (w, what) => { const L = lacks(w, stats); return L.length ? { why: `${what}: needs ${say(L)}` } : null; }, title = (id) => STEPS[id]?.name ?? MOUNTS.all[id]?.name ?? ACT[id]?.name ?? HANG[id]?.[0] ?? { whip: 'Whip back', arabian: 'Arabian', gainer: 'Gainer', onodi: 'Onodi', bmfhs: 'Front handspring', throw: 'Throwing a straight double', legup: 'Leg-up turn', wolfturn: 'Wolf turn' }[id] ?? 'That one';
-  return { no: (id) => why(REQ[id], title(id)), instead: (id) => INSTEAD[id] ?? null, why: (what) => ({ why: what === 'double' ? `A ${v('power') < 5 ? 'double' : 'triple'} needs ${STAT.power} ${v('power') < 5 ? 5 : 9}` : `More twist needs ${STAT.spin} ${v('spin') + 1}` }), max: { flips: Math.max(1, step(FLIP, v('power'))), halves: Math.max(1, step(HALF, v('spin'))), rounds: Math.max(1, step(ROUND, v('balance'))), jump: Math.max(1, Math.min(3, v('spin') - 2)) } };
+  return { no: (id) => why(REQ[id], title(id)), instead: (id) => INSTEAD[id] ?? null, why: (what) => ({ why: what === 'double' ? `A ${v('power') < 5 ? 'double' : 'triple'} needs ${STAT.power} ${fmt(pointsAt(v('power') < 5 ? 5 : 9))}` : `More twist needs ${STAT.spin} ${v('spin') + 1}` }), max: { flips: Math.max(1, step(FLIP, v('power'))), halves: Math.max(1, step(HALF, v('spin'))), rounds: Math.max(1, step(ROUND, v('balance'))), jump: Math.max(1, Math.min(3, v('spin') - 2)) } };
 }
 // ---------- the list. `do` says how, in the game's own terms; keys() turns it into key caps and coach.js into a lesson.
 const L = [], add = (event, group, id, k, how, tip = '') => { const title = how.title ?? name(k), l = letter(k); L.push({ id: `${event}.${id}`, event, group, name: title, k, do: how, tip, letter: LETTERS[Math.min(10, l)] ?? '', wants: wants(k) }); };

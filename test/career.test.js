@@ -7,7 +7,7 @@ test('skills are learned by landing them, in order, and only when the landing is
   const ids = new Set(ALL.map((n) => n.id)); assert.equal(ids.size, ALL.length); for (const n of ALL) for (const id of n.needs) assert.ok(TREE[n.event].some((x) => x.id === id), n.id + ' needs ' + id); for (const L of Object.values(PIECES)) for (const p of L) for (const id of p.needs) assert.ok(ids.has(id), p.id);
 });
 test('the days before a meet: training sticks after two sessions, tiredness costs, sleep mends, everything ends', () => {
-  const c = fresh(); spend(c, 'power'); spend(c, 'power'); assert.equal(c.stats.power, 4); assert.ok(c.energy < 0.6); spend(c, 'rest'); assert.ok(c.energy > 0.9); assert.equal(spend(c, 'power'), null); c.energy = 0; assert.ok(form(c).power < c.stats.power);
+  const c = fresh(); spend(c, 'spin'); spend(c, 'spin'); assert.equal(c.stats.spin, 4); assert.ok(c.energy < 0.6); spend(c, 'rest'); assert.ok(c.energy > 0.9); assert.equal(spend(c, 'power'), null); c.energy = 0; assert.ok(form(c).spin < c.stats.spin && form(c).strength < c.strength);
   const v = VENUES.find((x) => x.id === 'nationals'), a = nerves(c, v); c.stats.calm = 8; assert.ok(nerves(c, v) < a && nerves(c, v, 'clean') < nerves(c, v, 'dare'));
 });
 test('every story can be answered both ways, and never names a body or a weight', () => { for (const s of STORIES) for (const n of [0, 1]) { const c = fresh(); assert.ok(answer(c, s, n).length > 10); assert.ok(c.told[s.id]); assert.ok(!/weigh|\bthin\b|skinny|\bfat\b|diet|calor/i.test(s.text + JSON.stringify(s.choices))); } const c = fresh(), seen = []; for (let s; (s = story(c, 7)); ) { seen.push(s.id); answer(c, s, 0); } assert.equal(seen.length, STORIES.length); });

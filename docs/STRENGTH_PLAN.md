@@ -10,16 +10,23 @@
 ## 2. Strength changes the jump, not just the menu
 Measured in the game's own physics, with a gymnast who does everything else right (100% is a trained gymnast's push off the floor today):
 
-| Skill | Push needed to land it reliably | Strength it should take |
-|---|---|---|
-| Back tuck | 55% | 300 |
-| Back layout | about 78% | 600 |
-| Layout full | 90% | 1,000 |
-| Double tuck | 85 to 90% | 2,000 |
-| Double tuck full | 85 to 90% | 5,000 |
+Built and measured: a skill works from the strength in this table, done right, and doesn't below roughly the row before it.
 
-- One curve from strength to push gives most of this order by itself: about 50% at 100, 57% at 300, 80% at 600, 90% at 1,000, 100% at 5,000, 112% at 20,000.
-- Double tucks need about the same push as a full, so on their own they would open too early. They keep their strength requirement in meets, and get a little more height to clear.
+| Skill | Strength |
+|---|---|
+| Front tuck | 200 |
+| Back tuck | 300 |
+| Pikes | 400 |
+| Layouts | 600 |
+| Full twist | 1,000 |
+| Double tuck | 2,000 |
+| Double pike | 2,500 |
+| Double layout, layout on the beam | 5,000 |
+| Full twist on the beam | 8,000 |
+
+- A weak push is a lower flip and a slower one. A strong push is all height, so nothing she can do gets harder as she grows.
+- Doubles can be done a little early if everything is perfect. Meets still ask for the full strength.
+- Vault doesn't use strength: anyone can learn all twelve.
 - Too weak means she comes up low and lands short. Strong enough means there is time. The tuck and the landing are still the player's.
 - In lessons Coach lifts her through the first two steps, so a beginner can always learn a skill. "On your own" uses her real strength.
 - When she's short because she's weak, the game says so ("Strength 140. This wants about 300") with a button straight to the workout.
@@ -33,27 +40,21 @@ Measured in the game's own physics, with a gymnast who does everything else righ
 | Elite training center | 3× | $2,500 |
 | Olympic training facility | 5× | $6,000 |
 
-| Ankle weights | Multiplier | She tires | Cost |
+| Ankle weights | Multiplier | Best once she has | Cost |
 |---|---|---|---|
-| 1 lb | 1.25× | 12% faster | $60 |
-| 2 lb | 1.6× | 30% faster | $200 |
-| 3 lb | 2× | 55% faster | $500 |
+| 1 lb | 1.25× | 100 | $60 |
+| 2 lb | 1.6× | about 3,000 | $200 |
+| 3 lb | 2× | about 9,000 | $500 |
 
-They multiply together. Weights only pay off once she's strong enough to finish the set, so picking the right pair is a real choice.
+They multiply together. Each pair takes a fixed amount off what she can do, so heavy ones cost a weak gymnast most of her reps and a strong one hardly any. Picking the right pair is a real choice.
 
 ## 4. The gym fund
-Meets and shows pay into it, more in higher divisions and more for medals. Repeating a meet pays half. It fits the story, where the gym can't afford new springs. Stars stay for the other stats and the leotards.
+Meets and shows pay into it, more in higher divisions and more for medals. Repeating a meet pays half, and every chapter of the story adds some. It fits the story, where the gym can't afford new springs. Stars stay for the other stats and the leotards.
 
 ## 5. What you see
 - The conditioning corner fills up with each tier, and she wears the ankle weights.
 - Points fly up with every rep, with the multiplier next to them.
 - A bar to the next skill: "160 more for a back layout".
 
-## Build order
-1. Strength points, the curve and old saves, with tests that each skill opens near its number.
-2. Workouts, weights and the points on screen.
-3. Gym fund, shop and the equipment in the corner.
-4. Tune the story so no chapter needs grinding: about three or four sets between new skills.
-
-## The risk
-Grinding. If she has to do twenty sets to move on, it's a chore. The numbers above aim for a few 20 to 30 second sets between skills, and a player should check that.
+## Pace
+Played through by numbers (test/strength.test.js): 15 to 23 extra sets in the whole story, 20 to 30 seconds each, never more than 7 between two skills, and fewer for somebody who wins medals. A person still has to say whether it feels like a chore.
