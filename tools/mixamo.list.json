@@ -1,0 +1,25 @@
+{
+"idle": {
+"file": "FreeRoam/roam-idle",
+"loop": 1
+},
+"talk": {
+"file": "Interactions/asking-question",
+"from": 0.2,
+"to": 3.7,
+"loop": 1
+},
+"warm": {
+"file": "Interactions/warmup-arms",
+"loop": 1
+},
+"clap": {
+"file": "Interactions/standing-applause",
+"loop": 1
+},
+"getup": {
+"file": "Recovery/recovery-hard-landing",
+"from": 0.75,
+"to": 1.98
+}
+}

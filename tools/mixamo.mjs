@@ -1,0 +1,24 @@
+// Mixamo recordings turned into joint rotations for our gymnast, in the same form as client/models/moves.json.
+// node tools/mixamo.mjs FOLDER   reads the extracted private library, writes client/models/people.json. The recordings themselves never go in this repository.
+import fs from 'node:fs'; import * as THREE from 'three'; import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+const DIR = process.argv[2], RATE = 30, LEG = 0.8, ROOT = new URL('..', import.meta.url).pathname; globalThis.window ??= globalThis;
+const LIST = JSON.parse(fs.readFileSync(ROOT + 'tools/mixamo.list.json'));
+const BONES = ['spine', 'chest', 'neck', 'head', ...['arm', 'fore', 'leg', 'shin', 'foot'].flatMap((b) => ['L', 'R'].map((s) => b + s))], SRC = { spine: 'Spine', chest: 'Spine2', neck: 'Neck', head: 'Head' }, LIMB = { arm: ['Arm', 'ForeArm'], fore: ['ForeArm', 'Hand'], leg: ['UpLeg', 'Leg'], shin: ['Leg', 'Foot'] };
+// Some of these files have a longer tail than three's loader expects, and it reads on into it. Cut them off just after the last real record.
+const trim = (f) => { const big = f.readUInt32LE(23) >= 7500, W = big ? 25 : 13; let p = 27; for (;;) { const end = big ? Number(f.readBigUInt64LE(p)) : f.readUInt32LE(p); if (!end) break; p = end; } let n = Math.min(f.length, p + W + 100); if (n % 16 === 0) n--; return f.buffer.slice(f.byteOffset, f.byteOffset + n); };
+const Q = () => new THREE.Quaternion(), V = () => new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0), clips = {};
+for (const [name, c] of Object.entries(LIST)) {
+  const file = fs.readFileSync(`${DIR}/${c.file}.fbx`), root = new FBXLoader().parse(trim(file), ''), b = {}; root.traverse((o) => { if (o.name.startsWith('mixamorig')) b[o.name.replace(/^mixamorig\d*:?/, '')] = o; });
+  // The T-pose every one of these skeletons starts from, before its first moment is played.
+  root.updateMatrixWorld(true); const need = [...Object.values(SRC), 'Hips', ...['Left', 'Right'].flatMap((n) => ['Arm', 'ForeArm', 'Hand', 'UpLeg', 'Leg', 'Foot', 'ToeBase'].map((x) => n + x))], q0 = {}, p0 = {}; for (const n of need) { q0[n] = b[n].getWorldQuaternion(Q()).invert(); p0[n] = b[n].getWorldPosition(V()); }
+  const clip = root.animations.reduce((a, x) => (x.duration > a.duration ? x : a)), mix = new THREE.AnimationMixer(root); mix.clipAction(clip).play(); const from = c.from ?? 0, to = Math.min(c.to ?? 99, clip.duration - 0.001), sp = c.speed ?? 1, n = Math.floor(((to - from) / sp) * RATE) + 1, k = LEG / p0.LeftFoot.distanceTo(p0.LeftUpLeg), F = [];
+  for (let i = 0; i < n; i++) { mix.setTime(from + (i * sp) / RATE); root.updateMatrixWorld(true); const G = {}, P = {}; for (const m of need) { G[m] = b[m].getWorldQuaternion(Q()).multiply(q0[m]); P[m] = b[m].getWorldPosition(V()).multiplyScalar(k); } F.push({ G, P }); }
+  const f0 = V().set(0, 0, 1).applyQuaternion(F[0].G.Hips), head = c.face === 0 ? 0 : Math.atan2(f0.x, f0.z), U = Q().setFromAxisAngle(Y, -head), at0 = F[0].P.Hips.clone(), lows = F.map(({ P }) => Math.min(P.LeftToeBase.y, P.RightToeBase.y)).sort((a, z) => a - z), floor = lows[Math.floor(n * 0.08)], T = {}; for (const [s, w] of [['L', 'Left'], ['R', 'Right']]) for (const [l, [p, e]] of Object.entries(LIMB)) T[l + s] = Q().setFromUnitVectors(DOWN, p0[w + e].clone().sub(p0[w + p]).normalize());
+  const out = [], y = [], x = [], z = [], turn = []; let last = null;
+  for (const { G, P } of F) {
+    const H = U.clone().multiply(G.Hips), inv = H.clone().invert(), f = { body: H }; for (const [l, s] of Object.entries(SRC)) f[l] = inv.clone().multiply(U).multiply(G[s]); for (const [s, w] of [['L', 'Left'], ['R', 'Right']]) { for (const [l, [p]] of Object.entries(LIMB)) f[l + s] = inv.clone().multiply(U).multiply(G[w + p]).multiply(T[l + s]); f['foot' + s] = inv.clone().multiply(U).multiply(G[w + 'Foot']); }
+    const L = ['body', ...BONES].map((m) => f[m].normalize()); L.forEach((q, i) => { if (last && q.dot(last[i]) < 0) q.set(-q.x, -q.y, -q.z, -q.w); out.push(q.x, q.y, q.z, q.w); }); last = L; const p = P.Hips.clone().sub(at0).applyQuaternion(U); y.push(+(P.Hips.y - floor).toFixed(3)); x.push(+p.x.toFixed(3)); z.push(+p.z.toFixed(3)); const w = V().set(0, 0, 1).applyQuaternion(H); turn.push(Math.atan2(w.x, w.z)); }
+  clips[name] = { n, y, ...(c.path ? { x, z } : {}), ...(c.loop ? { loop: true } : {}), q: Buffer.from(Int16Array.from(out, (v) => Math.round(v * 32767)).buffer).toString('base64') };
+  console.log(name.padEnd(12), `${(n / RATE).toFixed(1)}s of ${clip.duration.toFixed(1)}`, `goes ${x.at(-1)}, ${z.at(-1)}`, `hips ${Math.min(...y)}..${Math.max(...y)}`, `head ${((head * 180) / Math.PI).toFixed(0)}`);
+}
+fs.writeFileSync(ROOT + 'client/models/people.json', JSON.stringify({ rate: RATE, bones: BONES, clips })); console.log((fs.statSync(ROOT + 'client/models/people.json').size / 1024).toFixed(0) + ' KB');

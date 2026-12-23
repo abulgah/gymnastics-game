@@ -35,7 +35,7 @@ export class Lesson {
   // After each frame: is it done, has it gone wrong, and what does the cue say?
   step(dt) {
     const f = this.p.f; if (this.done) return cue([]); if (this.over) { this.over -= dt; cue([]); if (this.over <= 0) this.next(); return; }
-    if (this.c.won(f)) { this.ok = true; this.over = 1.5; sound.hit('cheer', 0.4); return; }
+    if (this.c.won(f)) { this.ok = true; this.over = 1.5; if (!this.demo) this.p.cheering = 2.6; sound.hit('cheer', 0.4); return; }
     const n = f.done.length + f.pass.length, idle = this.e.event !== 'bars' && n > 0 && !this.e.do.walk && ((f.phase === 'stand' && f.t > 0.5) || (f.phase === 'settle' && f.t > 0.7)), off = this.e.event === 'bars' && ((f.phase === 'settle' && f.t > 0.6) || (n && f.clock > 16) || (f.phase === 'ready' && n)); if ((f.phase === 'fall' && f.t > 1.2) || idle || off) { this.ok = false; this.why = why(this.e, f, this.ev); this.over = 0.5; return; }
     const w = this.last; if (!w || (this.stage === 2 && !this.demo)) return cue([]); const i = w.i, z = zone(i), m = i.mod ?? 0, L = []; const add = (b) => { if (L.length) L.push({ plus: true }); L.push({ b }); }; if (i.ly < -0.4) add('stop'); else if (i.ly > 0.5 && ((z === 'mid' && !m) || (z === 'up' && /hurdle|stand/.test(f.phase)))) add('go'); if (w.steer) add('steer'); if (m) add(m === 1 ? 'm1' : 'm2'); if (z !== 'mid') add(z);
     if (!L.length && w.soon) { if (w.soon.mod) add(w.soon.mod === 1 ? 'm1' : 'm2'); if (w.soon.b) add(w.soon.b); return cue(L, w.say, w.soon.in, true); } cue(L, this.need ? `Let go, then: ${w.say}` : w.say, w.soon?.in ?? null);
