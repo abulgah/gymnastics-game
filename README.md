@@ -13,7 +13,7 @@ Pick **Free roam** and wander around the gym. Walk up to a beam, the foam pit, t
 ## Play it
 
 **Windows**  
-Extract the full ZIP and double-click `START_GAME.bat`. Install Node.js 20 or newer first. The first launch downloads Three.js. Keep the console open while playing. If the browser does not open, visit http://127.0.0.1:8150/ . Press Ctrl+C in the console to stop.
+Extract the full ZIP (right-click, Extract All) and double-click `START_GAME.bat`. Nothing to install: the first start fetches what it needs, which takes a minute or two and needs the internet once. Keep the black window open while playing; close it to stop. If the browser does not open, visit http://127.0.0.1:8150/ . If Windows shows a blue warning, choose More info, then Run anyway.
 
 **Manual launch**
 
