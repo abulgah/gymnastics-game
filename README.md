@@ -12,6 +12,11 @@ Pick **Walk in** and wander around the gym. Walk up to a beam, the foam pit, the
 
 ## Play it
 
+**Windows**  
+Extract the full ZIP and double-click `START_GAME.bat`. Install Node.js 20 or newer first. The first launch downloads Three.js. Keep the console open while playing. If the browser does not open, visit http://127.0.0.1:8150/ . Press Ctrl+C in the console to stop.
+
+**Manual launch**
+
 1. Install [Node](https://nodejs.org) (version 20 or newer).
 2. In this folder run `npm install`, then `npm start`.
 3. Open http://localhost:8150.
