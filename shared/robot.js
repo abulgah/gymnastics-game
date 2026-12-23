@@ -14,9 +14,10 @@ export function robot(id, { slop = 0, help = 0, seed = 1, fold = null } = {}) {
     } else if (v.phase === 'toTable') { plan = null; } else if (v.phase === 'table') { if (v.pushed === null && v.t >= (plan ??= 0.03 + Math.abs(err()))) tap(); if (v.pushed !== null) plan = null; }
     else if (v.phase === 'air') {
       const b = v.body; if (!v.mind) v.mind = { open: err(), soft: err() };
-      if (true) { // fold at once, open when opening now would finish the flip at the floor
+      if (v.v.halves) { held = !v.mind.spun; if (!v.mind.spun && v.tw + b.twistRate * 0.05 >= v.v.halves * Math.PI + v.mind.open * 6) { v.mind.spun = true; held = false; } if (v.mind.spun) land(); }
+      else { // fold at once, open when opening now would finish the flip at the floor
         const probe = { ...b }; let t = 0; while (probe.vy > -50 && !(probe.vy < 0 && probe.y - MAT <= 0.84)) { const k = 1 - Math.exp(-DT / 0.085); probe.i += (SHAPES.straight.i - probe.i) * k; probe.vy -= G * DT; probe.y += probe.vy * DT; probe.angle += (probe.spin / probe.i) * DT; t += DT; }
-        const goal = Math.PI * 2 * (v.v.turns + 1), late = v.mind.late ??= { at: null }; if (late.at === null && probe.angle >= goal - 0.12) late.at = clock + v.mind.open;
+        const goal = Math.PI * 2 * (v.v.turns + 1), late = v.mind.late ??= { at: null }; if (late.at === null && probe.angle >= goal + 0.12 - 0.05 * probe.spin / 0.27) late.at = clock + v.mind.open;
         held = late.at === null || clock < late.at; if (!held && late.at !== null) land();
       }
       function land() { const left = (b.vy + Math.sqrt(Math.max(0, b.vy ** 2 + 2 * G * (b.y - MAT - 0.84)))) / G; if (left <= 0.07 + v.mind.soft && !v.softened) { v.softened = true; until = clock + 9; } if (v.softened) held = true; }

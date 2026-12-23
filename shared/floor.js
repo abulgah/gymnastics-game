@@ -5,7 +5,7 @@
 // A pass never stops between skills. The next one is called in the middle of this one: flick to carry on, or hold back to land. No answer, and all that speed has to go somewhere: she stumbles, and holding back saves it.
 // No skill is chosen from a list. The name and the value come from what her body really did (name(), value()).
 import { DT, G, TAU, SHAPES, launch, lean } from './flight.js'; import { timing } from './vault.js'; import { SETS, STEPS, VARY } from './acts.js'; import { Catch, stepping, W } from './balance.js'; import { judge } from './judge.js';
-export const EDGE = 6, FAST = 7.2, CONTACT = 0.075, CALL = 0.58, SPOT = 0.16, LIMIT = 70, KEEP = 1.7; // metres from the middle to the line, m/s, how long her feet are down between skills, the best moment to call the next one (how far through going over the hands; seconds before the feet land from the air), seconds of music, how long a show's combo waits for her
+export const EDGE = 6, FAST = 7.2, CONTACT = 0.075, CALL = 0.58, SPOT = 0.16, LIMIT = 70, KEEP = 1.7, THROW = 1.9; // metres from the middle to the line, m/s, how long her feet are down between skills, the best moment to call the next one (how far through going over the hands; seconds before the feet land from the air), seconds of music, how long a show's combo waits for her, and how much more spin a hard throw has (E with the flick: enough for a double with a straight body)
 const TWO = Math.PI / 2, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), r2 = (x) => Math.round(x * 100) / 100, wrap = (a) => lean(a), HALVES = ['', 'half', 'full', '1½', 'double full', '2½', 'triple full', '3½', 'quadruple full'];
 export const DANCE = { up: 'kick', left: 'arabesque', right: 'attitude' }, LEAPS = { up: 'leap', left: 'jete', right: 'tour' };
 export function name(k) {
@@ -93,11 +93,11 @@ export class Floor {
     if (this.t >= s.time - 0.1) { this.dir = dir + s.turn.at(-1); if (s.split && this.d.speed < 3.4 - 0.8 * this.flex) this.cut(0.1, `${s.name}: legs short of a full split`, 'knees'); this.q = this.d.q; this.k = { kind: 'dance', id: this.d.id }; this.add(this.k); this.danced = this.clock; this.l = { grade: 0, off: 0 }; if (this.later) { this.speed = 0; return this.perform(SETS[s.kind === 'leap' && this.room() > 3 ? 'run' : 'tap'][this.laterMod ?? 0][this.later]); } if (!this.show) this.bank(true); if (s.kind === 'leap' && Math.hypot(i.lx, i.ly) > 0.3) { this.speed = Math.max(2.4, this.d.speed * 0.8); this.steps = 0; this.to('run'); } else this.to('stand'); }
   }
   // Take-off. `q` 0..1: how well the flick matched the feet.
-  go(where, q, i, extra = this.next ? this.next.mod === 1 : this.mod === 1) {
+  go(where, q, i, extra = this.next ? this.next.mod === 1 : this.mod === 1, hard = this.next ? this.next.mod === 2 : this.mod === 2) {
      this.q = q; this.next = null; const from = this.facing; this.arab = false; this.say('go', { where, q }); this.soft = null; this.start = { twist: this.twist, from }; this.touch();
     if (where !== 'up') { this.k = { kind: 'hands', from, turn: where === 'right' }; if (extra && where === 'left' && from < 0 && !this.no('whip')) this.k = { ...this.k, whip: true, name: 'Whip back', worth: 1, pays: 0.2 }; this.last = 0.62 - 0.12 * (this.speed / FAST); this.to('hands'); return; }
     this.arab = extra && from < 0 && !this.no('arabian'); const p = this.power = clamp(0.64 * (this.speed / FAST) + 0.36 * q + 0.06 * this.help) * (1 - 0.22 * this.tired) + (this.lit > 0 ? 0.03 : 0), high = clamp(i.ly, -1, 1);
-    this.told = false; this.body = launch({ x: 0, y: 0.98, vx: 1.2 + this.speed * 0.2, vy: (2.75 + 2.1 * p + 0.22 * high) * (from > 0 ? 0.96 : 1) * this.able.up, angle: 0.06, spin: (0.92 + 0.72 * p) * (0.92 - 0.14 * high) * this.able.spin });
+    this.told = false; const big = hard && !(this.event === 'beam' && !this.down) && !this.gainer && !this.no('throw') ? THROW : 1; this.body = launch({ x: 0, y: 0.98, vx: 1.2 + this.speed * 0.2, vy: (2.75 + 2.1 * p + 0.22 * high) * (from > 0 ? 0.96 : 1) * this.able.up, angle: 0.06, spin: (0.92 + 0.72 * p) * (0.92 - 0.14 * high) * this.able.spin * big });
     Object.assign(this.body, { twist: this.twist, wrap: 0, fold: { tuck: 0, pike: 0 }, least: 1 }); this.low = false; this.to('air');
   }
   // The next skill, called mid-skill. The first call is the one she commits to.
@@ -148,7 +148,7 @@ export class Floor {
   fall() { this.speed = 0; if (this.t > 2.3) { this.face(); this.out = false; this.body = null; this.to('stand'); } }
   // A jump from standing. What she's holding in the air is the shape: up is a split, back a tuck, right a straddle, left a pike, the extra button a wolf. Steering turns her.
   leap(i, flick, dt) {
-    const j = this.j ??= { shape: 'straight', tw: 0, rate: 0 }, t = this.t; if (t > 0.1 && t < 0.4) { const s = this.mod === 1 ? 'wolf' : this.mod === 2 ? { up: 'ring', back: 'sheep' }[this.was] : { up: 'split', back: 'tuck', right: 'straddle', left: 'pike' }[this.was]; if (s) j.shape = s; }
+    const j = this.j ??= { shape: 'straight', tw: 0, rate: 0 }, t = this.t; if (t > 0.1 && t < 0.4) { const s = this.mod === 1 ? 'wolf' : this.mod === 2 ? { up: 'ring', back: 'sheep' }[this.was] : { up: 'split', back: 'tuck', right: 'straddle', left: 'pike' }[this.was]; if (s) j.shape = this.limits?.no(s + 'jump') ? 'split' : s; }
     const ask = t > 0.08 && t < 0.66 && Math.abs(i.lx) > 0.3 ? Math.sign(i.lx) : 0, most = Math.min(3, this.max.jump ?? 3) * Math.PI, left = most - Math.abs(j.tw) - Math.abs(j.rate) * 0.04; j.rate += ((left > 0 ? ask : 0) * 17.5 * this.able.spin - j.rate) * (1 - Math.exp(-dt / 0.05)); if (t > 0.72) j.rate = 0; j.tw += j.rate * dt;
     if (t < 0.88) return; const halves = Math.round(Math.abs(j.tw) / Math.PI), off = Math.abs(Math.abs(j.tw) - halves * Math.PI); this.k = { kind: 'jump', shape: j.shape, halves }; if (off > 0.5) this.cut(0.1, `${name(this.k)}: turn not finished`, 'hips'); if (halves % 2) this.about(); this.q = 1; this.add(this.k); this.l = { grade: 0, off: 0 }; this.j = null; this.close();
   }

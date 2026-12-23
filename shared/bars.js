@@ -80,7 +80,7 @@ export class Bars extends Floor {
   // The last release: her speed and her spin are whatever the swing was. After this it's floor rules, from two and a half metres up.
   dismount(q, p, speed) {
     this.down = true; this.off = 0; this.offName = null; const v = Math.abs(this.w) * this.r, vx = Math.cos(this.a) * v, vy = Math.sin(this.a) * v; this.dir = -QUARTER; const tw = this.face > 0 ? Math.PI : 0; this.twist = tw; this.start = { twist: tw, from: -this.face }; this.q = q; this.arab = false; this.next = null; this.soft = null; this.speed = 3; const lift = 0.9 + 0.5 * q;
-    this.body = launch({ x: 0, y: this.y, vx: -Math.max(1.35, vx * 0.55 + 0.7), vy: vy * 0.72 + lift, angle: p, spin: (0.62 + 0.08 * Math.abs(this.w) * (0.75 + 0.25 * q)) * this.able.spin }); Object.assign(this.body, { twist: tw, wrap: 0, fold: { tuck: 0, pike: 0 }, least: 1 }); this.low = false; this.to('air');
+    this.body = launch({ x: 0, y: this.y, vx: -Math.max(1.35, vx * 0.55 + 0.7), vy: vy * 0.72 + lift, angle: p, spin: (0.62 + 0.08 * Math.abs(this.w) * (0.75 + 0.25 * q)) * this.able.spin * (this.mod === 2 && !this.no('throw') ? 2.52 : 1) }); Object.assign(this.body, { twist: tw, wrap: 0, fold: { tuck: 0, pike: 0 }, least: 1 }); this.low = false; this.to('air');
   }
   move(d) { this.x = clamp(this.x + Math.sin(this.dir) * d, -6, 6); }
   add(k) { if (this.down) { k.off = true; k.bars = true; } super.add(k); }
