@@ -2,7 +2,7 @@
 // It sits on top of every move, recorded or hand-made. Knees that are meant to be bent (a tuck, a wolf jump) are bent a lot, and those are left alone.
 import * as THREE from 'three';
 const X = new THREE.Vector3(1, 0, 0), D = Math.PI / 180, Q = () => new THREE.Quaternion(), clamp = (x) => Math.min(1, Math.max(0, x)), ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
-export const POINT = 60, TOES = 24, LOCK = [24, 64], SPLIT = /^(leap|jete|tour|switch|ring|switchring|yangbo)$/, FULL = 172, BENT = /attitude|wolf|cat|stag|ring|sheep|passe|hitch|tic/;
+export const POINT = 60, TOES = 24, LOCK = [24, 64], SPLIT = /^(leap|jete|tour)$/, FULL = 172, BENT = /attitude|wolf|cat|stag|ring|sheep|passe|hitch|tic/;
 export class Form {
   constructor(girl) { this.g = girl; this.on = true; this.w = { L: 0, R: 0 }; this.h = {}; this.down = {}; const g = girl, T = g.toDown, r = g.rest; this.line = {}; for (const s of 'LR') this.line[s] = { knee: r['leg' + s].clone().invert().multiply(T['leg' + s].clone().invert()).multiply(T['shin' + s]).multiply(r['shin' + s]), a: T['shin' + s].clone().multiply(r['shin' + s]), b: r['foot' + s].clone().invert(), toe: r['foot' + s].clone().invert().multiply(Q().setFromAxisAngle(X, TOES * D)).multiply(r['toes' + s]) }; for (const s of 'LR') this.line[s].point = this.line[s].a.clone().invert().multiply(Q().setFromAxisAngle(X, POINT * D)).multiply(r['foot' + s]); }
   // Degrees: how far the knee is bent, and how far the toes point (90 would be in line with the shin's far side).

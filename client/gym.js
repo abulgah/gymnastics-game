@@ -17,7 +17,7 @@ export function carpet(shader) {
   #include <opaque_fragment>`);
 }
 // Without the finishing pass (Fast graphics) nothing reads the alpha, so it has to stay 1 or the page shows through. The lamps' own glint is kept small: the pass draws the real reflections.
-const mirrored = (s) => { s.uniforms.mirror = mirror; s.fragmentShader = 'uniform float mirror;\n' + s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular *= .04;'); };
+const mirrored = (s) => { s.uniforms.mirror = mirror; s.fragmentShader = 'uniform float mirror;\n' + s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular *= 0.;\n#ifdef USE_CLEARCOAT\nclearcoatSpecularDirect *= 0.;\n#endif\nreflectedLight.indirectSpecular = min(reflectedLight.indirectSpecular, vec3(.35));'); };
 // A floor polished enough to see her in. client/post.js reads how shiny it is from the alpha.
 export const polish = (m, gloss) => { m.onBeforeCompile = (s) => { lit(s); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>\ngl_FragColor.a = 1. - ${gloss.toFixed(2)} * mirror;`); mirrored(s); }; m.customProgramCacheKey = () => 'polish' + gloss; return m; };
 // The carpet over the springs: rolled out in strips, scuffed and chalky where people land.
