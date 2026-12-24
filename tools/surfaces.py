@@ -18,22 +18,22 @@ def lean(a, b):  # lay one normal picture's detail over another's
 def shrink(a, k): h, w = a.shape[:2]; return a.reshape(h // k, k, w // k, k, -1).mean(axis=(1, 3))
 
 def maple(N=4096, strips=56):  # 3.2 m square: 57 mm strips, as gyms are laid
-    src = photo('white_maple_veneer_Diffuse'); S = src.shape[0]; src = src / src.mean(axis=(0, 1)); src = 1 + (src - 1) * 1.25; per = N / 3.2; step = S / per
-    out = np.zeros((N, N, 3), np.float32); H = np.zeros((N, N), np.float32); edges = np.round(np.arange(strips + 1) * N / strips).astype(int); base = np.array([.862, .690, .490])
+    src = photo('white_maple_veneer_Diffuse'); S = src.shape[0]; src = src / src.mean(axis=(0, 1)); src = 1 + (src - 1) * 1.8; per = N / 3.2; step = S / per
+    out = np.zeros((N, N, 3), np.float32); H = np.zeros((N, N), np.float32); edges = np.round(np.arange(strips + 1) * N / strips).astype(int); base = np.array([.760, .565, .365])
     for s in range(strips):
         a, b = edges[s], edges[s + 1]; x0 = int(R.integers(N)); left = N; x = x0
         while left > 0:
             n = min(left, int(R.uniform(.35, 1.15) * per)); n = left if left - n < .25 * per else n; ix = np.arange(n); oy, ox = R.integers(S, size=2); col = (ox + ix * step * R.choice([-1, 1])).astype(int) % S; row = (oy + np.arange(b - a) * step).astype(int) % S
-            warm = R.normal(0, 1); tone = base * (1 + R.normal(0, .035)) * np.array([1, 1 - .010 * warm, 1 - .028 * warm]); board = src[np.ix_(row, col)] * tone; at = (x + ix) % N; out[a:b, at] = board
-            v = np.minimum(np.arange(b - a), np.arange(b - a)[::-1])[:, None]; e = np.minimum(ix, ix[::-1])[None]; d = np.minimum(v, e).astype(np.float32); out[a:b, at] *= (1 - .38 * np.exp(-(d / .8) ** 2))[..., None]; H[a:b, at] = np.minimum(d, 3) / 3 + R.normal(0, .12); x += n; left -= n
+            warm = R.normal(0, 1); tone = base * (1 + R.normal(0, .062)) * np.array([1, 1 - .016 * warm, 1 - .045 * warm]); board = src[np.ix_(row, col)] * tone; at = (x + ix) % N; out[a:b, at] = board
+            v = np.minimum(np.arange(b - a), np.arange(b - a)[::-1])[:, None]; e = np.minimum(ix, ix[::-1])[None]; d = np.minimum(v, e).astype(np.float32); out[a:b, at] *= (1 - .55 * np.exp(-(d / 1.0) ** 2))[..., None]; H[a:b, at] = np.minimum(d, 3) / 3 + R.normal(0, .12); x += n; left -= n
     keep('maple_diff', out, 84); keep('maple_nor', slope(shrink(H[..., None], 2)[..., 0], .32), 86)
 
 def block(N=2048):  # 2 m square: blocks 40 by 20 cm, struck joints, many coats of paint
     y, x = np.mgrid[0:N, 0:N].astype(np.float32) / N * 2; row = np.floor(y / .2).astype(int); sx = (x + (row % 2) * .2) % 2; col = np.floor(sx / .4).astype(int); u = sx % .4; v = y % .2; d = np.minimum(np.minimum(u, .4 - u), np.minimum(v, .2 - v)) * 1000  # mm from the middle of a joint
-    face = 1 / (1 + np.exp(-(d - 5) * 1.3)); tone = R.normal(0, 1, (10, 5))[row, col]; tip = R.normal(0, 1, (2, 10, 5)); pits = np.clip(clouds(N, 160, 3) - .38, 0, 1) * 2.4; rough = clouds(N, 48, 5)
-    rough = rough + clouds(N, 220, 2) * .55; H = face * (6 + .45 * tone + (u / .4 - .5) * tip[0][row, col] * .5 + (v / .2 - .5) * tip[1][row, col] * .4) - pits * face * 1.5 + rough * (.5 + .25 * (1 - face)); paint = photo('beige_wall_001_nor_gl'); paint = (paint - paint.mean(axis=(0, 1))) * 1.6 + [.5, .5, 1]
-    keep('block_nor', lean(slope(H, .95), paint), 88); shade = photo('painted_plaster_wall_Diffuse').mean(axis=2); shade = shade / shade.mean(); wear = clouds(N, 5, 5)
-    c = np.array([.868, .848, .795])[None, None] * (1 + (shade - 1) * .3 + .026 * tone + .03 * wear)[..., None] * (.76 + .24 * face)[..., None] * (1 - .06 * np.clip(pits, 0, 1) * face)[..., None]; keep('block_diff', c, 88)
+    face = 1 / (1 + np.exp(-(d - 6.5) * .85)); tone = R.normal(0, 1, (10, 5))[row, col]; tip = R.normal(0, 1, (2, 10, 5)); pits = np.clip(clouds(N, 160, 3) - .38, 0, 1) * 2.4; rough = clouds(N, 48, 5)
+    rough = rough + clouds(N, 220, 2) * .55; H = face * (6 + .45 * tone + (u / .4 - .5) * tip[0][row, col] * 1.1 + (v / .2 - .5) * tip[1][row, col] * .9) - pits * face * 1.5 + rough * (.5 + .25 * (1 - face)); paint = photo('beige_wall_001_nor_gl'); paint = (paint - paint.mean(axis=(0, 1))) * 1.6 + [.5, .5, 1]
+    keep('block_nor', lean(slope(H, 1.2), paint), 88); shade = photo('painted_plaster_wall_Diffuse').mean(axis=2); shade = shade / shade.mean(); wear = clouds(N, 5, 5)
+    c = np.array([.868, .848, .795])[None, None] * (1 + (shade - 1) * .3 + .045 * tone + .03 * wear)[..., None] * (.80 + .20 * face)[..., None] * (1 - .16 * np.exp(-((v * 1000 - 5) / 4) ** 2) + .07 * np.exp(-(((.2 - v) * 1000 - 11) / 4) ** 2))[..., None] * (1 - .06 * np.clip(pits, 0, 1) * face)[..., None]; keep('block_diff', c, 88)
     g = photo('beige_wall_001_Rough').mean(axis=2); keep('block_arm', np.dstack([.42 + .58 * face - .25 * np.clip(pits, 0, 1), np.clip(.5 + (g - g.mean()) * .9 + .06 * wear + .12 * (1 - face), 0, 1), np.clip(H / 7, 0, 1)]), 90)
 
 def vinyl(N=2048):  # 1.2 m square: the leathery emboss of mat covers, and the slow ripples of a cover over foam
@@ -71,7 +71,9 @@ def grit(N=1024):  # what years of use look like, 1 m square: red smudges, green
         for q in range(w): np.maximum.at(S, ((py + q) % N, px), k * (1 if w == 1 else .55))
     fine = R.normal(0, 1, (N, N)).astype(np.float32); fine = (fine + np.roll(fine, 1, 0) + np.roll(fine, 1, 1) + np.roll(fine, (1, 1), (0, 1))) / 4; dust = np.clip(.5 + clouds(N, 11, 5) * .5 + fine * .26 + clouds(N, 90, 2) * .16, 0, 1); keep('grit', np.dstack([smudge, np.clip(S, 0, 1), dust]), 90)
 def veneer(): a = shrink(photo('white_maple_veneer_Diffuse'), 2); a = a / a.mean(axis=(0, 1)); keep('veneer_diff', np.array([.80, .66, .47]) * (1 + (a - 1) * 1.7), 86)  # birch ply's face
+def slat():  # oak for the wall battens, grain running up the picture, 1.3 m square
+    a = shrink(photo('oak_veneer_01_Diffuse'), 2); m = a.mean(axis=(0, 1)); a = m * (1 + (a / m - 1) * 1.35) * np.array([1.06, .98, .88]); keep('slat_diff', a, 86); keep('slat_nor', slope(a.mean(axis=2) * 9, .5), 86)
 
-try: [f() for n, f in (('maple', maple), ('block', block), ('vinyl', vinyl), ('trim', trim), ('grit', grit), ('veneer', veneer)) if len(A) < 4 or n in A[3:]]
+try: [f() for n, f in (('maple', maple), ('block', block), ('vinyl', vinyl), ('trim', trim), ('grit', grit), ('veneer', veneer), ('slat', slat)) if len(A) < 4 or n in A[3:]]
 except Exception: SAY.append(traceback.format_exc())
 if len(A) > 2: open(A[2], 'w').write('\n'.join(SAY) + '\nend')

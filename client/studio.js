@@ -29,7 +29,29 @@ function millwork(root) {
   return {panel,finish};
 }
 
-export async function studio(root, canvas, wood) {
+// Oak battens standing off a dark felt backing: 88 mm wide, 32 mm apart, their front edges eased. The grain keeps its real size, and no two are cut from the same place.
+function battens(root, mat, list, place) {
+  const pos=[], nor=[], uv=[], col=[], ix=[], half=.044, deep=.045, ease=.004, low=2.065, high=4.915, rows=9;
+  const line=[[-half,.003],[-half,deep-ease],[-half+ease,deep],[half-ease,deep],[half,deep-ease],[half,.003]];
+  let seed=17; const r=()=>(seed=(seed*48271)%2147483647)/2147483647;
+  for(const at of list) {
+    const u0=r(), v0=r(), way=r()<.5?-1:1, tone=.84+r()*.26, warm=(r()-.5)*.09; let run=0;
+    for(let f=0;f<line.length-1;f++) {
+      const a=line[f], b=line[f+1], dx=b[0]-a[0], dy=b[1]-a[1], len=Math.hypot(dx,dy), n=pos.length/3;
+      for(let k=0;k<=rows;k++) for(const [p,s] of [[a,run],[b,run+len]]) {
+        const y=low+(high-low)*k/rows; pos.push(...place(at+p[0],y,p[1])); nor.push(...place(-dy/len,0,dx/len,true));
+        uv.push(u0+s/1.3,(way*y)/1.3+v0); col.push(tone*(1+warm),tone,tone*(1-warm));
+      }
+      for(let k=0;k<rows;k++) { const q=n+k*2; ix.push(q,q+1,q+3,q,q+3,q+2); }
+      run+=len;
+    }
+  }
+  const g=new T.BufferGeometry();
+  for(const [name,data,size] of [['position',pos,3],['normal',nor,3],['uv',uv,2],['color',col,3]]) g.setAttribute(name,new T.Float32BufferAttribute(data,size));
+  g.setIndex(ix); const m=new T.Mesh(g,mat); m.userData.fine=true; m.castShadow=m.receiveShadow=true; root.add(m);
+}
+
+export async function studio(root, canvas) {
   const {panel,finish} = millwork(root);
   const graphite = surface('#172534',.46,.35), navy = surface('#274566');
   const brass = surface('#d7994b',.32,.58);
@@ -40,11 +62,15 @@ export async function studio(root, canvas, wood) {
     panel(graphite,-6,y,-18.38,50,.12,.21);
     panel(strip,-6,y+.016,-18.267,50,.025,.01);
   }
-  for (let i=0;i<250;i++) {
-    const x=-30.9+i*.2;
-    if (x < -14.3 || x > 9.4 || (x > -5.2 && x < -3.1))
-      panel(wood,x,3.48,-18.37,.132,2.84,.13);
+  const loader=new T.TextureLoader(), grain=k=>{const t=loader.load('assets/slat_'+k+'.jpg');t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=16;return t;};
+  const oak=new T.MeshStandardMaterial({map:grain('diff'),normalMap:grain('nor'),normalScale:new T.Vector2(.6,.6),roughness:.52,vertexColors:true}), felt=surface('#14161a',.97);
+  oak.map.colorSpace=T.SRGBColorSpace;
+  const north=[], east=[];
+  for(const [a,b] of [[-30.9,-14.3],[-5.2,-3.1],[9.4,18.85]]) {
+    panel(felt,(a+b)/2,3.49,-18.43,b-a,2.9,.03);
+    for(let x=a+.06;x<b-.05;x+=.12) north.push(x);
   }
+  battens(root,oak,north,(a,y,d,turn)=>turn?[a,0,d]:[a,y,-18.415+d]);
   for (let i=0;i<8;i++) {
     const x=-27+i*6;
     panel(graphite,x,5.32,-18.33,3.68,.075,.32);
@@ -61,10 +87,11 @@ export async function studio(root, canvas, wood) {
     panel(graphite,18.9,y,-5,.18,.12,27);
     panel(strip,18.8,y,-5,.02,.023,27);
   }
-  for(let i=0;i<135;i++) {
-    const z=-18.4+i*.2;
-    if(z < -15 || z > -5.5) panel(wood,18.88,3.5,z,.13,2.84,.132);
+  for(const [a,b] of [[-18.4,-15],[-5.5,8.45]]) {
+    panel(felt,18.915,3.5,(a+b)/2,.03,2.9,b-a);
+    for(let z=a+.06;z<b-.05;z+=.12) east.push(z);
   }
+  battens(root,oak,east,(a,y,d,turn)=>turn?[-d,0,a]:[18.9-d,y,a]);
   finish();
   const mirror=new Reflector(new T.PlaneGeometry(2.59,1.89),{textureWidth:512,textureHeight:384,multisample:0,clipBias:.003,color:0xdde5ea});
   mirror.position.set(-29.79,1.25,10.9);
@@ -111,7 +138,7 @@ export async function installRack(root, fallback) {
 export function batchFixtures(root, merge) {
   const bins=new Map();
   for (const o of root.children) {
-    if(!o.isMesh || o.isInstancedMesh || o.isReflector || o.material.transparent ||
+    if(!o.isMesh || o.userData.fine || o.isInstancedMesh || o.isReflector || o.material.transparent ||
        o.material.side!==T.FrontSide || !o.geometry.attributes.uv) continue;
     const key=[o.material.uuid,o.castShadow,o.receiveShadow,!!o.geometry.index,
       Math.floor(o.position.x/12),Math.floor(o.position.z/10)].join('/');

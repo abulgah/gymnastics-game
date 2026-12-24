@@ -515,7 +515,7 @@ def trusses():  # three red chords and the bars between them, as deep as the old
             for a, b in top: [bar('paint_red', (a, b, z[i]) if i % 2 else (*bottom, z[i]), (*bottom, z[i + 1]) if i % 2 else (a, b, z[i + 1]), .02, 7, cut=3, caps=False) for i in range(24)]
             for i in range(1, 24, 2): bar('paint_red', (x - .3, 7.62, z[i]), (x + .3, 7.62, z[i]), .018, 7)
             for e in (-1, 1): rbox_at((x, 7.3, -5.03 + e * 13.4), 'paint_red', .7, .76, .02, .003)
-        for z in (-9.0, -1.6):  # the frames of the skylights
+        for z in (-6.4, -1.6):  # the frames of the skylights
             for x in np.arange(-25.25, 16, 5.5):
                 for e in (-1, 1): rbox_at((x + e * 1.66, 8.08, z), 'paint_white', .07, .24, 1.7, .006, 1, (1, 1, 2)); rbox_at((x, 8.08, z + e * .82), 'paint_white', 3.3, .24, .07, .006, 1, (3, 1, 1))
                 for q in (-.55, .55): rbox_at((x + q, 8.12, z), 'paint_white', .045, .08, 1.6, .004, 1, (1, 1, 2))

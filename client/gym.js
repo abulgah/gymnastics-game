@@ -109,7 +109,7 @@ export async function buildGym(renderer) {
   for (let x = cx - W / 2 + 4; x < cx + W / 2 - 2; x += 6) { add(box(3.4, 1.3, 0.08), dark, x, 6, back + 0.04, { cast: false }); for (const i of [-1.08, 0, 1.08]) add(new THREE.PlaneGeometry(1, 1.14), sky, x + i, 6, back + 0.09, { cast: false }); }
   // Skylights between the trusses: an open sky with a little thin cloud. Their frames are in the equipment file.
   const above = canvas(512, 256, (g, w, h) => { const q = g.createLinearGradient(0, 0, w, h); q.addColorStop(0, '#a9ccf5'); q.addColorStop(1, '#dbeafb'); g.fillStyle = q; g.fillRect(0, 0, w, h); let s = 11; const r = () => (s = (s * 48271) % 2147483647) / 2147483647; for (let i = 0; i < 70; i++) { const x = r() * w, y = h * (0.35 + 0.4 * r()), k = 18 + r() * 60, e = g.createRadialGradient(x, y, 0, x, y, k); e.addColorStop(0, 'rgba(255,255,255,.20)'); e.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = e; g.fillRect(x - k, y - k, 2 * k, 2 * k); } }), day = new THREE.MeshStandardMaterial({ color: '#000', emissive: '#dcebff', emissiveMap: above, emissiveIntensity: 2.6 });
-  for (const z of [-9, -1.6]) for (let x = -25.25; x < 16; x += 5.5) add(new THREE.PlaneGeometry(3.3, 1.62), day, x, H - 0.01, z, { r: [Math.PI / 2, 0, 0], cast: false });
+  for (const z of [-6.4, -1.6]) for (let x = -25.25; x < 16; x += 5.5) add(new THREE.PlaneGeometry(3.3, 1.62), day, x, H - 0.01, z, { r: [Math.PI / 2, 0, 0], cast: false });
   const key = new THREE.DirectionalLight('#fff0db', 1.12); key.position.set(4, 11, 7); key.target.position.set(2, 0, -0.5); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -9, right: 9, top: 7, bottom: -7, near: 1, far: 26 }); key.shadow.bias = -0.0002; key.shadow.normalBias = 0.02; key.shadow.radius = 5; scene.add(key, key.target);
   const rim = new THREE.DirectionalLight('#bcd3ff', 0.68); rim.position.set(-3, 7, -12); scene.add(rim, rim.target); if (bare) scene.add(new THREE.HemisphereLight('#f2f5ff', '#8c7558', 0.35));
   // Vault: runway, board, table, mats.
@@ -134,7 +134,7 @@ export async function buildGym(renderer) {
   contacts(add);
   add(box(50,.095,.14), steel, cx,1.97,back+.07,{cast:false});
   add(box(50,.055,.12), hide, cx,2.08,back+.06,{cast:false});
-  await studio(scene, canvas, finish('rail'));
+  await studio(scene, canvas);
   ['STATE 2019', 'REGIONALS 2021', 'STATE 2023', 'TEAM SPIRIT 2024', 'STATE 2025'].forEach((t, i) => { const [a, b] = t.split(/ (?=\d)/), m = canvas(256, 400, (g, w, h) => { g.fillStyle = ['#7c1f2b', '#1b2f6b', '#1f5a46'][i % 3]; g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0); g.lineTo(w, h - 60); g.lineTo(w / 2, h); g.lineTo(0, h - 60); g.fill(); g.save(); g.translate(10,10); g.scale(.92,.93);
     g.strokeStyle='#f6ce71'; g.lineWidth=5; g.stroke(); g.restore();
     g.fillStyle='#eec763'; g.textAlign='center'; g.font='bold 25px Georgia'; g.fillText('A I K E N', w/2,62);

@@ -81,7 +81,7 @@ def main():
             a = bpy.data.lights.new('sun', 'AREA'); a.shape = 'RECTANGLE'; a.size = .98; a.size_y = 1.1 * d[2]; a.spread = math.radians(2.2); a.energy = 42; a.color = (1, .84, .62); o = bpy.data.objects.new('sun', a); sc.collection.objects.link(o)
             z = -mathutils.Vector(d); x = mathutils.Vector((1, 0, 0)); y = z.cross(x).normalized(); x = y.cross(z).normalized(); m = mathutils.Matrix((x, y, z)).transposed().to_4x4(); o0 = m.copy(); m.translation = mathutils.Vector((-27 + k * 6 + i, 6, -18.2)); o.matrix_world = m
     # The same sun, higher and whiter, through the skylights. Each beam starts just under its pane.
-    for z in (-9, -1.6):
+    for z in (-6.4, -1.6):
         for k in range(8):
             a = bpy.data.lights.new('sky', 'AREA'); a.shape = 'RECTANGLE'; a.size = 3.2; a.size_y = 1.5 * -d[1]; a.spread = math.radians(2.2); a.energy = 140; a.color = (1, .9, .74); o = bpy.data.objects.new('sky', a); sc.collection.objects.link(o); m = o0.copy(); m.translation = mathutils.Vector((-25.25 + 5.5 * k, 7.6, z)); o.matrix_world = m
     # A second set of uvs with no overlaps: one island per flat piece.
