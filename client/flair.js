@@ -39,17 +39,19 @@ const READY = {
 const UPGO = reel(0.56, [[0, TALL, {}], [0.36, P({ armL: 54, armOutL: 12, elbL: 20, armR: 4, armOutR: 22, elbR: 8, loose: 0.7, curl: 2, head: -2, ankL: 36, kneeL: 3, hipL: 0, hipR: 47, kneeR: 94, ankR: 34 }), { a: -3 }], [0.66, P({ armL: 34, armOutL: 9, elbL: 26, armR: 16, armOutR: 10, elbR: 18, loose: 1, curl: 12, head: -5, hipL: 22, kneeL: 46, ankL: 6, hipR: 40, kneeR: 50, ankR: 6 }), { a: 5 }], [1, P({ armL: -18, elbL: 24, armR: 62, elbR: 48, loose: 1, curl: 12, head: -5, hipL: -6, kneeL: 26, ankL: 26, hipR: 34, kneeR: 40 }), { a: 11 }]]);
 const ease = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }, any = (l, not) => { const c = l.filter((n) => !not.includes(n)); return c[Math.floor(Math.random() * c.length)] ?? l[0]; };
 export class Flair {
-  constructor() { this.told = []; this.now = null; }
+  constructor() { this.told = []; this.now = null; this.skip = 0; this.n = 0; }
+  // A new turn on the floor: she greets the judges again. After that she just gets herself set.
+  begin() { this.stop(); this.n = 0; this.id = null; }
   // `good`: how the landing went (0 a stick, 1 a hop). `narrow`: on the beam, so nothing that needs a wide foot.
-  start({ skill, narrow, room = false }) { const kind = skill?.kind, big = kind === 'salto' || kind === 'hands' || kind === 'bars'; const id = !big ? 'breath' : any(narrow ? ['bloom', 'cross', 'passe', 'wave'] : room ? ['through', 'swing', 'sink', 'bloom', 'cross', 'float', 'wave'] : ['sink', 'bloom', 'cross', 'float', 'wave', 'passe'], this.told); this.told = [id, ...this.told].slice(0, 3); this.now = id; return id; }
+  start({ skill, narrow, room = false }) { const kind = skill?.kind, big = kind === 'salto' || kind === 'hands' || kind === 'bars'; const id = !big ? any(narrow ? ['breath', 'bloom', 'cross', 'passe'] : room ? ['breath', 'through', 'swing', 'sink', 'cross', 'float'] : ['breath', 'sink', 'cross', 'float', 'passe'], this.told) : any(narrow ? ['bloom', 'cross', 'passe', 'wave'] : room ? ['through', 'swing', 'sink', 'bloom', 'cross', 'float', 'wave'] : ['sink', 'bloom', 'cross', 'float', 'wave', 'passe'], this.told); this.told = [id, ...this.told].slice(0, 3); this.now = id; this.skip = big ? 0 : 0.11 * FINISH[id].time; /* after a dance move her arms are already open */ return id; }
   stop() { this.now = null; }
   // Which foot is holding her while she steps, or nothing if she's staying put.
-  foot(t) { const f = this.now && FINISH[this.now]; return f?.step ? (t / f.time < f.step ? 'toesL' : 'toesR') : null; }
-  get length() { return this.now ? FINISH[this.now].time : 0; }
-  finish(t) { const f = this.now && FINISH[this.now]; if (!f || t > f.time) return null; return f.at(t / f.time); }
-  // Standing about: first the pose, then arms down, and after that one small thing after another. `t` is how long she's been standing there.
+  foot(t) { const f = this.now && FINISH[this.now]; return f?.step ? ((t + this.skip) / f.time < f.step ? 'toesL' : 'toesR') : null; }
+  get length() { return this.now ? FINISH[this.now].time - this.skip : 0; }
+  finish(t) { const f = this.now && FINISH[this.now]; t += this.skip; if (!f || t > f.time) return null; return f.at(t / f.time); }
+  // Standing about: the pose the first time, and otherwise one small thing after another. `t` is how long she's been standing there.
   ready(t) {
-    if (t < (this.at ?? 0) || !this.id) { this.at = 0; this.end = this.n = 0; } if (t >= this.end) { this.id = this.n++ % 4 ? any(['rise', 'brush', 'settle'], [this.id]) : 'present'; this.at = t; this.end = t + READY[this.id].time + 0.5; }
+    if (t < (this.at ?? 0) || !this.id) { this.at = this.end = 0; } if (t >= this.end) { this.id = this.n++ % 7 ? any(['rise', 'brush', 'settle'], [this.id]) : 'present'; this.at = t; this.end = t + READY[this.id].time + 0.5; }
     const r = READY[this.id]; return r.at(Math.min(1, (t - this.at) / r.time));
   }
   // The first moments of a run. Returns how much of her is still doing it.

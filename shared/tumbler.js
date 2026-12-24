@@ -1,17 +1,17 @@
 // A player made of numbers for the floor. A plan is a list of passes; a pass is a list of moves: 'right' and 'left' (over the hands),
-// or { flips, shape, halves, high } for the air. Between passes it walks to the nearest corner. { dance: ['up', 'left'] } dances there, and { leap: 'up' } leaps on the way across. `slop`: seconds of random error in every decision.
+// or { flips, shape, halves, high } for the air. Between passes it walks to the nearest corner. { dance: ['up', 'left'] } dances there, and { leap: 'up' } leaps on the way across. `slop`: seconds of random error in every decision. `rest`: seconds it stands still after every move, as a real one does.
 import { DT, G, SHAPES, TAU } from './flight.js'; import { CALL, Floor, SPOT } from './floor.js';
 const leanTo = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 // How hard to throw it: a tuck needs little, a layout or a second flip needs a lot.
 const lean = (m) => typeof m === 'string' ? 1 : m.high ?? (m.flips > 1 ? (m.shape === 'tuck' ? -0.2 : -1) : m.shape === 'tuck' ? 1 : m.shape === 'pike' ? 0.8 : m.halves ? 0.35 : -0.8);
-export function tumble(plan, { slop = 0, help = 0, seed = 1, runup = null, timed = false, limit = 90, ...more } = {}) {
+export function tumble(plan, { slop = 0, rest = 0, help = 0, seed = 1, runup = null, timed = false, limit = 90, ...more } = {}) {
   const f = new Floor({ help, timed, ...more }); let a = seed * 7919 + 3; const rnd = () => { a = (a * 16807) % 2147483647; return a / 2147483647; }, err = () => (rnd() + rnd() + rnd() - 1.5) * 1.15 * slop, log = [];
   let n = 0, m = -1, ready = false, called = 0, i = {}, flickAt = null, mv = null, air = null, queued = null;
   const RIGHT = { up: { rx: 0, ry: 1 }, left: { rx: -1, ry: 0 }, right: { rx: 1, ry: 0 } }, next = () => plan[n]?.[m + 1], dir = (x) => typeof x === 'string' ? x : 'up';
   while (f.clock < limit + 20 && !f.over) {
     const p = f.phase; i = { lx: 0, ly: 0, rx: 0, ry: 0 };
     const steer = (x, z) => { const w = f.view - Math.atan2(x - f.x, z - f.z); i.lx = Math.sin(w); i.ly = Math.cos(w); }, cx = (f.x < 0 ? -1 : 1) * 5.4, cz = (f.z < 0 ? -1 : 1) * 5.4, home = Math.hypot(f.x - cx, f.z - cz) < 0.8; if (p === 'stand' && home) ready = true; if (p !== 'stand' && p !== 'run') ready = false;
-    if (p === 'stand') { const now = plan[n]; if (n >= plan.length) { if (!timed) break; } else if (now === 'jump' || now?.[0] === 'turn') { if (f.t < 0.1) i.ry = -1; else Object.assign(i, now === 'jump' ? RIGHT.up : RIGHT.right); } else if (now.dance) { if (f.t > 0.05) { Object.assign(i, RIGHT[now.dance[0]]); called = 1; } } else if (ready) { if (Math.abs(leanTo(f.far() - f.dir)) > 0.12) steer(-cx, -cz); else i.ly = Math.abs(leanTo(f.view - f.dir)) < 0.3 ? 1 : (steer(-cx, -cz), i.ly); } else steer(cx, cz); }
+    if (p === 'stand' && f.t < rest && f.clock > 0.5) ; else if (p === 'stand') { const now = plan[n]; if (n >= plan.length) { if (!timed) break; } else if (now === 'jump' || now?.[0] === 'turn') { if (f.t < 0.1) i.ry = -1; else Object.assign(i, now === 'jump' ? RIGHT.up : RIGHT.right); } else if (now.dance) { if (f.t > 0.05) { Object.assign(i, RIGHT[now.dance[0]]); called = 1; } } else if (ready) { if (Math.abs(leanTo(f.far() - f.dir)) > 0.12) steer(-cx, -cz); else i.ly = Math.abs(leanTo(f.view - f.dir)) < 0.3 ? 1 : (steer(-cx, -cz), i.ly); } else steer(cx, cz); }
     else if (p === 'leap') i.ry = 1;
     else if (p === 'turn') { const want = plan[n][1]; i.rx = f.spun < want * TAU - 0.15 ? 1 : 0; i.lx = Math.max(-1, Math.min(1, -(f.tip * 3.5 + f.tipping * 1.1))); }
     else if (p === 'dance') { const l = plan[n]?.dance; if (l && called < l.length && f.t > f.d.s.time * 0.6 && !f.later) { Object.assign(i, RIGHT[l[called++]]); } }
