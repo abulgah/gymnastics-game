@@ -1,55 +1,17 @@
-import { beamSuede, installSupports } from './beamFinish.js';
 // Beam and bars: the equipment, and how she looks and is filmed on it. The rules are in shared/beam.js and shared/bars.js; falls, replays, scores and stumbles all come from the floor.
-import { Spring } from '/shared/spring.js'; import * as THREE from 'three'; import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'; import { Beam, LONG, TOP, WIDE } from '/shared/beam.js'; import { Bars, BARS, LEN, SHORT } from '/shared/bars.js'; import { TAU } from '/shared/flight.js'; import { bouncer, DEEP, FOAM, Tramp } from '/shared/tramp.js'; import { PIT, HOME } from '/shared/hub.js'; import { $, C, clamp, ease, FloorPlay, KEYS, lerp, MAT, V, X } from './floorplay.js'; import { mix, pose, POSES } from './gymnast.js'; import { act, JUMP, low } from './acts.js'; import { play } from './films.js'; import { longSwing, runPose, tkachev } from './moves.js'; import { Ragdoll } from './ragdoll.js'; import { canvas, stuff } from './gym.js'; import * as sticks from './sticks.js'; import * as sound from './sound.js';
+import { Spring } from '/shared/spring.js'; import * as THREE from 'three'; import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'; import { Beam, LONG, TOP, WIDE } from '/shared/beam.js'; import { Bars, BARS, LEN, SHORT } from '/shared/bars.js'; import { TAU } from '/shared/flight.js'; import { bouncer, DEEP, FOAM, Tramp } from '/shared/tramp.js'; import { PIT, HOME } from '/shared/hub.js'; import { $, C, clamp, ease, FloorPlay, KEYS, lerp, MAT, V, X } from './floorplay.js'; import { mix, pose, POSES } from './gymnast.js'; import { act, JUMP, low } from './acts.js'; import { play } from './films.js'; import { longSwing, runPose, tkachev } from './moves.js'; import { Ragdoll } from './ragdoll.js'; import { canvas, stuff } from './gym.js'; import { build, equipment } from './kit.js'; import * as sticks from './sticks.js'; import * as sound from './sound.js';
 const PAD = 0.1, QUARTER = Math.PI / 2, D = 180 / Math.PI, box = (w, h, d, r = 0.02) => (h <= 0.013 ? new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(0, h / 2, 0) : new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.1, h / 2.1, d / 2.1))), std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o });
-const kit = () => { const root = new THREE.Group(); root.position.set(C[0], MAT, C[1]); const add = (g, m, x, y, z, r) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); if (r) o.rotation.set(...r); o.castShadow = o.receiveShadow = true; root.add(o); return o; }; return { root, add }; };
-const mats = (add, L) => { const m = stuff('terry_cloth', [10, 5], { plain: true, mat: { color: '#27489c', roughness: 0.85 } }), edge = std('#e8ecf6', { roughness: 0.8 }); for (const [w, d, x, z] of L) { add(box(w, PAD, d, 0.035), m, x, PAD / 2, z); add(box(w - 0.02, 0.012, 0.05, 0.004), edge, x, PAD + 0.0, z + d / 2 - 0.06); add(box(w - 0.02, 0.012, 0.05, 0.004), edge, x, PAD + 0.0, z - d / 2 + 0.06); } };
-const strut = (add, m, a, b, r) => { const d = V(...b).sub(V(...a)), o = add(new THREE.CylinderGeometry(r, r, d.length(), 16), m, ...V(...a).add(V(...b)).multiplyScalar(0.5).toArray()); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); return o; };
+const kit = () => { const root = new THREE.Group(); root.position.set(C[0], MAT, C[1]); root.userData.kit = true; const add = (g, m, x, y, z, r) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); if (r) o.rotation.set(...r); o.castShadow = o.receiveShadow = true; root.add(o); return o; }; return { root, add }; };
+// The shapes come from tools/equipment.py, by way of client/kit.js. They're loaded before any of these are built (gym.js waits for them).
+const LIST = await equipment();
 export function beamKit() {
-  const { root, add } = kit(), top = PAD + TOP;
-  mats(add, [[4.2, 2.6, -2.1, 0], [4.2, 2.6, 2.1, 0], [2.4, 2.6, 5.4, 0], [2.4, 2.6, -5.4, 0]]);
-  const rail = new THREE.Group();
-  rail.position.y = top;
-  root.add(rail);
-  const dark = std('#182031', {roughness:.47});
-  function mount(geometry, material, x, y, z, angle=0) {
-    const mesh = new THREE.Mesh(geometry,material);
-    mesh.position.set(x,y,z);
-    mesh.rotation.y=angle;
-    mesh.castShadow=mesh.receiveShadow=true;
-    rail.add(mesh);
-  }
-  mount(box(LONG*2,.13,WIDE*2,.009),beamSuede(),0,-.065,0);
-  mount(box(LONG*2,.05,.114,.008),dark,0,-.145,0);
-  const badge = canvas(2048,96,(g,w,h)=>{
-    g.fillStyle='#15294d';
-    g.fillRect(0,0,w,h);
-    g.fillStyle='#f4bb58';
-    for(const x of [0,1450]) g.fillRect(x,43,598,10);
-    g.fillStyle='white';
-    g.textAlign='center';
-    g.font='italic 900 78px Barlow, sans-serif';
-    g.fillText('AIKEN  GYMNASTICS',w/2,77,780);
-  });
-  const label = std('#fff',{map:badge});
-  for(const sign of [-1,1]) {
-    mount(box(.022,.16,.113,.009),dark,sign*(LONG+.006),-.085,0);
-    mount(new THREE.PlaneGeometry(2.1,.044),label,0,-.145,sign*.0575,sign<0?Math.PI:0);
-  }
-  root.userData.gives=[[rail,top]];
-
-  // Keep a playable silhouette on slow connections or if the model is unavailable.
-  const fallback = [], steel = std('#8993a2',{metalness:.7,roughness:.36});
-  for (const x of [-1.75,1.75]) {
-    fallback.push(add(new THREE.CylinderGeometry(.04,.055,1.05,16),steel,x,PAD+.56,0));
-    fallback.push(add(box(.12,.06,1.25),steel,x,PAD+.03,0));
-  }
-  installSupports(root,fallback,PAD);
-  return root;
+  const { root } = kit(), rail = new THREE.Group(); build(LIST, ['beam_fixed'], root); build(LIST, ['beam_rail'], rail); rail.position.y = PAD + TOP; root.add(rail);
+  const label = std('#fff', { map: canvas(2048, 60, (g, w, h) => { g.fillStyle = '#1c305a'; g.fillRect(0, 0, w, h); g.fillStyle = '#e9b45c'; for (const x of [0, 1450]) g.fillRect(x, 26, 598, 8); g.fillStyle = 'white'; g.textAlign = 'center'; g.font = 'italic 900 52px Barlow, sans-serif'; g.fillText('AIKEN  GYMNASTICS', w / 2, 48, 780); }), roughness: 0.45 });
+  for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 0.03), label); m.position.set(0, -0.152, s * 0.0536); if (s < 0) m.rotation.y = Math.PI; rail.add(m); }
+  root.userData.gives = [[rail, PAD + TOP]]; return root;
 }
 export function barsKit() {
-  const { root, add } = kit(), steel = std('#c9ced6', { metalness: 0.95, roughness: 0.22 }), wood = std('#d9b98c', { roughness: 0.62 }), dark = std('#232833', { roughness: 0.45, metalness: 0.4 }), wire = std('#aeb4bd', { metalness: 0.9, roughness: 0.35 }); mats(add, [[4, 3.2, -2, 0], [4, 3.2, 2, 0], [2.4, 3.2, 5.2, 0], [2.4, 3.2, -5.2, 0]]); const rails = {};
-  for (const [k, b] of Object.entries(BARS)) { const y = b.y + PAD; rails[k] = add(new THREE.CylinderGeometry(0.02, 0.02, 2.4, 24), wood, b.x, y, 0, [QUARTER, 0, 0]); for (const s of [-1, 1]) { const z = s * 1.24; add(new THREE.SphereGeometry(0.045, 20, 14), steel, b.x, y, z); add(new THREE.CylinderGeometry(0.024, 0.024, 0.9, 20), steel, b.x, y - 0.45, z); add(new THREE.CylinderGeometry(0.034, 0.04, y - 0.8, 20), dark, b.x, (y - 0.8) / 2, z); add(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 20), steel, b.x, y - 0.84, z); add(new THREE.CylinderGeometry(0.16, 0.19, 0.05, 28), dark, b.x, 0.03, z); strut(add, wire, [b.x, y, z], [Math.sign(b.x) * 2.7, 0.02, s * 1.95], 0.006); strut(add, wire, [b.x, y, z], [Math.sign(b.x) * 2.7, 0.02, s * 1.35], 0.006); } } for (const s of [-1, 1]) strut(add, steel, [BARS.low.x, 0.45, s * 1.24], [BARS.high.x, 0.45, s * 1.24], 0.022); root.userData.rails = rails; return root;
+  const { root } = kit(), rails = {}; build(LIST, ['bars_fixed'], root); for (const [k, b] of Object.entries(BARS)) { rails[k] = build(LIST, ['bars_' + k]); rails[k].position.set(b.x, b.y + PAD, 0); root.add(rails[k]); } root.userData.rails = rails; return root;
 }
 const ON = pose({ curl: 0, hipL: 13, hipR: -11, knee: 3, kneeR: 5, ank: 6, out: -5, arm: 84, armOut: 78, elb: 6, head: -10, grip: 6 }), HANG = pose({ curl: -5, hip: -5, knee: 1, ank: 60, arm: 176, armOut: 5, elb: 3, out: 0, head: 6, grip: 38 }), IN = pose({ curl: 22, hip: 36, knee: 2, ank: 60, arm: 122, armOut: 3, elb: 5, out: 0, head: 10, grip: 38 }), SPLITZ = pose({ curl: 14, hip: 78, knee: 1, ank: 60, arm: 78, armOut: 34, elb: 4, outL: 44, outR: 44, head: -14, grip: 20 }), REACH = pose({ curl: 8, hip: 20, knee: 4, ank: 55, arm: 158, armOut: 8, elb: 5, head: -16, grip: 30 });
 export class BeamPlay extends FloorPlay {
@@ -111,14 +73,13 @@ export class BarsPlay extends FloorPlay {
 // The trampoline (4.6 x 2.6 metres) and its little brother by the pit. The bed really sinks where she lands.
 const HIGH = 0.92, PITH = 0.86;
 export function trampKit(small = false) {
-  const { root, add } = kit(), W = small ? 2 : 4.6, L = small ? 2 : 2.7, y = small ? PITH : HIGH, blue = stuff('fabric_leather_02', [6, 1], { plain: true, mat: { color: '#1d52c4', roughness: 0.5 } }), steel = std('#c3c9d2', { metalness: 0.9, roughness: 0.28 }), dark = std('#1f242d', { roughness: 0.6 });
-  for (const s of [-1, 1]) { add(box(W, 0.07, 0.36, 0.03), blue, 0, y + 0.03, s * (L / 2 - 0.18)); add(box(0.36, 0.07, L - 0.72, 0.03), blue, s * (W / 2 - 0.18), y + 0.03, 0); add(new THREE.CylinderGeometry(0.03, 0.03, W, 14), steel, 0, y - 0.04, s * (L / 2 - 0.04), [0, 0, QUARTER]); add(new THREE.CylinderGeometry(0.03, 0.03, L, 14), steel, s * (W / 2 - 0.04), y - 0.04, 0, [QUARTER, 0, 0]); for (const x of [-1, 1]) { strut(add, steel, [x * (W / 2 - 0.1), y - 0.04, s * (L / 2 - 0.06)], [x * (W / 2 - 0.45), 0.03, s * (L / 2 - 0.06)], 0.026); add(box(0.4, 0.05, 0.1, 0.02), dark, x * (W / 2 - 0.45), 0.03, s * (L / 2 - 0.06)); } }
+  const { root, add } = kit(), W = small ? 2 : 4.6, L = small ? 2 : 2.7, y = small ? PITH : HIGH; build(LIST, [small ? 'trampsmall' : 'trampbig'], root);
   const web = canvas(1024, 512, (g, w, h) => { g.fillStyle = '#e9ebe6'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b9bdb8'; g.lineWidth = 2; for (let i = 0; i < w; i += 9) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); } for (let i = 0; i < h; i += 9) { g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); } g.strokeStyle = '#c8322f'; g.lineWidth = 10; g.strokeRect(w * 0.27, h * 0.14, w * 0.46, h * 0.72); g.beginPath(); g.moveTo(w / 2 - 34, h / 2); g.lineTo(w / 2 + 34, h / 2); g.moveTo(w / 2, h / 2 - 34); g.lineTo(w / 2, h / 2 + 34); g.stroke(); }), geo = new THREE.PlaneGeometry(W - 0.62, L - 0.62, 34, 20); geo.rotateX(-QUARTER); const bed = add(geo, std('#fff', { map: web, roughness: 0.85, side: THREE.DoubleSide }), 0, y, 0); bed.castShadow = false; add(new THREE.PlaneGeometry(W - 0.2, L - 0.2), std('#0b0d12', { roughness: 1 }), 0, 0.02, 0, [-QUARTER, 0, 0]);
   const P = geo.attributes.position, hx = (W - 0.62) / 2, hz = (L - 0.62) / 2; root.userData.press = (x, d) => { if (Math.abs(d - (bed.userData.d ?? 0)) < 0.001 && d === 0) return; bed.userData.d = d; for (let i = 0; i < P.count; i++) { const a = P.getX(i), b = P.getZ(i), edge = Math.min(1, (1 - (a / hx) ** 2) * 1.6) * Math.min(1, (1 - (b / hz) ** 2) * 1.6), r = Math.hypot(a - x, b); P.setY(i, -d * edge * (0.45 * Math.exp(-r * 0.9) + 0.55 * Math.exp(-r * r * 9))); } P.needsUpdate = true; geo.computeVertexNormals(); }; return root;
 }
 // A pit full of foam blocks that jump out of the way.
 export function pitKit() {
-  const root = new THREE.Group(), N = 720, cube = new THREE.InstancedMesh(new RoundedBoxGeometry(0.24, 0.24, 0.24, 1, 0.02), stuff('terry_cloth', [1,1], {plain:true, mat:{roughness:1,normalScale:new THREE.Vector2(.3,.3)}}), N), W = PIT.x1 - PIT.x0, L = PIT.z1 - PIT.z0, wallM = stuff('fabric_leather_02', [8, 1], { plain: true, mat: { color: '#1f4bb0', roughness: 0.5 } }), add = (g, m, x, y, z) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; root.add(o); }, cx = (PIT.x0 + PIT.x1) / 2, cz = (PIT.z0 + PIT.z1) / 2; for (const s of [-1, 1]) { add(box(W + 0.4, 0.78, 0.2, 0.05), wallM, cx, MAT + 0.39, cz + s * (L / 2 + 0.1)); add(box(0.2, 0.78, L + 0.4, 0.05), wallM, cx + s * (W / 2 + 0.1), MAT + 0.39, cz); } add(box(W, 0.3, L), std('#26408c'), cx, MAT + 0.15, cz);
+  const root = new THREE.Group(), N = 720, cube = new THREE.InstancedMesh(new RoundedBoxGeometry(0.24, 0.24, 0.24, 1, 0.02), stuff('terry_cloth', [1,1], {plain:true, mat:{roughness:1,normalScale:new THREE.Vector2(.3,.3)}}), N), W = PIT.x1 - PIT.x0, L = PIT.z1 - PIT.z0, add = (g, m, x, y, z) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; root.add(o); }, cx = (PIT.x0 + PIT.x1) / 2, cz = (PIT.z0 + PIT.z1) / 2; const pads = build(LIST, ['pit']); pads.position.set(cx, MAT, cz); root.add(pads); add(box(W, 0.3, L), std('#26408c'), cx, MAT + 0.15, cz);
   const C3 = ['#244774', '#f1ac49', '#2f6c97', '#408c99', '#c4d5df', '#16304d'].map((c) => new THREE.Color(c)), one = Array.from({ length: N }, (_, i) => { const r = (n) => { const v = Math.sin((i + 1) * n) * 43758.5453; return v - Math.floor(v); }; return { x: PIT.x0 + 0.14 + r(12.98) * (W - 0.28), z: PIT.z0 + 0.14 + r(78.23) * (L - 0.28), y: MAT + 0.36 + r(37.7) * 0.34, q: new THREE.Quaternion().setFromEuler(new THREE.Euler(r(3.1) * 6, r(5.7) * 6, r(9.3) * 6)), up: 0, v: 0, sx: 0, sz: 0, i }; }), m4 = new THREE.Matrix4(), one1 = V(1, 1, 1), at = V(), put = (b) => cube.setMatrixAt(b.i, m4.compose(at.set(b.x + b.sx, b.y + b.up, b.z + b.sz), b.q, one1)); for (const b of one) { put(b); cube.setColorAt(b.i, C3[Math.floor(Math.abs(Math.sin(b.i * 91.7)) * 5.99)]); } cube.castShadow = cube.receiveShadow = true; root.add(cube); let live = 0;
   root.userData.splash = (x, z, v) => { live = 2; for (const b of one) { const dx = b.x - x, dz = b.z - z, d = Math.hypot(dx, dz); if (d < 1.5) { b.v = (1.5 - d) * v * (0.25 + 0.3 * Math.abs(Math.sin(b.i))); b.sx = (dx / (d + 0.1)) * Math.max(0, 0.42 - d * 0.5); b.sz = (dz / (d + 0.1)) * Math.max(0, 0.42 - d * 0.5); } } };
   root.userData.step = (dt) => { if (live <= 0) return; live -= dt; for (const b of one) if (b.v || b.up || b.sx) { b.v -= 9.8 * dt; b.up += b.v * dt; if (b.up <= 0) { b.up = 0; b.v = 0; } if (live < 0.5) { b.sx *= 0.9; b.sz *= 0.9; } put(b); } cube.instanceMatrix.needsUpdate = true; }; return root;

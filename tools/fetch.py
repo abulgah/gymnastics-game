@@ -7,7 +7,8 @@ for name in ('fabric_leather_02', 'terry_cloth', 'wood_floor', 'box_profile_meta
     for kind, key in (('diff', 'Diffuse'), ('nor', 'nor_gl'), ('arm', 'arm')):
         if key in d: open(f'{out}/{name}_{kind}.jpg', 'wb').write(get(d[key]['1k']['jpg']['url']))
 # The props, whole, for tools/props.py (kept out of the repository)
-for name in ('SchoolChair_01', 'boombox', 'metal_stool_02', 'korean_fire_extinguisher_01', 'cardboard_box_01', 'Megaphone_01', 'metal_trash_can', 'medical_box', 'modular_airduct_circular_01'):
+for name in ('SchoolChair_01', 'boombox', 'metal_stool_02', 'korean_fire_extinguisher_01', 'cardboard_box_01', 'Megaphone_01', 'metal_trash_can', 'medical_box', 'modular_airduct_circular_01',
+             'plastic_crate_01', 'plastic_crate_02', 'WetFloorSign_01', 'clipboard', 'metal_toolbox', 'medical_tape', 'industrial_storage_cart', 'painted_wooden_bench', 'plastic_bottle_gallon', 'measuring_tape_01', 'worn_metal_rack'):
     d = json.loads(get('https://api.polyhaven.com/files/' + name))['gltf']['1k']['gltf']
     for path, url in [(name + '.gltf', d['url'])] + [(k, v['url']) for k, v in d['include'].items()]: to = os.path.join('assets-src/props', name, path); os.makedirs(os.path.dirname(to), exist_ok=True); open(to, 'wb').write(get(url))
 # The photos tools/surfaces.py draws the floor, walls and mats with (kept out of the repository)

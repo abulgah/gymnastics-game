@@ -1,7 +1,7 @@
 import { studio, batchFixtures, props } from './studio.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // Aiken Gymnastics: a small-town club. Everything stands where the rules in shared/vault.js say it does (the board is x = 0).
-import { cut, relight } from './baked.js'; import { mirror } from './post.js'; import * as THREE from 'three'; import { RGBELoader } from 'three/addons/loaders/RGBELoader.js'; import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { cut, relight } from './baked.js'; import { build, equipment, finish } from './kit.js'; import { mirror } from './post.js'; import * as THREE from 'three'; import { RGBELoader } from 'three/addons/loaders/RGBELoader.js'; import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { MAT, RUN, TABLE } from '/shared/vault.js'; import { furnish } from './rooms.js'; import { lit, volume } from './light.js';
 const tl = new THREE.TextureLoader();
 export function stuff(name, rep, o = {}) { const t = (k, srgb) => { const x = tl.load(`assets/${name}_${k}.jpg`); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(...rep); x.anisotropy = 8; if (srgb) x.colorSpace = THREE.SRGBColorSpace; return x; }, arm = t('arm'); return new THREE.MeshStandardMaterial({ map: o.plain ? null : t('diff', true), normalMap: t('nor'), roughnessMap: arm, aoMap: arm, ...o.mat }); }
@@ -9,7 +9,7 @@ export const canvas = (w, h, draw) => { const c = document.createElement('canvas
 // Mat covers and carpet, in metres (see cut in baked.js).
 const roll = (m) => { m.userData.roll = true; return m; }, vinyl_ = (mat) => roll(stuff('vinyl', [1 / 1.2, 1 / 1.2], { plain: true, mat }));
 // Cloth hung from its top edge: it breathes in the moving air.
-export function cloth(map, time, i = 0, o = {}) { const m = new THREE.MeshStandardMaterial({ ...(map ? { map } : {}), roughness: 0.95, side: THREE.DoubleSide, alphaTest: 0.5, ...o }); m.onBeforeCompile = (s) => { lit(s); s.uniforms.uWave = time; s.vertexShader = 'uniform float uWave;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', `vec2 hv=vec2(0.); hv=uv; float hang=1.-hv.y, w0=uWave*1.3+${(i * 1.7).toFixed(2)}+position.x*2.6-position.y*1.9; vec3 objectNormal=normalize(vec3(-cos(w0)*.19*hang,cos(w0)*.12*hang,1.));`).replace('#include <begin_vertex>', 'vec3 transformed=position+vec3(0.,0.,(sin(w0)*.055+sin(w0*.43+1.)*.06)*hang);'); }; m.customProgramCacheKey = () => 'cloth' + i; return m; }
+export function cloth(map, time, i = 0, o = {}) { const m = new THREE.MeshStandardMaterial({ ...(map ? { map } : {}), roughness: 0.95, side: THREE.DoubleSide, alphaTest: 0.5, ...o }); m.onBeforeCompile = (s) => { lit(s); s.uniforms.uWave = time; s.vertexShader = 'uniform float uWave;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', `vec2 hv=vec2(0.); hv=uv; float hang=1.-hv.y, w0=uWave*1.3+${(i * 1.7).toFixed(2)}+position.x*2.6-position.y*1.9; vec3 objectNormal=normalize(vec3(-cos(w0)*.12*hang,cos(w0)*.08*hang,1.));`).replace('#include <begin_vertex>', 'vec3 transformed=position+vec3(0.,0.,(.02+sin(w0)*.03+sin(w0*.43+1.)*.035)*hang);'); }; m.customProgramCacheKey = () => 'cloth' + i; return m; }
 // Carpet up close: short loops that part this way and that where feet have brushed them, and a pale edge where the light skims the tips.
 const PILE = `float ph(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*45758.54);} float pn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ph(i),ph(i+vec2(1,0)),f.x),mix(ph(i+vec2(0,1)),ph(i+vec2(1,1)),f.x),f.y);}`;
 // Where the floor is giving under her: x, z, and how deep (0 to 1).
@@ -88,67 +88,53 @@ export async function buildGym(renderer) {
   const add = (geo, mat, x, y, z, o = {}) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (o.r) m.rotation.set(...o.r); m.castShadow = o.cast ?? true; m.receiveShadow = true; scene.add(m); return m; };
   const box = (w, h, d, r = 0.02) => (h <= 0.013 ? new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(0, h / 2, 0) : new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.1, h / 2.1, d / 2.1))), cyl = (r, h, n = 24, r2 = r) => new THREE.CylinderGeometry(r2, r, h, n);
   // Polished maple strips, with the lines of the basketball court it used to be.
-  const maple = (w, d) => { const t = (k) => { const x = tl.load(`assets/maple_${k}.jpg`); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(w / 3.2, d / 3.2); x.anisotropy = 16; return x; }, m = t('diff'); m.colorSpace = THREE.SRGBColorSpace; const rough = canvas(512, 512, (g, a, b) => { g.fillStyle = '#5a5a5a'; g.fillRect(0, 0, a, b); let s = 5; const r = () => (s = (s * 48271) % 2147483647) / 2147483647; for (let i = 0; i < 260; i++) { g.strokeStyle = `rgba(${r() < 0.5 ? 200 : 30},${120},0,${0.05 + r() * 0.07})`; const v = r() < 0.5 ? 190 : 40; g.strokeStyle = `rgba(${v},${v},${v},${0.05 + r() * 0.08})`; g.lineWidth = 1 + r() * 14; g.beginPath(); g.moveTo(r() * a, r() * b); g.lineTo(r() * a, r() * b); g.stroke(); } }); rough.colorSpace = THREE.NoColorSpace; rough.wrapS = rough.wrapT = THREE.RepeatWrapping; rough.repeat.set(w / 9, d / 9); return new THREE.MeshPhysicalMaterial({ map: m, normalMap: t('nor'), normalScale: new THREE.Vector2(.55, .55), roughnessMap: rough, roughness: 1, clearcoat: 0.55, clearcoatRoughness: 0.12 }); };
+  const maple = (w, d) => { const t = (k) => { const x = tl.load(`assets/maple_${k}.jpg`); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(w / 3.2, d / 3.2); x.anisotropy = 16; return x; }, m = t('diff'); m.colorSpace = THREE.SRGBColorSpace; const rough = canvas(512, 512, (g, a, b) => { g.fillStyle = '#5a5a5a'; g.fillRect(0, 0, a, b); let s = 5; const r = () => (s = (s * 48271) % 2147483647) / 2147483647; for (let i = 0; i < 260; i++) { g.strokeStyle = `rgba(${r() < 0.5 ? 200 : 30},${120},0,${0.05 + r() * 0.07})`; const v = r() < 0.5 ? 190 : 40; g.strokeStyle = `rgba(${v},${v},${v},${0.05 + r() * 0.08})`; g.lineWidth = 1 + r() * 14; g.beginPath(); g.moveTo(r() * a, r() * b); g.lineTo(r() * a, r() * b); g.stroke(); } }); rough.colorSpace = THREE.NoColorSpace; rough.wrapS = rough.wrapT = THREE.RepeatWrapping; rough.repeat.set(w / 9, d / 9); return new THREE.MeshPhysicalMaterial({ map: m, normalMap: t('nor'), normalScale: new THREE.Vector2(.55, .55), roughnessMap: rough, roughness: 1, clearcoat: 0.7, clearcoatRoughness: 0.09 }); };
   const W = 50, DZ = 27, H = 8.2, cx = -6, cz = -5;
   // The room.
-  add(new THREE.PlaneGeometry(W, DZ), daylight(maple(W, DZ), false, { gloss: 0.42 }), cx, 0, cz, { r: [-Math.PI / 2, 0, 0], cast: false });
+  add(new THREE.PlaneGeometry(W, DZ), daylight(maple(W, DZ), false, { gloss: 0.62 }), cx, 0, cz, { r: [-Math.PI / 2, 0, 0], cast: false });
   // Painted cinder block: cream above, a blue band behind the pads.
   const coat = await Promise.all(['diff', 'nor', 'arm'].map((k) => tl.loadAsync(`assets/block_${k}.jpg`))); coat[0].colorSpace = THREE.SRGBColorSpace;
-  const wall = (w, h = H, x = 0, y = 0) => { const [map, normalMap, arm] = coat.map((c) => { const t = c.clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w / 2, h / 2); t.offset.set((x / 2) % 1, (y / 2) % 1); t.anisotropy = 8; t.needsUpdate = true; return t; }); return new THREE.MeshStandardMaterial({ map, normalMap, normalScale: new THREE.Vector2(.8, .8), roughnessMap: arm, aoMap: arm }); }, back = cz - DZ / 2, front = cz + DZ / 2;
+  const wall = (w, h = H, x = 0, y = 0) => { const [map, normalMap, arm] = coat.map((c) => { const t = c.clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w / 2, h / 2); t.offset.set((x / 2) % 1, (y / 2) % 1); t.anisotropy = 8; t.needsUpdate = true; return t; }); const m = new THREE.MeshStandardMaterial({ map, normalMap, normalScale: new THREE.Vector2(1, 1), roughnessMap: arm, aoMap: arm }); m.defines = { ...m.defines, DEEP: 1 }; return m; }, back = cz - DZ / 2, front = cz + DZ / 2;
   add(new THREE.PlaneGeometry(W, H), daylight(wall(W), true), cx, H / 2, back, { cast: false }); 
   add(new THREE.PlaneGeometry(DZ, H), wall(DZ), cx - W / 2, H / 2, cz, { r: [0, Math.PI / 2, 0], cast: false }); add(new THREE.PlaneGeometry(DZ, H), wall(DZ), cx + W / 2, H / 2, cz, { r: [0, -Math.PI / 2, 0], cast: false });
+  // Block columns under the roof trusses, where no door is in the way.
+  const pier = wall(2, 2), column = (x, z, side) => { const g = new THREE.BoxGeometry(side ? 0.16 : 0.42, H, side ? 0.42 : 0.16), p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, (Math.abs(n.getX(i)) > 0.5 ? p.getZ(i) + z : p.getX(i) + x) / 2 + 0.05, (p.getY(i) + H / 2) / 2); add(g, pier, x, H / 2, z, { cast: false }); };
+  for (const x of [-28, -22.5, -17, -11.5, 5, 16]) column(x, front - 0.2); for (const z of [-15.2, -8.7, -2.2]) column(cx - W / 2 + 0.08, z, true);
   const pad = vinyl_({color:'#152f69',roughness:1}), steel = new THREE.MeshStandardMaterial({ color: '#b9bec6', metalness: 0.9, roughness: 0.35 }), dark = new THREE.MeshStandardMaterial({ color: '#2a2d33', roughness: 0.7 }), beamM = new THREE.MeshStandardMaterial({ color: '#8d9299', roughness: 0.6, metalness: 0.3 });
-  for (let x = cx - W / 2 + 1; x < cx + W / 2; x += 2.02) add(box(1.98, 1.9, 0.09, 0.04), pad, x, 0.98, back + 0.05, { cast: false });
   add(new THREE.PlaneGeometry(W, DZ), stuff('box_profile_metal_sheet', [W / 2.4, DZ / 2.4], { plain: true, mat: { color: '#aeb4ba', roughness: 0.9, metalness: 0.15, normalScale: new THREE.Vector2(1.5, 1.5) } }), cx, H, cz, { r: [Math.PI / 2, 0, 0], cast: false });
   for (let x = cx - W / 2 + 3; x < cx + W / 2; x += 5.5) { add(box(0.18, 0.4, DZ, 0.02), beamM, x, H - 0.3, cz, { cast: false }); }
   // Lamps and high windows. The shine comes from the photographed gym; these give the light its direction.
   const glow = new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#fff3dc', emissiveIntensity: 3.2 }), sky = new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#cfe2ff', emissiveIntensity: 1.5 });
   for (let x = cx - W / 2 + 5.7; x < cx + W / 2; x += 5.5) for (const z of [-12, -5, 2]) { add(cyl(0.34, 0.2, 24, 0.2), dark, x, H - 0.75, z, { cast: false }); add(cyl(0.3, 0.02), glow, x, H - 0.86, z, { cast: false }); }
   for (let x = cx - W / 2 + 4; x < cx + W / 2 - 2; x += 6) { add(box(3.4, 1.3, 0.08), dark, x, 6, back + 0.04, { cast: false }); for (const i of [-1.08, 0, 1.08]) add(new THREE.PlaneGeometry(1, 1.14), sky, x + i, 6, back + 0.09, { cast: false }); }
+  // Skylights between the trusses: an open sky with a little thin cloud. Their frames are in the equipment file.
+  const above = canvas(512, 256, (g, w, h) => { const q = g.createLinearGradient(0, 0, w, h); q.addColorStop(0, '#a9ccf5'); q.addColorStop(1, '#dbeafb'); g.fillStyle = q; g.fillRect(0, 0, w, h); let s = 11; const r = () => (s = (s * 48271) % 2147483647) / 2147483647; for (let i = 0; i < 70; i++) { const x = r() * w, y = h * (0.35 + 0.4 * r()), k = 18 + r() * 60, e = g.createRadialGradient(x, y, 0, x, y, k); e.addColorStop(0, 'rgba(255,255,255,.20)'); e.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = e; g.fillRect(x - k, y - k, 2 * k, 2 * k); } }), day = new THREE.MeshStandardMaterial({ color: '#000', emissive: '#dcebff', emissiveMap: above, emissiveIntensity: 2.6 });
+  for (const z of [-9, -1.6]) for (let x = -25.25; x < 16; x += 5.5) add(new THREE.PlaneGeometry(3.3, 1.62), day, x, H - 0.01, z, { r: [Math.PI / 2, 0, 0], cast: false });
   const key = new THREE.DirectionalLight('#fff0db', 1.12); key.position.set(4, 11, 7); key.target.position.set(2, 0, -0.5); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -9, right: 9, top: 7, bottom: -7, near: 1, far: 26 }); key.shadow.bias = -0.0002; key.shadow.normalBias = 0.02; key.shadow.radius = 5; scene.add(key, key.target);
   const rim = new THREE.DirectionalLight('#bcd3ff', 0.68); rim.position.set(-3, 7, -12); scene.add(rim, rim.target); if (bare) scene.add(new THREE.HemisphereLight('#f2f5ff', '#8c7558', 0.35));
   // Vault: runway, board, table, mats.
-  const carpet = (c, rep) => stuff('terry_cloth', rep, { plain: true, mat: { color: c, roughness: 1 } }), runner = roll(carpet('#2b56b8', [2, 2]));
+  const carpet = (c, rep) => stuff('terry_cloth', rep, { plain: true, mat: { color: c, roughness: 1 } }), runner = roll(carpet('#33589a', [2, 2]));
   add(box(RUN + 4, 0.03, 1.05, 0.012), runner, -(RUN + 4) / 2 + 0.6, 0.017, 0); for (const z of [-0.5, 0.5]) add(new THREE.PlaneGeometry(RUN + 4, 0.05), new THREE.MeshStandardMaterial({ color: '#f2f4f7', roughness: 0.9 }), -(RUN + 4) / 2 + 0.6, 0.034, z, { r: [-Math.PI / 2, 0, 0], cast: false });
-  const board = new THREE.Group(); scene.add(board); board.position.set(0.05, 0, 0); const top = new THREE.Mesh(box(1.2, 0.045, 0.62, 0.02), carpet('#3d6fd6', [3, 2])); top.position.set(0, 0.13, 0); top.rotation.z = 0.13; const ply = new THREE.Mesh(box(1.22, 0.03, 0.64, 0.012), stuff('wood_floor', [1.5, 0.6], { mat: { color: '#e9cfa3' } })); ply.position.set(0, 0.1, 0); ply.rotation.z = 0.13; const base = new THREE.Mesh(box(1.1, 0.03, 0.6, 0.01), dark); base.position.y = 0.03; board.add(top, ply, base);
-  for (const x of [0.2, 0.4]) for (const z of [-0.2, 0, 0.2]) { const s = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.008, 8, 20), steel); s.rotation.x = Math.PI / 2; for (let k = 0; k < 4; k++) { const c = s.clone(); c.position.set(x, 0.05 + k * 0.024 * (x + 0.75), z); board.add(c); } } board.traverse((o) => { o.castShadow = o.receiveShadow = true; });
-  const shape = new THREE.Shape(); shape.moveTo(-0.5, -0.3); shape.bezierCurveTo(-0.62, -0.18, -0.62, 0.0, -0.44, 0.03); shape.bezierCurveTo(-0.1, 0.1, 0.4, 0.13, 0.56, 0.12); shape.quadraticCurveTo(0.66, 0.11, 0.64, 0); shape.lineTo(0.6, -0.12); shape.lineTo(-0.3, -0.16); shape.closePath();
-  const hide = vinyl_({ color: '#c3302f', roughness: 0.95 }), tableTop = new THREE.ExtrudeGeometry(shape, { depth: 0.78, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.05, bevelSegments: 6, curveSegments: 24 }); tableTop.translate(0, 0, -0.39); add(tableTop, hide, TABLE.x + 0.3, TABLE.y - 0.13, 0);
-  add(cyl(0.13, 0.95), pad, TABLE.x + 0.36, 0.5, 0); add(box(1.05, 0.09, 0.9, 0.03), dark, TABLE.x + 0.36, 0.06, 0); add(box(0.5, 0.08, 0.5, 0.03), dark, TABLE.x + 0.34, TABLE.y - 0.32, 0);
-  const vinyl = vinyl_({ color: '#2a4fae', roughness: 0.9 }), vinyl2 = vinyl.clone(); vinyl2.color.set('#e7ebf2');
-  add(box(6.4, MAT, 2.6, 0.05), vinyl, 5.9, MAT / 2, 0); for (const z of [-1.15, 1.15]) add(box(6.38, 0.006, 0.22, 0.003), vinyl2, 5.9, MAT + 0.001, z, { cast: false });
+  const board = new THREE.Group(); scene.add(board); board.position.set(0.05, 0, 0); const kit = await equipment(), top = build(kit, ['board_top']), ply = build(kit, ['board_ply']); top.position.y = 0.13; ply.position.y = 0.1; board.add(top, ply); build(kit, ['board_base', 'board_coils'], board);
+  // The vault table, landing mat, wall pads, practice beams, mat stacks and everything else that stands about: tools/equipment.py.
+  const hide = vinyl_({ color: '#a82e2c', roughness: 0.95 }); for (const m of build(kit, ['room', 'room0', 'room1', 'room2']).children.slice()) { m.userData.fine = !/^room /.test(m.name); scene.add(m); }
+  const vinyl = vinyl_({ color: '#38639c', roughness: 0.9 }), vinyl2 = vinyl.clone(); vinyl2.color.set('#e7ebf2');
   // Behind her: the sprung floor, beam and bars, so it's a gym and not a stage.
-  add(box(13, 0.12, 13, 0.03), daylight(spring('#315eac'), false, { pile: true }), 4, 0.06, -10.2); const line = daylight(new THREE.MeshStandardMaterial({ color: '#f4f6fa', roughness: 0.95 })); for (const [w, d, x, z] of [[12, 0.06, 4, -4.2], [12, 0.06, 4, -16.2], [0.06, 12, -2, -10.2], [0.06, 12, 10, -10.2]]) add(box(w, 0.004, d, 0.001), line, x, 0.122, z, { cast: false });
-  add(cyl(0.2, 0.75, 24, 0.27), steel, -23.4, 0.38, 2.6); add(cyl(0.25, 0.02), line, -23.4, 0.75, 2.6); // chalk
-  for (let i = 0; i < 4; i++) add(box(2.6, 0.24, 1.3, 0.05), i % 2 ? hide : vinyl, 13.4, 0.14 + i * 0.25, -2 - (i % 2) * 0.06);
-  // Telescoping collar, foot plate and the protective sleeve on the vault base.
-  const foot = TABLE.x + .36;
-  add(cyl(.22,.065,32,.18),steel,foot,.135,0);
-  add(cyl(.17,.5,32,.156),pad,foot,.41,0);
-  add(cyl(.168,.038,32),steel,foot,.66,0);
-  add(cyl(.142,.21,32),steel,foot,.78,0);
-  add(cyl(.17,.025,32),dark,foot,.87,0);
-  const patch = canvas(384,80,(g,w,h)=>{
+  add(box(13, 0.12, 13, 0.03), daylight(spring('#4470ab'), false, { pile: true }), 4, 0.06, -10.2); const line = daylight(new THREE.MeshStandardMaterial({ color: '#f4f6fa', roughness: 0.95 })); for (const [w, d, x, z] of [[12, 0.06, 4, -4.2], [12, 0.06, 4, -16.2], [0.06, 12, -2, -10.2], [0.06, 12, 10, -10.2]]) add(box(w, 0.004, d, 0.001), line, x, 0.122, z, { cast: false });
+  const foot = TABLE.x + .36, patch = canvas(384,80,(g,w,h)=>{
       g.fillStyle='#f6f3e8'; g.fillRect(0,0,w,h);
       g.fillStyle='#152c59'; g.font='900 italic 58px sans-serif'; g.textAlign='center';
       g.fillText('A I K E N',w/2,61);
     });
   const label = new THREE.MeshStandardMaterial({map:patch});
   for (const side of [-1,1]) {
-    for(const end of [-1,1]) add(cyl(.032,.018,6),steel,foot+.42*end,.113,.35*side,{cast:false});
     add(new THREE.PlaneGeometry(.29,.061),label,
-      foot+.04,TABLE.y-.19,.461*side,{r:[0,side<0?Math.PI:0,0],cast:false});
-    // Reinforced binding and webbing carry handles on each side of the landing mat.
-    add(box(6.3,.013,.008,.003),pad,5.9,.146,side*1.301,{cast:false});
-    for(const x of [3.45,5.9,8.35]){
-      add(box(.28,.035,.024,.01),dark,x,.082,side*1.31,{cast:false});
-      for(const end of [-1,1]) add(box(.044,.073,.03,.005),pad,x+end*.14,.09,side*1.31,{cast:false});
-    }
+      foot+.04,TABLE.y-.19,.4695*side,{r:[0,side<0?Math.PI:0,0],cast:false});
   }
   contacts(add);
   add(box(50,.095,.14), steel, cx,1.97,back+.07,{cast:false});
   add(box(50,.055,.12), hide, cx,2.08,back+.06,{cast:false});
-  await studio(scene, canvas, stuff('wood_floor', [1,3], {mat:{color:'#c99467',roughness:.55}}));
+  await studio(scene, canvas, finish('rail'));
   ['STATE 2019', 'REGIONALS 2021', 'STATE 2023', 'TEAM SPIRIT 2024', 'STATE 2025'].forEach((t, i) => { const [a, b] = t.split(/ (?=\d)/), m = canvas(256, 400, (g, w, h) => { g.fillStyle = ['#7c1f2b', '#1b2f6b', '#1f5a46'][i % 3]; g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0); g.lineTo(w, h - 60); g.lineTo(w / 2, h); g.lineTo(0, h - 60); g.fill(); g.save(); g.translate(10,10); g.scale(.92,.93);
     g.strokeStyle='#f6ce71'; g.lineWidth=5; g.stroke(); g.restore();
     g.fillStyle='#eec763'; g.textAlign='center'; g.font='bold 25px Georgia'; g.fillText('A I K E N', w/2,62);
@@ -160,6 +146,6 @@ export async function buildGym(renderer) {
   for (const mesh of scene.children) {
     if (mesh.isMesh && mesh.position.x < -3 && mesh.position.z < -4 && mesh.position.y < .2 && mesh.material.isMeshStandardMaterial)
       daylight(mesh.material);
-  } if (bare || !(await relight(scene))) batchFixtures(scene, mergeGeometries); batchFixtures(board, mergeGeometries); shafts(scene, cx, W, back); const wave = banners; return { root: scene, volume: bare ? null : await volume('assets/gym.light'), room: bare ? null : { min: [-31, 0, -18.5], max: [19, 8.2, 8.5], at: [-6, 2.4, -5], power: 1 }, gain: 13, env: shine, envPower: 0.42, turn: 0, bg: new THREE.Color('#1a1d22'), exposure: 1.35, board: top, ply, tableTop, key, tick(dt) { wave.value += dt; } };
+  } if (bare || !(await relight(scene))) batchFixtures(scene, mergeGeometries); shafts(scene, cx, W, back); const wave = banners; return { root: scene, volume: bare ? null : await volume('assets/gym.light'), room: bare ? null : { min: [-31, 0, -18.5], max: [19, 8.2, 8.5], at: [-6, 2.4, -5], power: 1 }, gain: 1, env: shine, envPower: 0.42, turn: 0, bg: new THREE.Color('#1a1d22'), exposure: 1.35, board: top, ply, key, tick(dt) { wave.value += dt; } };
 }
 

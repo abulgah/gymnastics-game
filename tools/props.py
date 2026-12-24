@@ -12,6 +12,13 @@ PLACES = {
     'Megaphone_01': (5000, [(12.9, 1.23, -1.75, 35)]),
     'metal_trash_can': (0, [(4.25, 0, 8.02, 0)]),
     'medical_box': (0, [(-15.1, 1.45, WALL, 'wall')]),
+    'painted_wooden_bench': (0, [(18.45, 0, -6.3, 90)]),
+    'industrial_storage_cart': (7000, [(18.2, 0, -14.6, 90)]),
+    'plastic_crate_01': (4000, [(18.45, 0, -12.95, 4), (18.44, .3, -12.93, -7)]), 'plastic_crate_02': (4000, [(18.45, 0, -1.9, 92)]),
+    'metal_toolbox': (4500, [(18.4, 0, -4.35, 78)]), 'clipboard': (2200, [(13.75, 1.004, -1.95, 24)]),
+    'medical_tape': (0, [(1.25, 1.311, 8.2, 10), (1.36, 1.311, 8.14, 60), (13.0, 1.004, -2.2, 0)]), 'measuring_tape_01': (0, [(1.95, 1.311, 8.12, 30)]),
+    'plastic_bottle_gallon': (3500, [(13.75, 0, 7.95, 15)]), 'worn_metal_rack': (0, [(-16.42, 0, 11.4, 90)]),
+    'WetFloorSign_01': (0, [(-24.0, 0, 9.5, 35)]),
 }
 def bring(name):
     old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(SRC, name, name + '.gltf')); bpy.context.view_layer.update(); L = []
@@ -35,7 +42,7 @@ def main():
         if name == 'metal_trash_can':  # the clean one, without the lid leaning on it
             for o in [o for o in L if 'rust' in o.name or 'lid' in o.name]: L.remove(o); bpy.data.objects.remove(o)
             for o in L: o.data.transform(mathutils.Matrix.Translation((-.5, 0, 0)))
-        o = join(L, name)
+        o = join(L, name); SAY.append(name + ' ' + ' '.join('%.2f..%.2f' % (min(v.co[i] for v in o.data.vertices), max(v.co[i] for v in o.data.vertices)) for i in (0, 2, 1)))  # wide, high, deep
         if most and tris(o) > most: m = o.modifiers.new('d', 'DECIMATE'); m.ratio = most / tris(o); bpy.ops.object.modifier_apply(modifier='d')
         put = []
         for x, y, z, r in spots:

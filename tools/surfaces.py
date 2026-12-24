@@ -31,15 +31,47 @@ def maple(N=4096, strips=56):  # 3.2 m square: 57 mm strips, as gyms are laid
 def block(N=2048):  # 2 m square: blocks 40 by 20 cm, struck joints, many coats of paint
     y, x = np.mgrid[0:N, 0:N].astype(np.float32) / N * 2; row = np.floor(y / .2).astype(int); sx = (x + (row % 2) * .2) % 2; col = np.floor(sx / .4).astype(int); u = sx % .4; v = y % .2; d = np.minimum(np.minimum(u, .4 - u), np.minimum(v, .2 - v)) * 1000  # mm from the middle of a joint
     face = 1 / (1 + np.exp(-(d - 5) * 1.3)); tone = R.normal(0, 1, (10, 5))[row, col]; tip = R.normal(0, 1, (2, 10, 5)); pits = np.clip(clouds(N, 160, 3) - .38, 0, 1) * 2.4; rough = clouds(N, 48, 5)
-    H = face * (3.2 + .25 * tone + (u / .4 - .5) * tip[0][row, col] * .5 + (v / .2 - .5) * tip[1][row, col] * .4) - pits * face * .7 + rough * (.35 + .25 * (1 - face)); paint = photo('beige_wall_001_nor_gl'); paint = (paint - paint.mean(axis=(0, 1))) * 1.6 + [.5, .5, 1]
-    keep('block_nor', lean(slope(H, .75), paint), 88); shade = photo('painted_plaster_wall_Diffuse').mean(axis=2); shade = shade / shade.mean(); wear = clouds(N, 5, 5)
-    c = np.array([.868, .848, .795])[None, None] * (1 + (shade - 1) * .3 + .012 * tone + .018 * wear)[..., None] * (.88 + .12 * face)[..., None] * (1 - .045 * np.clip(pits, 0, 1) * face)[..., None]; keep('block_diff', c, 88)
-    g = photo('beige_wall_001_Rough').mean(axis=2); keep('block_arm', np.dstack([.72 + .28 * face - .2 * np.clip(pits, 0, 1), np.clip(.5 + (g - g.mean()) * .9 + .06 * wear + .12 * (1 - face), 0, 1), np.zeros_like(g)]), 86)
+    rough = rough + clouds(N, 220, 2) * .55; H = face * (6 + .45 * tone + (u / .4 - .5) * tip[0][row, col] * .5 + (v / .2 - .5) * tip[1][row, col] * .4) - pits * face * 1.5 + rough * (.5 + .25 * (1 - face)); paint = photo('beige_wall_001_nor_gl'); paint = (paint - paint.mean(axis=(0, 1))) * 1.6 + [.5, .5, 1]
+    keep('block_nor', lean(slope(H, .95), paint), 88); shade = photo('painted_plaster_wall_Diffuse').mean(axis=2); shade = shade / shade.mean(); wear = clouds(N, 5, 5)
+    c = np.array([.868, .848, .795])[None, None] * (1 + (shade - 1) * .3 + .026 * tone + .03 * wear)[..., None] * (.76 + .24 * face)[..., None] * (1 - .06 * np.clip(pits, 0, 1) * face)[..., None]; keep('block_diff', c, 88)
+    g = photo('beige_wall_001_Rough').mean(axis=2); keep('block_arm', np.dstack([.42 + .58 * face - .25 * np.clip(pits, 0, 1), np.clip(.5 + (g - g.mean()) * .9 + .06 * wear + .12 * (1 - face), 0, 1), np.clip(H / 7, 0, 1)]), 90)
 
 def vinyl(N=2048):  # 1.2 m square: the leathery emboss of mat covers, and the slow ripples of a cover over foam
     n = np.tile(shrink(photo('leather_white_nor_gl'), 4), (4, 4, 1)); n = (n - n.mean(axis=(0, 1))) * 2.2 + [.5, .5, 1]; H = clouds(N, 4, 2) * 4 + clouds(N, 14, 2) * .5; keep('vinyl_nor', lean(slope(H, .8), n), 88)
     r = np.tile(shrink(photo('leather_white_Rough'), 4), (4, 4, 1)).mean(axis=2); rub = np.clip(clouds(N, 6, 5), -1, 1); keep('vinyl_arm', np.dstack([np.ones_like(r), np.clip(.58 + (r - r.mean()) * .8 + rub * .025, 0, 1), np.zeros_like(r)]), 86)
 
-try: [f() for n, f in (('maple', maple), ('block', block), ('vinyl', vinyl)) if len(A) < 4 or n in A[3:]]
+def stitches(x, y, at, tall=1.6, long=16, gap=4):  # a row of thread along x (pixels), and the pucker each one pulls
+    k = (x % long) / (long - gap); on = np.clip(np.sin(np.clip(k, 0, 1) * np.pi), 0, 1) ** .45 * np.exp(-((y - at) / tall) ** 2); hole = np.exp(-(((x % long) - (long - gap / 2)) / 2.2) ** 2 - ((y - at) / 2.2) ** 2); return on, hole
+def trim():  # 32 cm long, eight strips 4 cm wide: what runs along the edges of sewn and laminated things. Greys, tinted by the material.
+    W, B = 1024, 128; x, y = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(B, dtype=np.float32)); H = np.zeros((B * 8, W), np.float32); C = np.ones((B * 8, W, 3), np.float32); Q = np.full((B * 8, W), .62, np.float32); c = y - 63.5; grain = clouds(1024, 96, 3)
+    def row(i, h, col, rough): s = slice(i * B, i * B + B); H[s] = h; C[s] = col if col.ndim == 3 else col[..., None]; Q[s] = rough
+    flat = np.ones_like(x); waves = clouds(1024, 6, 3)[:B]
+    # 0 a folded seam, stitched down on both sides
+    h = 5 / (1 + np.exp(-(c + 1) * 1.1)) * (1 - np.clip((c - 1) / 60, 0, 1)); a1, o1 = stitches(x, c, 12); a2, o2 = stitches(x, c, 30); puck = -1.6 * np.exp(-((c - 12) / 5) ** 2) - 1.4 * np.exp(-((c - 30) / 5) ** 2); row(0, h + puck + 3 * (a1 + a2) - 2.5 * (o1 + o2) + waves * 1.2, (1 - .45 * np.exp(-((c + 1.5) / 2.2) ** 2)) * (1 - .5 * np.clip(o1 + o2, 0, 1)) * (1 + .38 * (a1 + a2)), .62 + .2 * (a1 + a2))
+    # 1 piping: a cord wrapped in vinyl, sewn into the edge
+    cord = np.sqrt(np.clip(1 - (c / 15) ** 2, 0, 1)) * 14; b1, p1 = stitches(x, np.abs(c), 25); row(1, cord + 2.4 * b1 - 2 * p1 - 2.5 * np.exp(-((np.abs(c) - 18) / 3) ** 2) + waves, (1 - .5 * np.exp(-((np.abs(c) - 17) / 2.5) ** 2)) * (1 + .3 * b1) * (1 - .4 * p1), .58 + .2 * b1)
+    # 2 webbing: a herringbone strap
+    z = np.abs(((x + 0) % 16) - 8); weave = np.sin((y * 1.0 + z * 1.0) * np.pi / 4); edge = np.clip((54 - np.abs(c)) / 2, 0, 1); b2, p2 = stitches(x, np.abs(c), 45); row(2, edge * (6 + 1.1 * weave) + 2 * b2 - 2 * p2, .9 + .1 * weave + .25 * b2 - .3 * p2 - .3 * (1 - edge), .92 * flat)
+    # 3 hook and loop
+    fuzz = R.normal(0, 1, x.shape).astype(np.float32); fuzz = (fuzz + np.roll(fuzz, 1, 1) + np.roll(fuzz, 1, 0) + np.roll(fuzz, (1, 1), (0, 1))) / 2; e3 = np.clip((56 - np.abs(c)) / 2, 0, 1); b3, p3 = stitches(x, np.abs(c), 50); row(3, e3 * (5 + fuzz * 1.3 * (np.abs(c) < 44)) + 2 * b3, .86 + .12 * np.clip(fuzz, -1, 1) + .2 * b3 - .3 * (1 - e3), .97 * flat)
+    # 4 a zip
+    tooth = ((x % 8) < 4.6) * (np.abs(c + 1.5 * np.sign((x % 16) - 8)) < 6); tape = np.clip((40 - np.abs(c)) / 2, 0, 1); b4, _ = stitches(x, np.abs(c), 32); row(4, tape * 2 + 7 * tooth + 2 * b4, np.where(tooth, 1.25, .62 + .1 * np.sin(x * np.pi / 3) * tape + .25 * b4), np.where(tooth, .35, .9))
+    # 5 the edge of birch ply, in its own colours
+    lay = np.floor(y / 128 * 13).astype(int); g5 = clouds(1024, 48, 4); streak = np.repeat(noise(1024, 256)[:, :1], W, 1)[:B] * 0; end = (lay % 2 == 1); base = np.where(end[..., None], [.50, .31, .16], [.80, .62, .40]); pores = np.clip(R.normal(0, 1, x.shape), -2, 2) * np.where(end, .10, .035); glue = np.exp(-(((y / 128 * 13) % 1) / .1) ** 2); row(5, -2.2 * glue + pores * 4 + g5[:B] * .6, (base * (1 + pores + g5[:B] * .08)[..., None] * (1 - .55 * glue)[..., None]).astype(np.float32), .72 * flat)
+    # 6 binding tape folded over an edge, zigzag stitched
+    zig = 12 * (np.abs(((x % 32) / 16) - 1) * 2 - 1); d6 = np.abs(c - zig) / 2.2; th = np.exp(-d6 ** 2); rib = np.sin(x * np.pi / 3.2); e6 = np.clip((50 - np.abs(c)) / 4, 0, 1); row(6, e6 * (5 + .7 * rib) + 3.4 * th, .84 + .07 * rib + .3 * th - .35 * (1 - e6), .88 * flat)
+    # 7 twisted rope
+    s7 = ((x + y * .9) % 40) / 40; twist = np.sin(s7 * np.pi) ** .6; fib = np.sin((x * .9 - y * 1.7) * .9); row(7, twist * 9 + fib * .8, .55 + .45 * twist + .05 * fib, .95 * flat)
+    H += grain[:, :] * .35; keep('trim_diff', C * .8, 90); keep('trim_nor', slope(H, .55), 90); keep('trim_arm', np.dstack([np.ones_like(H), np.clip(Q, 0, 1), np.zeros_like(H)]), 86)
+
+def grit(N=1024):  # what years of use look like, 1 m square: red smudges, green scratches and scuffs, blue chalk
+    smudge = np.clip(.5 + clouds(N, 5, 6) * .55, 0, 1); S = np.zeros((N, N), np.float32)
+    for i in range(520):
+        n = int(R.uniform(10, 260)); a = R.normal(0, .5) if i % 3 else R.uniform(0, 3.1); bend = R.normal(0, .004); x0, y0 = R.integers(N, size=2); t = np.arange(n); ang = a + bend * t; px = (x0 + np.cumsum(np.cos(ang))).astype(int) % N; py = (y0 + np.cumsum(np.sin(ang))).astype(int) % N; k = R.uniform(.15, 1) ** 2 * np.sin(np.pi * (t + .5) / n) ** .5; w = 1 if i % 6 else int(R.integers(2, 6))
+        for q in range(w): np.maximum.at(S, ((py + q) % N, px), k * (1 if w == 1 else .55))
+    fine = R.normal(0, 1, (N, N)).astype(np.float32); fine = (fine + np.roll(fine, 1, 0) + np.roll(fine, 1, 1) + np.roll(fine, (1, 1), (0, 1))) / 4; dust = np.clip(.5 + clouds(N, 11, 5) * .5 + fine * .26 + clouds(N, 90, 2) * .16, 0, 1); keep('grit', np.dstack([smudge, np.clip(S, 0, 1), dust]), 90)
+def veneer(): a = shrink(photo('white_maple_veneer_Diffuse'), 2); a = a / a.mean(axis=(0, 1)); keep('veneer_diff', np.array([.80, .66, .47]) * (1 + (a - 1) * 1.7), 86)  # birch ply's face
+
+try: [f() for n, f in (('maple', maple), ('block', block), ('vinyl', vinyl), ('trim', trim), ('grit', grit), ('veneer', veneer)) if len(A) < 4 or n in A[3:]]
 except Exception: SAY.append(traceback.format_exc())
 if len(A) > 2: open(A[2], 'w').write('\n'.join(SAY) + '\nend')
