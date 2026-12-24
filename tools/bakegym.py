@@ -83,7 +83,7 @@ def main():
     # The same sun, higher and whiter, through the skylights. Each beam starts just under its pane.
     for z in (-6.4, -1.6):
         for k in range(8):
-            a = bpy.data.lights.new('sky', 'AREA'); a.shape = 'RECTANGLE'; a.size = 3.2; a.size_y = 1.5 * -d[1]; a.spread = math.radians(2.2); a.energy = 140; a.color = (1, .9, .74); o = bpy.data.objects.new('sky', a); sc.collection.objects.link(o); m = o0.copy(); m.translation = mathutils.Vector((-25.25 + 5.5 * k, 7.6, z)); o.matrix_world = m
+            a = bpy.data.lights.new('sky', 'AREA'); a.shape = 'RECTANGLE'; a.size = 3.2; a.size_y = 1.5 * -d[1]; a.spread = math.radians(2.2); a.energy = 88; a.color = (1, .9, .74); o = bpy.data.objects.new('sky', a); sc.collection.objects.link(o); m = o0.copy(); m.translation = mathutils.Vector((-25.25 + 5.5 * k, 7.6, z)); o.matrix_world = m
     # A second set of uvs with no overlaps: one island per flat piece.
     bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active = gym; gym.select_set(True); lm = gym.data.uv_layers.new(name='lm'); gym.data.uv_layers.active = lm; lm.active_render = True
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0, area_weight=0, correct_aspect=False, scale_to_bounds=False); say('unwrapped')

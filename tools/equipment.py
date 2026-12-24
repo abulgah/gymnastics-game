@@ -536,7 +536,9 @@ def text(mat, s, size, deep, x=0, y=0, z=0, wide=None, bevel=.0025, res=5, small
     c = bpy.data.curves.new('t', 'FONT'); c.body = s; c.font = FONT[0]; c.size = size; c.extrude = deep / 2 - bevel; c.bevel_depth = bevel; c.offset = -bevel; c.bevel_resolution = 0 if small else 1; c.resolution_u = res; c.space_character = 1.06; o = bpy.data.objects.new('t', c); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update()
     me = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); me.calc_loop_triangles(); P = np.array([v.co[:] for v in me.vertices]); T = np.array([t.vertices[:] for t in me.loop_triangles]); F = np.array([t.normal[:] for t in me.loop_triangles]); o.to_mesh_clear(); bpy.data.objects.remove(o)
     lo, hi = P.min(0), P.max(0); k = min(1, wide / (hi[0] - lo[0])) if wide else 1; P = (P - (lo + hi) / 2) * [k, k, 1] + V(x, y, z + deep / 2); Q = P[T].reshape(-1, 3); W = np.zeros((len(Q), 3)); W[:, 0] = np.repeat((np.abs(F[:, 2]) < .97) & (np.abs(F[:, 2]) > .1), 3) * .6
-    put(mat, Q, np.repeat(F, 3, 0), Q[:, :2], W, np.arange(len(Q)).reshape(-1, 3), small)
+    front = np.repeat(F[:, 2] > .97, 3) if wide and wide > 3 else np.zeros(len(Q), bool)  # the flat faces of big letters go in the light picture; their edges are lit point by point
+    for k in (front, ~front):
+        if k.any(): put(mat, Q[k], np.repeat(F, 3, 0)[k], Q[k][:, :2], W[k], np.arange(k.sum()).reshape(-1, 3), small)
 def stripes(h, x, y, z, deep):  # three slanted bars
     for i in range(3): w = h * .27; a = x + i * h * .4; k = h * .33; slab_at('sign_gold', [(a, y - h / 2), (a + w, y - h / 2), (a + w + k, y + h / 2), (a + k, y + h / 2)], deep, z)
 def slab_at(mat, poly, deep, z):
@@ -597,7 +599,7 @@ def gather():  # what never moves is sorted by finish, not by thing: 'room' lies
     for (g, mat), parts in list(G.items()):
         if home(g) in LIVE: continue
         del G[(g, mat)]; big = not g.endswith('~') and (mat.startswith('vin_') or mat in ('ply', 'sign_sign')) and home(g) not in ('overhead', 'cubbies')
-        for p in parts: G.setdefault(('room' if big else 'room%d~' % int((p[0][:, 0].mean() + 31) // 17), mat), []).append(p)
+        for p in parts: face = mat == 'sign_white' and np.ptp(p[1], 0).max() < .02 and max(np.ptp(p[0][:, 0]), np.ptp(p[0][:, 2])) > 1.5; G.setdefault(('room' if big or face else 'room%d~' % int((p[0][:, 0].mean() + 31) // 17), mat), []).append(p)
 def save():
     J = {'asset': {'version': '2.0', 'generator': 'tools/equipment.py'}, 'extensionsUsed': ['KHR_mesh_quantization'], 'extensionsRequired': ['KHR_mesh_quantization'], 'scene': 0, 'scenes': [{'nodes': []}], 'nodes': [], 'meshes': [], 'accessors': [], 'bufferViews': [], 'materials': []}; B = bytearray(); mats = {}
     def view(a, comp, kind, target, stride=None, norm=False, mm=False):
