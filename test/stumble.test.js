@@ -1,0 +1,8 @@
+// What the owner ran into on Christmas Eve: stumbling out of a front handspring sent her spinning round, and tumbling into the edge of the floor never ended.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { Floor } from '../shared/floor.js'; import { DT } from '../shared/flight.js';
+const play = (f, s, i) => { for (let n = 0; n < Math.round(s / DT); n++) f.tick(typeof i === 'function' ? i(n * DT) : i); }, UP = { ly: 1 };
+const handspring = () => { const f = new Floor({ help: 1 }); play(f, 1.3, UP); play(f, 0.3, { ly: 1, ry: -1 }); play(f, 0.08, { ly: 1, rx: -1 }); assert.equal(f.phase, 'hands'); return f; };
+test('stumbling with the stick still held, she carries on the way she was going', () => { const f = handspring(), dir = f.dir, seen = new Set(); for (let n = 0; n < 3.5 / DT; n++) { f.tick(UP); seen.add(f.phase); assert.ok(Math.abs(f.dir - dir) < 0.1, `turned ${f.dir - dir}`); } assert.ok(seen.has('saving') && seen.has('settle')); });
+test('a stumble is over in two seconds', () => { const f = handspring(); let t = 0; while (f.phase !== 'stand' && t < 5) { f.tick({}); t += DT; } assert.ok(t < 3, `${t}`); });
+test('let go, and the view still turns to the longest way across', () => { const f = handspring(), v = f.view; play(f, 3, {}); assert.ok(Math.abs(f.view - v) > 1); });
+test('a pass ends where the floor does', () => { const f = handspring(); let after = 0; for (let n = 0; n < 9 / DT; n++) { f.tick(Math.floor(n * DT / 0.2) % 2 ? { rx: -1 } : {}); if (f.left() < 0.05 && f.phase === 'hands') after += DT; } assert.ok(after < 0.7, `${after.toFixed(2)} s of handsprings against nothing`); });

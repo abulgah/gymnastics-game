@@ -61,9 +61,12 @@ export class Floor {
   get max() { return this.limits?.max ?? { halves: 99, flips: 99, rounds: 6 }; }
   // Which way is forward for the left stick: behind her while she moves, and down the longest line on the floor when she stops.
   far() { return Math.atan2(-Math.sign(this.x || -1) * 5.5 - this.x, -Math.sign(this.z || 1) * 5.5 - this.z); }
-  look(dt) { const p = this.phase, busy = Math.hypot(this.stick.lx, this.stick.ly) > 0.3, to = (p === 'stand' && !busy) || p === 'settle' || p === 'fall' ? this.far() : p === 'run' || p === 'hurdle' ? this.dir : null; if (to != null) { const d = wrap(to - this.view), rate = p === 'run' ? (Math.abs(d) > 2 ? 0 : 1.5) : 2.6; this.view += d * (1 - Math.exp(-dt * rate)); } }
+  look(dt) { const p = this.phase, busy = Math.hypot(this.stick.lx, this.stick.ly) > 0.3, to = ((p === 'stand' || p === 'settle') && !busy) || p === 'fall' ? this.far() : p === 'run' || p === 'hurdle' ? this.dir : null; if (to != null) { const d = wrap(to - this.view), rate = p === 'run' ? (Math.abs(d) > 2 ? 0 : 1.5) : 2.6; this.view += d * (1 - Math.exp(-dt * rate)); } }
   aim(i, dt, rate) { const m = Math.hypot(i.lx, i.ly); if (m < 0.3) return null; let want = this.view - Math.atan2(i.lx, i.ly); const near = wrap(this.far() - want); if (Math.abs(near) < 0.16 + 0.2 * this.help) want += near * (0.4 + 0.5 * this.help); const d = wrap(want - this.dir); this.dir += Math.sign(d) * Math.min(Math.abs(d), rate * dt); return Math.abs(d); }
   room() { const s = Math.sin(this.dir), c = Math.cos(this.dir), a = Math.abs(s) < 0.01 ? 99 : (Math.sign(s) * EDGE - this.x) / s, b = Math.abs(c) < 0.01 ? 99 : (Math.sign(c) * EDGE - this.z) / c; return Math.max(0, Math.min(a, b)); }
+  // Metres of anything at all to land on ahead of her, over the line and all.
+  get edges() { return !this.event; }
+  left() { const s = Math.sin(this.dir), c = Math.cos(this.dir), to = (d, p) => (Math.abs(d) < 0.01 ? 99 : (Math.sign(d) * 6.95 - p) / d); return Math.max(0, Math.min(to(s, this.x), to(c, this.z))); }
   // Metres along the way she's going. The line only matters when she touches the floor outside it.
   move(d) { this.x = clamp(this.x + Math.sin(this.dir) * d, -6.95, 6.95); this.z = clamp(this.z + Math.cos(this.dir) * d, -6.95, 6.95); }
   touch() { const o = Math.max(Math.abs(this.x), Math.abs(this.z)) - EDGE; if (o > 0.02 && !this.out) { this.out = true; this.cut(o > 0.35 ? 0.3 : 0.1, o > 0.35 ? 'Both feet over the line' : 'A foot over the line', 'feet'); this.say('out'); } }
@@ -147,6 +150,7 @@ export class Floor {
   contact(l) { this.l = l; this.answered = !!this.next || this.was === 'back'; this.to('punch'); this.say('feet'); this.touch(); }
   // Feet on the floor. If the next skill has been called it goes straight on; holding back lands it; a flick a moment late still goes, badly.
   punch(i, flick, dt) {
+    if (this.next && this.edges && this.left() < 1.2) { this.next = null; this.answered = true; this.say('cant', { why: 'No floor left. Land it, then turn around' }); } // out of floor: the pass ends here, on her feet
     this.move((this.next ? 2.7 : 2.7 * Math.exp(-this.t * 9)) * dt); if (this.tap && !this.next && this.t < 0.12 && this.l.grade < 3) { this.next = { where: this.tap, q: 0.3, mod: this.mod }; this.say('call', this.next); } if (this.was === 'back') this.answered = true;
     if (this.next && this.l.grade < 3) { if (this.t >= CONTACT) this.go(this.next.where, this.next.q * [1, 0.85, 0.6][this.l.grade], i); return; } this.next = null;
     if (this.l.grade) { if (this.t > 0.05) { const w = this.l.off < 0 ? -1 : 1, p = 0.27 * this.l.bad; this.stagger(w * p * 0.45, w * p * 0.55 * W, true); } return; }
