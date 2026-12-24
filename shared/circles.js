@@ -11,7 +11,7 @@ const A = (name, time, worth, pays, end, more = {}) => ({ name, time, worth, pay
 export const ACT = {
   kip: A('Kip', 1.6, 1, 0.2, 'support', { beat: 0.55 }), jamkip: A('Jam kip', 1.6, 1, 0.2, 'support', { beat: 0.55 }), pullover: A('Pullover', 1.6, 1, 0.1, 'support'),
   cast: A('Cast', 0.95, 0, 0.05, 'support'), casths: A('Cast to handstand', 1.25, 1, 0.2, 'handstand'), casths1: A('Cast handstand, half turn', 1.7, 2, 0.3, 'handstand'), casths2: A('Cast handstand, full turn', 2, 3, 0.4, 'handstand'),
-  backhip: A('Back hip circle', 1.15, 1, 0.1, 'support'), fronthip: A('Front hip circle', 1.15, 1, 0.1, 'support'), mill: A('Mill circle', 1.9, 1, 0.1, 'support'), basket: A('Single-leg basket', 1.8, 1, 0.1, 'support'),
+  backhip: A('Back hip circle', 1.35, 1, 0.1, 'support'), fronthip: A('Front hip circle', 1.15, 1, 0.1, 'support'), mill: A('Mill circle', 1.9, 1, 0.1, 'support'), basket: A('Single-leg basket', 1.8, 1, 0.1, 'support'),
   clearhip: A('Clear hip circle', 1.6, 2, 0.3, 'handstand', { top: 0.24, fly: ['shaposh', 'hindorff'] }), toeon: A('Toe-on circle', 1.8, 2, 0.3, 'handstand', { top: 0.26, fly: ['toeshoot', 'church'] }), stalder: A('Stalder', 1.8, 3, 0.4, 'handstand', { top: 0.26, fly: ['chow', 'ricna'] }), inbar: A('In-bar circle', 1.8, 3, 0.4, 'handstand', { top: 0.26, fly: ['inshap', 'intkachev'] }),
   squaton: A('Cast, squat on', 1.5, 0, 0.1, 'jump'), underswing: A('Underswing dismount', 0.95, 1, 0.1, 'off'), soleoff: A('Sole circle dismount', 1.45, 1, 0.2, 'off') };
 // Which arrow is which. Up in a front support, pulled back first, and near the top of a giant; then with Space, then with E.
