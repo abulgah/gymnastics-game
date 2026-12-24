@@ -52,7 +52,7 @@ Extract the full ZIP (right-click, Extract All) and double-click `START_GAME.bat
 
 Tap Space after a clean landing to finish pretty. M turns the music off. The full set of moves is meant for a keyboard or gamepad. Touch has the basics.
 
-The plan, and what we learned from other sports games: [docs/PLAN.md](docs/PLAN.md). What's done and what's next: [docs/TRACKER.md](docs/TRACKER.md). Credits: [CREDITS.md](CREDITS.md).
+The plan, and what we learned from other sports games: [docs/PLAN.md](docs/PLAN.md). What's done and what's next: [docs/TRACKER.md](docs/TRACKER.md). What it should look like, and how close it is: [docs/GRAPHICS.md](docs/GRAPHICS.md). Credits: [CREDITS.md](CREDITS.md).
 
 ## For developers
 
