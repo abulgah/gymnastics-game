@@ -31,7 +31,7 @@ The gymnast in the game now is built from MakeHuman's free body. She moves well,
 
 How she was made: the pictures were drawn from a written description by FLUX.2 klein (Apache 2.0) on our own machine. She isn't based on any real person, and no photo was used. She wears a long-sleeved top and full-length leggings.
 
-Tried and put aside: two adult models the owner made in Tripo. The head is very good, and showed that a detailed head sits well on the game's body. The body has one painted-on skin with a yellow neck, so its leotard and skin color can't change.
+To be fitted next, by Claude Code on the owner's computer: two adult models the owner made in Tripo, kept with fitting notes in the private repo `gymnastics-game-assets`, folder `tripo-gymnast`. The head is very good, and showed that a detailed head sits well on the game's body. The body has one painted-on skin with a yellow neck, so its leotard and skin color can't change.
 
 ## Where everything else stands
 
