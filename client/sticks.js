@@ -16,7 +16,7 @@ export function read() {
   let [lx, ly] = axis('l'), [rx, ry] = axis('r'), mod = keys.has('m2') && (keys.get('m2') > (keys.get('m1') ?? 0)) ? 2 : keys.has('m1') ? 1 : 0; if (touch.l) [lx, ly] = [touch.l.x, touch.l.y]; if (touch.r) [rx, ry] = [touch.r.x, touch.r.y];
   for (const g of navigator.getGamepads?.() ?? []) { if (!g || g.axes.length < 4) continue; const a = g.axes.map((v) => (Math.abs(v) < 0.18 ? 0 : v)); if (a.slice(0, 4).some(Boolean)) seen = 'pad'; if (a[0] || a[1]) [lx, ly] = [a[0], -a[1]]; if (a[2] || a[3]) [rx, ry] = [a[2], -a[3]]; if (g.buttons[4]?.pressed) mod = 1; else if (g.buttons[5]?.pressed) mod = 2; if (mod && !keys.size) seen = 'pad'; const b = g.buttons.some((x) => x.pressed); if (b && !used.has(g.index)) { used.add(g.index); anyone.press?.(); } if (!b) used.delete(g.index); }
   fresh.clear(); for (const k of leaving) keys.delete(k); leaving.clear(); for (const s of 'lr') if (touch[s]) { if (touch[s].id === null) touch[s] = null; else touch[s].moved = false; }
-  const now = performance.now(); if (!mod && now < latch[1]) mod = latch[0]; if (mod) modAt = [mod, now]; else if (now - modAt[1] < GRACE) mod = modAt[0]; return { lx, ly, rx, ry, mod };
+  const now = performance.now(); if (!mod && now < latch[1]) mod = latch[0]; if (mod) modAt = [mod, now]; else if (now - modAt[1] < GRACE) mod = modAt[0]; return { lx, ly, rx, ry, mod, hold: keys.has('rd') };
 }
 export const thumbs = () => touch;
 // A knock you can feel, on a gamepad that has motors in it.

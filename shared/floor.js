@@ -28,7 +28,8 @@ export function value(k) {
   return r2([0, 0.2, 0.8, 1.6][Math.min(3, k.flips)] + { tuck: 0, pike: 0.1, layout: 0.2 }[k.shape] * k.flips + k.halves * 0.1 * k.flips);
 }
 export class Floor {
-  constructor({ help = 0, timed = false, stats = null, show = false, limit = show ? 90 : LIMIT, letters = [], level = 1, known = null, nerve = 0, limits = null, spot = null, hoist = 0 } = {}) {
+  constructor({ help = 0, timed = false, stats = null, show = false, limit = show ? 90 : LIMIT, letters = [], level = 1, known = null, nerve = 0, limits = null, spot = null, hoist = 0, kindly = false } = {}) {
+    this.kindly = kindly;
     this.spotter = spot; // the moves Coach is spotting her through, in a lesson
     this.strong = stats?.strength != null; this.limits = limits; // in her career: what she's strong enough for (shared/book.js). Without it, anything goes.
     this.nerve = nerve; this.perfect = 0; this.flex = ((stats?.flex ?? 5) - 5) / 5; this.wide = 1 - 0.3 * nerve;
@@ -46,7 +47,7 @@ export class Floor {
     return fresh && zone !== 'back' && zone !== 'mid' && this.clock - this.pulled < 0.24 ? zone : null;
   }
   tick(i, dt = DT) {
-    i = this.stick = { lx: 0, ly: 0, rx: 0, ry: 0, mod: 0, ...i }; this.t += dt; this.clock += dt; if (this.lit > 0) this.lit = Math.max(0, this.lit - dt); const flick = this.read(i); this.zone = this.was; this[this.phase]?.(i, flick, dt); if (this.letters.length) this.reach(); const rest = this.phase === 'stand' || this.phase === 'settle';
+    i = this.stick = { lx: 0, ly: 0, rx: 0, ry: 0, mod: 0, ...i }; this.t += dt; this.clock += dt; if (this.lit > 0) this.lit = Math.max(0, this.lit - dt); const flick = this.read(i); if (!i.hold && this.was !== 'back') this.stale = false; this.zone = this.was; this[this.phase]?.(i, flick, dt); if (this.letters.length) this.reach(); const rest = this.phase === 'stand' || this.phase === 'settle';
     if (rest || this.phase === 'run') this.tired = Math.max(0, this.tired - dt * (rest ? 0.05 : 0.02)); if (this.phase === 'stand' && this.t > 1.2) this.idle += dt; if (!this.over) this.cells.add(Math.floor(clamp((this.x + EDGE) / 4, 0, 2.9)) * 3 + Math.floor(clamp((this.z + EDGE) / 4, 0, 2.9))); this.look(dt);
     // A show's combo stays alive while she keeps moving: dance it to the next corner and carry it into the next pass.
     if (this.show && this.pass.length && (rest || this.phase === 'run')) { this.keep -= dt * (this.phase === 'run' ? 0.45 : 1); if (this.keep <= 0) this.bank(); } else if (this.show) this.keep = KEEP;
@@ -78,7 +79,7 @@ export class Floor {
   loaded(flick) {
     if (flick === 'up') return this.hop(); if (flick === 'left') return this.perform('cartwheel'); this.spin('passe');
   }
-  hop() { this.j = { shape: 'straight', tw: 0, rate: 0 }; this.to('leap'); this.say('leap'); }
+  hop() { this.stale = !!this.stick.hold; this.j = { shape: 'straight', tw: 0, rate: 0 }; this.to('leap'); this.say('leap'); }
   spin(leg) { if (leg === 'wolf' && this.no('wolfturn')) leg = 'passe'; this.leg = leg; this.legUp = 0; this.half = false; this.spun = 0; this.tip = 0.02; this.tipping = 0; this.hand = 1; this.to('turn'); this.say('spin'); }
   // The extra button and a quick pull back, let go: down onto her back and over.
   rolls(i) { if (this.edge === 'back') this.rollMod = this.mod === 1; if (this.rollMod && this.was === 'mid' && this.letGo > this.pullAt && this.clock - this.letGo > 0.2 && this.clock - this.letGo < 0.4) { this.rollMod = false; this.perform('fwdroll'); return true; } return false; }
@@ -86,7 +87,7 @@ export class Floor {
   no(id) { const why = this.limits?.no(id); if (why) this.say('cant', why); return !!why; }
   run(i, flick, dt) {
     const m = Math.min(1, Math.hypot(i.lx, i.ly)), off = this.aim(i, dt, 9 - 6.6 * clamp(this.speed / FAST)), room = this.room(), brake = room < 0.35 + this.speed ** 2 / 26;
-    if (off != null && !brake) this.speed += ((this.able.top + 0.2) * m * (off > 1 ? 0.25 : 1) - this.speed) * dt * (off > 1 ? 4 : 1.15); else this.speed -= dt * (brake ? 13 : 6); const d = Math.max(0, this.speed) * dt; this.move(d); this.ran += d; this.steps += dt * (2.4 + this.speed * 0.36); if (Math.floor(this.steps) !== this.foot) { this.foot = Math.floor(this.steps); this.say('foot'); }
+    if (off != null && !brake) this.speed += ((this.able.top + 0.2) * m * (off > 1 ? 0.25 : 1) - this.speed) * dt * (off > 1 ? 4 : 1.15) + (off <= 1 && this.speed < 1.6 ? 4 * m * dt : 0); /* off the mark at once */ else this.speed -= dt * (brake ? 13 : 6); const d = Math.max(0, this.speed) * dt; this.move(d); this.ran += d; this.steps += dt * (2.4 + this.speed * 0.36); if (Math.floor(this.steps) !== this.foot) { this.foot = Math.floor(this.steps); this.say('foot'); }
     if (this.speed < (off == null || brake ? 1 : 0.4)) return this.to('stand'); if (this.was === 'back' && this.speed > 2.2) { this.to('hurdle'); this.say('load'); } else if (this.tap && this.speed > 2.4) this.perform(SETS.run[this.mod][this.tap]); else if (this.tap) this.perform(SETS.tap[this.mod][this.tap]);
   }
   // Pulled back at a run: the hurdle step. The flick belongs where both feet come down.
@@ -104,7 +105,7 @@ export class Floor {
     if (where !== 'up') { this.k = { kind: 'hands', from, turn: where === 'right' }; if (extra && where === 'left' && from < 0 && !this.no('whip')) this.k = { ...this.k, whip: true, name: 'Whip back', worth: 1, pays: 0.2 }; this.last = 0.62 - 0.12 * (this.speed / FAST); this.to('hands'); return; }
     this.arab = extra && from < 0 && !this.no('arabian'); const p = this.power = clamp(0.64 * (this.speed / FAST) + 0.36 * q + 0.06 * this.help) * (1 - 0.22 * this.tired) + (this.lit > 0 ? 0.03 : 0), high = clamp(i.ly, -1, 1);
     this.told = false; const big = hard && !(this.event === 'beam' && !this.down) && !this.gainer && !this.no('throw') ? THROW : 1; this.body = launch({ x: 0, y: 0.98, vx: 1.2 + this.speed * 0.2, vy: (2.75 + 2.1 * p + 0.22 * high) * (from > 0 ? 0.96 : 1) * this.able.push, angle: 0.06, spin: (0.92 + 0.72 * p) * (0.92 - 0.14 * high) * this.able.spin * (this.strong ? (this.able.push > 1 && this.event === 'beam' && !this.down ? 1 : whirl(this.able.push)) : 1) * big });
-    Object.assign(this.body, { twist: this.twist, wrap: 0, fold: { tuck: 0, pike: 0 }, least: 1 }); this.low = false; this.to('air');
+    Object.assign(this.body, { twist: this.twist, wrap: 0, fold: { tuck: 0, pike: 0 }, least: 1 }); this.low = false; this.stale = !!i.hold; this.to('air');
   }
   // A flick a moment too soon isn't lost: it waits, and goes as soon as it can. It's never better than a bit off. A sideways one held down is a pike, so only a real flick counts.
   soon(open, near) { if (this.tap && near && !this.next) this.early = { where: this.tap, mod: this.mod, at: this.clock }; const e = this.early; if (!e || !open || this.next) return null; if (this.clock - e.at > 0.2 || (e.where !== 'up' && this.was === e.where)) { this.early = null; return null; } return e; }
@@ -122,15 +123,21 @@ export class Floor {
   // A twist isn't free: she drops one arm, her body tips over a few degrees, and part of the flip turns into twist. So a flip with no spin in it hardly twists at all.
   // Real flight: her spin can't change in the air, only her shape. Twisting wraps the arms in, which also makes her flip a little quicker.
   air(i, flick, dt) {
-    const b = this.body, z = this.was, left = this.floorIn(); if (z !== 'back') this.low = left < 0.34 && b.vy < 0; if (this.tap && b.vy < 0 && left < (this.tap === 'up' ? 0.42 : 0.34)) this.call(this.tap, left - SPOT, 0.09); { const open = b.vy < 0 && left < (this.early?.where === 'up' ? 0.42 : 0.34), e = this.soon(open, b.vy < 0 && !open && left < 0.52); if (e) this.hurry(e); } const full = this.max.flips < 2 && b.angle > TAU * 0.8, hand = this.spotted(), shape = this.next || full || hand.open || this.launching(b) ? 'straight' : z === 'back' && !this.low ? 'tuck' : z === 'left' || z === 'right' ? 'pike' : 'straight', s = SHAPES[shape], snap = 1 - Math.exp(-dt / 0.085);
+    const b = this.body, z = this.was, left = this.floorIn(); if (z !== 'back') this.low = left < 0.34 && b.vy < 0; if (this.tap && b.vy < 0 && left < (this.tap === 'up' ? 0.42 : 0.34)) this.call(this.tap, left - SPOT, 0.09); { const open = b.vy < 0 && left < (this.early?.where === 'up' ? 0.42 : 0.34), e = this.soon(open, b.vy < 0 && !open && left < 0.52); if (e) this.hurry(e); } const full = this.max.flips < 2 && b.angle > TAU * 0.8, hand = this.spotted(), shape = this.next || full || hand.open || this.launching(b) || ((z === 'back' || z === 'left' || z === 'right') && this.opens(b)) ? 'straight' : z === 'back' && !this.low ? 'tuck' : z === 'left' || z === 'right' ? 'pike' : 'straight', s = SHAPES[shape], snap = 1 - Math.exp(-dt / 0.085);
     if (full && z === 'back' && !this.low && left > 0.3 && !this.told) { this.told = true; this.say('cant', this.limits.why('double')); }
     const gone = Math.abs(b.twist - this.start.twist) + Math.abs(b.twistRate) * 0.05, over = gone >= this.max.halves * Math.PI, ask = Math.abs(i.lx) > 0.3 ? i.lx : 0, tw = this.arab && gone < Math.PI ? 1 : over || hand.twist ? 0 : ask; if (over && ask && !this.told) { this.told = true; this.say('cant', this.limits.why('twist')); } b.wrap += ((tw ? 1 : 0) - b.wrap) * (1 - Math.exp(-dt / 0.08)); const want = shape === 'straight' ? s.i - 0.045 * b.wrap : s.i; b.i += (want - b.i) * snap; b.legs += (s.legs - b.legs) * snap; if (shape !== 'straight') b.fold[shape] += dt; b.least = Math.min(b.least, b.i);
     const long = clamp((b.i - 0.085) / 0.14); b.twistRate += (tw * 20.5 * this.able.spin * (0.4 + 0.6 * long) * (b.turn ??= clamp(0.62 + 0.3 * b.spin, 0.8, 1.06)) - b.twistRate) * (1 - Math.exp(-dt / (tw ? 0.09 : 0.05))); this.shape = shape;
-    b.vy -= G * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.angle += (b.spin / b.i) * dt; b.twist += b.twistRate * dt; b.t += dt; b.peak = Math.max(b.peak, b.y); this.twist = b.twist; this.move(b.vx * dt); if (this.was === 'back' && this.low) this.soft ??= this.clock; else if (this.was !== 'back') this.soft = null;
+    if (shape === 'straight') this.right(b, dt); b.vy -= G * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.angle += (b.spin / b.i) * dt; b.twist += b.twistRate * dt; b.t += dt; b.peak = Math.max(b.peak, b.y); this.twist = b.twist; this.move(b.vx * dt); if (this.was === 'back' && this.low) this.soft ??= this.clock; else if (this.was !== 'back') this.soft = null;
     if (b.vy < 0 && b.y - this.base() <= Math.max(0.3, b.legs * Math.cos(b.angle))) this.landed();
   }
   // On the trampoline the key that starts a flip is also the key for a pike. Until it's let go, or clearly held on purpose, it only means the flip.
-  launching() { return false; }
+  // And on a keyboard, Down is what loads the jump: still holding it as she leaves the floor isn't asking for a tuck. She goes up tall first, and only tucks if it's pressed again or clearly held.
+  launching(b) { if (this.stale && b.t > 0.3) this.stale = false; return !!this.stale && this.was === 'back'; }
+  // A little help, in practice and shows only (`kindly`; a lesson has its coach, and judges allow none): stretched out in the air, she finds just enough spin (or loses it) to come round to her feet.
+  eased() { return this.kindly && this.help > 0; }
+  // And with plenty of help she opens out of a held tuck by herself, once she has a whole flip and no time for another.
+  opens(b) { if (b.opened) return true; if (!this.eased() || this.help < 0.5 || b.t < 0.3) return false; const T = this.floorIn(), n = Math.floor((b.angle + (b.spin / 0.27) * T + 0.35) / TAU); return (b.opened = n >= 1 && b.angle + (b.spin / b.i) * Math.max(0, T - 0.14) < (n + 1) * TAU - 0.5); }
+  right(b, dt) { if (!this.eased() || b.t < 0.15) return; const T = this.floorIn(), rate = b.spin / b.i, end = b.angle + rate * T, n = Math.max(1, Math.round(end / TAU)), miss = n * TAU - 0.05 * rate - end; if (n > this.max.flips || Math.abs(miss) > 2.2 || T < 0.05) return; b.lent ??= b.spin; const want = clamp((rate + miss / T) * b.i, b.lent * 0.72, b.lent * 1.55); b.spin += (want - b.spin) * (1 - Math.exp(-dt * 7)) * this.help; }
   // How well she knows this one, 0 to 1 (shared/skills.js). A skill she's done a hundred times is steadier, and nerves don't touch it.
   sure(k) { return k && this.known?.sure ? this.known.sure(k) : 0; }
   // How far below her starting height the floor is (nothing here; on beam and bars a dismount goes all the way down).
@@ -154,7 +161,7 @@ export class Floor {
     this.move((this.next ? 2.7 : 2.7 * Math.exp(-this.t * 9)) * dt); if (this.tap && !this.next && this.t < 0.12 && this.l.grade < 3) { this.next = { where: this.tap, q: 0.3, mod: this.mod }; this.say('call', this.next); } if (this.was === 'back') this.answered = true;
     if (this.next && this.l.grade < 3) { if (this.t >= CONTACT) this.go(this.next.where, this.next.q * [1, 0.85, 0.6][this.l.grade], i); return; } this.next = null;
     if (this.l.grade) { if (this.t > 0.05) { const w = this.l.off < 0 ? -1 : 1, p = 0.27 * this.l.bad; this.stagger(w * p * 0.45, w * p * 0.55 * W, true); } return; }
-    if (!this.answered && this.t > 0.12) return this.trip(); if (this.t > 0.3) this.close();
+    if (!this.answered && this.t > 0.12 && !(this.kindly && !this.timed && this.help >= 0.5 && this.pass.at(-1)?.k.kind === 'salto')) return this.trip(); /* in practice a flip that comes down well just lands */ if (this.t > 0.3) this.close();
   }
   stagger(c, v, safe) { this.save = new Catch(c, v, { steady: this.able.steady, safe }); this.to('saving'); }
   // No call and no landing: the speed carries her on. The first time in a pass she always stays up; how many steps it takes is up to physics, and to how soon you hold back.
@@ -171,7 +178,7 @@ export class Floor {
   fall() { this.speed = 0; if (this.t > 2.3) { this.face(); this.out = false; this.body = null; this.to('stand'); } }
   // A jump from standing. What she's holding in the air is the shape: up is a split, back a tuck, right a straddle, left a pike, the extra button a wolf. Steering turns her.
   leap(i, flick, dt) {
-    const j = this.j ??= { shape: 'straight', tw: 0, rate: 0 }, t = this.t; if (!this.mod) j.free = true; if (t > 0.1 && t < 0.4) { const arrow = { up: 'split', back: 'tuck', right: 'straddle', left: 'pike' }[this.was], s = this.mod === 1 && (j.free || (!arrow && t > 0.24)) ? 'wolf' : this.mod === 2 ? { up: 'ring', back: 'sheep' }[this.was] : arrow; if (s) j.shape = this.limits?.no(s + 'jump') ? 'split' : s; }
+    const j = this.j ??= { shape: 'straight', tw: 0, rate: 0 }, t = this.t; if (!this.mod) j.free = true; if (t > 0.1 && t < 0.4) { const arrow = { up: 'split', back: this.stale ? null : 'tuck', right: 'straddle', left: 'pike' }[this.was], s = this.mod === 1 && (j.free || (!arrow && t > 0.24)) ? 'wolf' : this.mod === 2 ? { up: 'ring', back: 'sheep' }[this.was] : arrow; if (s) j.shape = this.limits?.no(s + 'jump') ? 'split' : s; }
     const ask = t > 0.08 && t < 0.66 && Math.abs(i.lx) > 0.3 ? Math.sign(i.lx) : 0, most = Math.min(3, this.max.jump ?? 3) * Math.PI, left = most - Math.abs(j.tw) - Math.abs(j.rate) * 0.04; j.rate += ((left > 0 ? ask : 0) * 17.5 * this.able.spin - j.rate) * (1 - Math.exp(-dt / 0.05)); if (t > 0.72) j.rate = 0; j.tw += j.rate * dt;
     if (t < 0.88) return; const halves = Math.round(Math.abs(j.tw) / Math.PI), off = Math.abs(Math.abs(j.tw) - halves * Math.PI); this.k = { kind: 'jump', shape: j.shape, halves }; if (off > 0.5) this.cut(0.1, `${name(this.k)}: turn not finished`, 'hips'); if (halves % 2) this.about(); this.q = 1; this.add(this.k); this.l = { grade: 0, off: 0 }; this.j = null; this.close();
   }
