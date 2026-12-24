@@ -1,13 +1,51 @@
+import { beamSuede, installSupports } from './beamFinish.js';
 // Beam and bars: the equipment, and how she looks and is filmed on it. The rules are in shared/beam.js and shared/bars.js; falls, replays, scores and stumbles all come from the floor.
-import { Spring } from '/shared/spring.js'; import * as THREE from 'three'; import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'; import { Beam, LONG, TOP } from '/shared/beam.js'; import { Bars, BARS, LEN, SHORT } from '/shared/bars.js'; import { TAU } from '/shared/flight.js'; import { bouncer, DEEP, FOAM, Tramp } from '/shared/tramp.js'; import { PIT, HOME } from '/shared/hub.js'; import { $, C, clamp, ease, FloorPlay, KEYS, lerp, MAT, V, X } from './floorplay.js'; import { mix, pose, POSES } from './gymnast.js'; import { act, JUMP, low } from './acts.js'; import { play } from './films.js'; import { runPose } from './moves.js'; import { Ragdoll } from './ragdoll.js'; import { canvas, stuff } from './gym.js'; import * as sticks from './sticks.js'; import * as sound from './sound.js';
+import { Spring } from '/shared/spring.js'; import * as THREE from 'three'; import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'; import { Beam, LONG, TOP, WIDE } from '/shared/beam.js'; import { Bars, BARS, LEN, SHORT } from '/shared/bars.js'; import { TAU } from '/shared/flight.js'; import { bouncer, DEEP, FOAM, Tramp } from '/shared/tramp.js'; import { PIT, HOME } from '/shared/hub.js'; import { $, C, clamp, ease, FloorPlay, KEYS, lerp, MAT, V, X } from './floorplay.js'; import { mix, pose, POSES } from './gymnast.js'; import { act, JUMP, low } from './acts.js'; import { play } from './films.js'; import { runPose } from './moves.js'; import { Ragdoll } from './ragdoll.js'; import { canvas, stuff } from './gym.js'; import * as sticks from './sticks.js'; import * as sound from './sound.js';
 const PAD = 0.1, QUARTER = Math.PI / 2, D = 180 / Math.PI, box = (w, h, d, r = 0.02) => (h <= 0.013 ? new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(0, h / 2, 0) : new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.1, h / 2.1, d / 2.1))), std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o });
 const kit = () => { const root = new THREE.Group(); root.position.set(C[0], MAT, C[1]); const add = (g, m, x, y, z, r) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); if (r) o.rotation.set(...r); o.castShadow = o.receiveShadow = true; root.add(o); return o; }; return { root, add }; };
 const mats = (add, L) => { const m = stuff('terry_cloth', [10, 5], { plain: true, mat: { color: '#27489c', roughness: 0.85 } }), edge = std('#e8ecf6', { roughness: 0.8 }); for (const [w, d, x, z] of L) { add(box(w, PAD, d, 0.035), m, x, PAD / 2, z); add(box(w - 0.02, 0.012, 0.05, 0.004), edge, x, PAD + 0.0, z + d / 2 - 0.06); add(box(w - 0.02, 0.012, 0.05, 0.004), edge, x, PAD + 0.0, z - d / 2 + 0.06); } };
 const strut = (add, m, a, b, r) => { const d = V(...b).sub(V(...a)), o = add(new THREE.CylinderGeometry(r, r, d.length(), 16), m, ...V(...a).add(V(...b)).multiplyScalar(0.5).toArray()); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); return o; };
 export function beamKit() {
-  const { root, add } = kit(), steel = std('#c5cad2', { metalness: 0.92, roughness: 0.28 }), suede = stuff('terry_cloth', [30, 1], { plain: true, mat: { color: '#c89a68', roughness: 0.95 } }), dark = std('#22262e', { roughness: 0.5 }), top = PAD + TOP; mats(add, [[4.2, 2.6, -2.1, 0], [4.2, 2.6, 2.1, 0], [2.4, 2.6, 5.4, 0], [2.4, 2.6, -5.4, 0]]);
-  add(box(LONG * 2, 0.13, 0.115, 0.028), suede, 0, top - 0.065, 0); add(box(LONG * 2 - 0.02, 0.05, 0.13, 0.02), dark, 0, top - 0.145, 0); for (const s of [-1, 1]) { add(box(0.03, 0.15, 0.125, 0.01), dark, s * (LONG + 0.005), top - 0.08, 0); const x = s * 1.75; add(box(0.12, 0.08, 0.16, 0.02), steel, x, top - 0.2, 0); add(new THREE.CylinderGeometry(0.035, 0.035, 0.5, 20), steel, x, top - 0.45, 0); add(new THREE.CylinderGeometry(0.048, 0.052, 0.62, 20), dark, x, top - 0.92, 0); for (const z of [-1, 1]) strut(add, steel, [x, PAD + 0.5, 0], [x, PAD + 0.03, z * 0.55], 0.026); add(box(0.1, 0.05, 1.25, 0.02), dark, x, PAD + 0.03, 0); }
-  const name = canvas(1024, 64, (g, w, h) => { g.fillStyle = '#22262e'; g.fillRect(0, 0, w, h); g.fillStyle = '#e9edf7'; g.font = 'italic 900 46px Barlow, sans-serif'; g.textAlign = 'center'; g.fillText('AIKEN GYMNASTICS', w / 2, 49); }); for (const s of [-1, 1]) add(new THREE.PlaneGeometry(0.8, 0.045), std('#fff', { map: name }), 0, top - 0.145, s * 0.067, s < 0 ? [0, Math.PI, 0] : null); root.userData.gives = root.children.filter((m) => m.position.y > top - 0.17).map((m) => [m, m.position.y]); return root;
+  const { root, add } = kit(), top = PAD + TOP;
+  mats(add, [[4.2, 2.6, -2.1, 0], [4.2, 2.6, 2.1, 0], [2.4, 2.6, 5.4, 0], [2.4, 2.6, -5.4, 0]]);
+  const rail = new THREE.Group();
+  rail.position.y = top;
+  root.add(rail);
+  const dark = std('#182031', {roughness:.47});
+  function mount(geometry, material, x, y, z, angle=0) {
+    const mesh = new THREE.Mesh(geometry,material);
+    mesh.position.set(x,y,z);
+    mesh.rotation.y=angle;
+    mesh.castShadow=mesh.receiveShadow=true;
+    rail.add(mesh);
+  }
+  mount(box(LONG*2,.13,WIDE*2,.009),beamSuede(),0,-.065,0);
+  mount(box(LONG*2,.05,.114,.008),dark,0,-.145,0);
+  const badge = canvas(2048,96,(g,w,h)=>{
+    g.fillStyle='#15294d';
+    g.fillRect(0,0,w,h);
+    g.fillStyle='#f4bb58';
+    for(const x of [0,1450]) g.fillRect(x,43,598,10);
+    g.fillStyle='white';
+    g.textAlign='center';
+    g.font='italic 900 78px Barlow, sans-serif';
+    g.fillText('AIKEN  GYMNASTICS',w/2,77,780);
+  });
+  const label = std('#fff',{map:badge});
+  for(const sign of [-1,1]) {
+    mount(box(.022,.16,.113,.009),dark,sign*(LONG+.006),-.085,0);
+    mount(new THREE.PlaneGeometry(2.1,.044),label,0,-.145,sign*.0575,sign<0?Math.PI:0);
+  }
+  root.userData.gives=[[rail,top]];
+
+  // Keep a playable silhouette on slow connections or if the model is unavailable.
+  const fallback = [], steel = std('#8993a2',{metalness:.7,roughness:.36});
+  for (const x of [-1.75,1.75]) {
+    fallback.push(add(new THREE.CylinderGeometry(.04,.055,1.05,16),steel,x,PAD+.56,0));
+    fallback.push(add(box(.12,.06,1.25),steel,x,PAD+.03,0));
+  }
+  installSupports(root,fallback,PAD);
+  return root;
 }
 export function barsKit() {
   const { root, add } = kit(), steel = std('#c9ced6', { metalness: 0.95, roughness: 0.22 }), wood = std('#d9b98c', { roughness: 0.62 }), dark = std('#232833', { roughness: 0.45, metalness: 0.4 }), wire = std('#aeb4bd', { metalness: 0.9, roughness: 0.35 }); mats(add, [[4, 3.2, -2, 0], [4, 3.2, 2, 0], [2.4, 3.2, 5.2, 0], [2.4, 3.2, -5.2, 0]]); const rails = {};
