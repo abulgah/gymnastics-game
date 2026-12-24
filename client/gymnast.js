@@ -68,6 +68,7 @@ export class Gymnast {
   palm(s) { const k = this.at('base3' + s), u = k.clone().sub(this.at('hand' + s)).normalize(), n = this.at('tip3' + s).sub(k); n.addScaledVector(u, -n.dot(u)).normalize(); return k.addScaledVector(n, 0.036).addScaledVector(u, 0.012); }
   // Every joint from a set of frames. A frame's own down points along the limb and its X is the hinge.
   frames(f, grip) {
+    this.f = f; this.grip = grip;
     for (const [n, up] of [['spine', 'hips'], ['chest', 'spine'], ['neck', 'chest'], ['head', 'neck']]) this.put(n, f[n], up);
     for (const s of 'LR') {
       const o = s === 'L' ? 1 : -1, T = this.toDown; this.put('shoulder' + s, f.chest.clone().multiply(Q().setFromAxisAngle(Z, o * f['up' + s] * 24 * D)), 'chest'); this.put('arm' + s, f['arm' + s].clone().multiply(T['arm' + s]), 'shoulder' + s); this.put('fore' + s, f['fore' + s].clone().multiply(T['fore' + s]), 'arm' + s); this.halfway('cap' + s, 'chest', 'arm' + s, 'shoulder' + s, o);
