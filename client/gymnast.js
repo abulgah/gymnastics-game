@@ -169,6 +169,26 @@ export class Gymnast {
       this.reach(s,false,delta.multiplyScalar(Math.max(0,1-Math.max(0,h)/.026)));
     }
   }
+  // How much of each running step a foot is on the floor.
+  static ON = 0.5;
+  // Running, she's as high as the foot she's standing on says; the leg swinging past it can dip a little under that, and is picked up. In the air it's whichever is lower.
+  footing(u, on = Gymnast.ON) {
+    const n = Math.floor(u), k = Math.min(1, Math.max(0, (u - n - on) / 0.15)), s = n % 2 ? 'R' : 'L', a = Math.min(this.at('toes' + s, va).y - 0.012, this.at('foot' + s, vb).y - 0.058), b = this.sole(); return b + Math.min(0.035, a - b) * (1 - k * k * (3 - 2 * k));
+  }
+  // Running: `u` counts footfalls (left on the even ones). The foot that came down stays where it landed until `on` of the step is gone, while she passes over it;
+  // whatever that took is let go as it swings through. `u` null: nothing is held any more.
+  stride(st, dt, floor, u, on = Gymnast.ON) {
+    const n = u == null ? -1 : Math.floor(u), k = u == null ? 1 : u - n;
+    for (const s of 'LR') {
+      const f = (st[s] ??= { x: 0, y: 0, z: 0, n: -1, at: null }), toe = this.at('toes' + s), h = Math.min(this.at('foot' + s).y - .058, toe.y - .012) - floor;
+      if (n >= 0 && k < on && (n % 2 ? 'R' : 'L') === s) {
+        if (f.n !== n) { f.n = n; f.at = { x: toe.x + f.x, z: toe.z + f.z }; }
+        if (f.at) { const x = f.at.x - toe.x, z = f.at.z - toe.z, d = Math.hypot(x, z); if (d > .4) f.at = null; else { f.x = x; f.z = z; f.y += (-h - f.y) * (1 - Math.exp(-dt / .02)); } }
+      } else { f.at = null; f.n = -1; }
+      if (!f.at) { const e = Math.exp(-dt / .05), clear = n < 0 ? 0 : Math.max(0, .025 * Math.min(1, k / .2, (1 - k) / .2) - h); /* swinging through, it clears the floor */ f.x *= e; f.y += (clear - f.y) * (1 - Math.exp(-dt / (clear > f.y ? .012 : .05))); f.z *= e; }
+      if (Math.abs(f.x) + Math.abs(f.y) + Math.abs(f.z) > 1e-4) this.reach(s, false, V(f.x, f.y, f.z), .4);
+    }
+  }
   // The lowest point of the hands: the heel of the palm, the knuckles or the fingertips, whichever is pressing down.
   heel() { let y = 9; for (const s of 'LR') y = Math.min(y, this.at('hand' + s, va).y - 0.022, this.at('base3' + s, vb).y - 0.014, this.at('tip3' + s, va).y - 0.007); return y; }
   // The lowest point of the feet (soles, not ankle bones).
