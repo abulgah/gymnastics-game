@@ -16,6 +16,7 @@ export function play(e, v) {
 const tapes = {}; let want = null, muted = (() => { try { return localStorage.getItem('stl-quiet') === '1'; } catch { return false; } })(); const LOUD = { menu: 0.28, gym: 0.34, oaks: 0.32, arena: 0.34 };
 function fade() { let busy = false; for (const k in tapes) { const t = tapes[k], goal = k === want && !muted ? LOUD[k] ?? 0.3 : 0; if (goal && t.paused) t.play().catch(() => {}); t.volume = Math.max(0, Math.min(1, t.volume + Math.sign(goal - t.volume) * Math.min(0.02, Math.abs(goal - t.volume)))); if (!goal && t.volume === 0 && !t.paused) t.pause(); if (t.volume !== goal) busy = true; } if (busy) setTimeout(fade, 40); }
 export function music(k) { want = k; if (!tapes[k]) { const t = tapes[k] = new Audio(`assets/music/${k}.mp3`); t.loop = true; t.volume = 0; t.preload = 'auto'; } fade(); }
+export function still() { want = null; fade(); }
 export function quiet(v = !muted) { muted = v; try { localStorage.setItem('stl-quiet', v ? '1' : '0'); } catch { /* fine */ } fade(); return muted; } export const isQuiet = () => muted;
 // The beat of each track, measured from the recordings: seconds between the beats she can dance to, and where the first one falls.
 const BEATS = { gym: [60 / 67.5, 0.074], oaks: [60 / 103, 0.039], arena: [0.75, 0.227] };

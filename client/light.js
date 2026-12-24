@@ -1,13 +1,13 @@
 // Light that has bounced. tools/bake.mjs traces every lamp and window around the gym once and saves what arrives at each spot (client/assets/gym.light); here every surface, and she herself, looks up what reaches it from each side. Reflections come from pictures taken inside the room, and are slid so they line up with its walls.
 import * as THREE from 'three';
 const val = (value) => ({ value }), none = () => { const t = new THREE.Data3DTexture(new Uint16Array(4), 1, 1, 1); t.format = THREE.RGBAFormat; t.type = THREE.HalfFloatType; t.needsUpdate = true; return t; };
-export const LIT = { giR: val(none()), giG: val(none()), giB: val(none()), giMin: val(new THREE.Vector3()), giSpan: val(new THREE.Vector3(1, 1, 1)), giOn: val(0), giGain: val(1), boxMin: val(new THREE.Vector3()), boxMax: val(new THREE.Vector3()), boxAt: val(new THREE.Vector3()), boxOn: val(0) };
+export const LIT = { giR: val(none()), giG: val(none()), giB: val(none()), giMin: val(new THREE.Vector3()), giSpan: val(new THREE.Vector3(1, 1, 1)), giOn: val(0), giGain: val(1), boxMin: val(new THREE.Vector3()), boxMax: val(new THREE.Vector3()), boxAt: val(new THREE.Vector3()), boxOn: val(0), night: val(0), nightTo: val(0), lampAt: val(new THREE.Vector3(0, 7, 0)) };
 // What years of use look like (tools/surfaces.py): smudges, scratches and chalk dust, a metre or so square.
 const GRIT = { grit: val(null), litGain: val(1) }; export const LITGAIN = GRIT.litGain;
 export const lit = (s) => { if (!GRIT.grit.value) { const t = GRIT.grit.value = new THREE.TextureLoader().load('assets/grit.jpg'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; } Object.assign(s.uniforms, LIT, GRIT); };
 const K = THREE.ShaderChunk, swap = (k, a, b) => { if (!K[k].includes(a)) throw new Error('light.js: three.js changed ' + k); K[k] = K[k].replace(a, b); };
 swap('envmap_physical_pars_fragment', '#ifdef USE_ENVMAP', `
-uniform highp sampler3D giR, giG, giB; uniform vec3 giMin, giSpan, boxMin, boxMax, boxAt; uniform float giOn, giGain, boxOn;
+uniform highp sampler3D giR, giG, giB; uniform vec3 giMin, giSpan, boxMin, boxMax, boxAt; uniform float giOn, giGain, boxOn, night, nightTo; uniform vec3 lampAt;
 vec3 worldAt() { return cameraPosition - transpose(mat3(viewMatrix)) * vViewPosition; }
 vec3 bounced(vec3 n) { vec3 p = (worldAt() + n * .42 - giMin) / giSpan; vec4 k = vec4(1., n); vec4 r = texture(giR, p), g = texture(giG, p), b = texture(giB, p); return giGain * max(vec3(dot(r, k), dot(g, k), dot(b, k)), .12 * vec3(r.x, g.x, b.x)); }
 // Baked light doesn't know about bumps. The light in the air does: how much more or less of it a bump catches than the flat wall would.
@@ -69,6 +69,17 @@ for ( int i = 0; i < 12; i ++ ) { float low = 1. - textureGrad( roughnessMap, vM
 #define DEEPER 0.
 #endif
 ` + K.map_fragment;
+// One lamp in the dark (client/night.js). Whatever the room would have looked like turns to moonlight; the lamp is worked out here, with her shadow in it. Anything that shines red stays on: exit signs do.
+K.opaque_fragment = `
+#if defined( STANDARD ) && defined( USE_ENVMAP )
+if ( night > 0. ) { vec3 nw = worldAt(), nn = inverseTransformDirection( geometryNormal, viewMatrix ), nd = lampAt - nw; float nr = length( nd ), off = night * smoothstep( nightTo - .6, nightTo, 5.5 * floor( length( nw.xz - lampAt.xz ) / 5.5 ) + 5.5 ); nd /= nr; float ns = 1.;
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+{ DirectionalLightShadow q = directionalLightShadows[ 0 ]; if ( receiveShadow ) ns = getShadow( directionalShadowMap[ 0 ], q.shadowMapSize, q.shadowIntensity, q.shadowBias, q.shadowRadius, vDirectionalShadowCoord[ 0 ] ); }
+#endif
+float cone = smoothstep( .80, .955, nd.y ), low = length( nw.xz - lampAt.xz ); vec3 pool = vec3( 1., .78, .50 ) * ( 88. * cone * max( dot( nn, nd ), 0. ) * ns / ( nr * nr ) + .30 * exp( -low / 5.5 ) * ( .75 - .35 * nn.y ) );
+vec3 dark = outgoingLight * vec3( .034, .052, .094 ) + diffuseColor.rgb * pool * .3183 + totalEmissiveRadiance * step( totalEmissiveRadiance.b * 4., totalEmissiveRadiance.r ); outgoingLight = mix( outgoingLight, dark, off ); }
+#endif
+` + K.opaque_fragment;
 THREE.MeshStandardMaterial.prototype.onBeforeCompile = lit;
 export async function volume(file) {
   const b = await (await fetch(file)).arrayBuffer(), h = new Float32Array(b, 0, 9), [nx, ny, nz] = h, n = nx * ny * nz * 4, tex = (i) => { const t = new THREE.Data3DTexture(new Uint16Array(b, 36 + i * n * 2, n), nx, ny, nz); t.format = THREE.RGBAFormat; t.type = THREE.HalfFloatType; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; };

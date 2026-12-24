@@ -9,15 +9,15 @@ export class StoryUI {
   save() { this.career.save(); }
   // A new story, or carry on with the old one.
   start(name) { begin(this.c, name); this.save(); this.resume(); }
-  resume() { const s = this.c.story; if (!s) return this.name(); s.live = true; this.save(); return this.career.walk(s.beat === 0 ? undefined : beat(this.c)?.at === 'meets' ? 'meets' : undefined); }
-  roam() { if (this.c.story) this.c.story.live = false; this.save(); this.career.walk(); }
+  resume() { const s = this.c.story; if (!s) return this.name(); s.live = true; this.fresh = true; this.save(); return this.career.walk(s.beat === 0 ? undefined : beat(this.c)?.at === 'meets' ? 'meets' : undefined); }
+  roam() { this.fresh = true; if (this.c.story) this.c.story.live = false; this.save(); this.career.walk(); }
   // She's just come into the gym. What happens?
   async enter() {
-    const c = this.c; this.card(); if (!this.live) return; catchUp(c); const s = c.story;
+    const c = this.c, fresh = this.fresh, film = this.film, gone = () => document.body.dataset.mode !== 'hub'; this.fresh = false; this.card(); if (!this.live) { if (fresh && film) { await film.play(false, { small: 'Free roam', big: 'The gym’s yours', say: 'Try anything. Talk to people for dares.' }); if (!gone()) this.card(); } return; } catchUp(c); const s = c.story;
     if (s.ended) { const ch = CHAPTERS.find((x) => x.id === s.ended); s.ended = null; this.save(); await this.title('Chapter finished', ch.name, `+${REWARD} stars${ch.gift ? `. ${ch.gift.say}` : ''}`); if (finished(c)) return this.title('The end', 'Zero to hero', 'The gym’s yours. Go and play.'); }
-    if (document.body.dataset.mode !== 'hub') return; const b = beat(c); if (!b) return; if (s.beat === 0 && s.titled !== s.ch) { s.titled = s.ch; this.save(); await this.title(`Chapter ${s.ch + 1}`, chapter(c).name, chapter(c).line); if (document.body.dataset.mode !== 'hub') return; } if (b.scene && !b.to) this.scene(b); else this.card();
+    if (document.body.dataset.mode !== 'hub') return; const b = beat(c); if (!b) return; if (s.beat === 0 && s.titled !== s.ch) { s.titled = s.ch; this.save(); const T = { small: `Chapter ${s.ch + 1}`, big: chapter(c).name, say: chapter(c).line }, first = s.ch === 0; if (film) await film.play(first, T); else await this.title(T.small, T.big, T.say); if (gone()) return; if (first && film && !globalThis.__still) return this.scene(b, { L: lines(c, b).slice(1), at: 'dani' }); /* the film has already said the first line */ } else if (fresh && film) { const o = objective(c); await film.play(false, { small: `Chapter ${s.ch + 1}: ${chapter(c).name}`, big: o?.title ?? chapter(c).name, say: o?.how ?? '' }); if (gone()) return; } if (b.scene && !b.to) this.scene(b); else this.card();
   }
-  scene(b) { $('quest').hidden = true; this.hub.talk(lines(this.c, b), () => { const end = onward(this.c); if (end) this.c.story.ended = end.id; this.save(); this.enter(); }, { at: b.to, night: b.night, pick: (p) => { const t = choose(this.c, p); this.save(); return t; } }); }
+  scene(b, o = {}) { $('quest').hidden = true; this.hub.talk(o.L ?? lines(this.c, b), () => { const end = onward(this.c); if (end) this.c.story.ended = end.id; this.save(); this.enter(); }, { at: o.at ?? b.to, night: b.night, pick: (p) => { const t = choose(this.c, p); this.save(); return t; } }); }
   title(small, big, say) { const e = $('chapter'); if (globalThis.__still) return Promise.resolve(); e.replaceChildren(el('small', '', small), el('b', '', big), el('span', '', say)); e.hidden = false; sound.hit('cheer', 0.25); return new Promise((done) => { const stop = () => { clearTimeout(t); removeEventListener('keydown', stop); e.onclick = null; e.hidden = true; this.hub.wait = 0.3; done(); }, t = setTimeout(stop, 4200); setTimeout(() => { addEventListener('keydown', stop); e.onclick = stop; }, 500); }); }
   // The card in the corner: one thing to do.
   card() {
