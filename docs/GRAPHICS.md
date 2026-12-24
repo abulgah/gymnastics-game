@@ -21,8 +21,9 @@ The gymnast in the game now is built from MakeHuman's free body. She moves well,
 | Step | Now |
 |---|---|
 | Two gymnasts to choose from, teenagers, both invented | ✅ The owner picked the first: fair skin, freckles, auburn bun |
-| Clean pictures of her for modelling: whole body, face, both sides, back | 🔨 |
-| A detailed 3D head and body made from those pictures | ⬜ Uses Tripo credits, so it waits for the owner's yes |
+| Clean pictures of her for modelling: whole body, face, both sides, back | ✅ |
+| A detailed 3D head and body made from those pictures | ✅ Made in Tripo. Not in the game yet |
+| A skeleton in the body | ✅ Mixamo bone names. Tried in Blender in a split, straddle, squat and tuck. The head has none |
 | Fitted to the game's skeleton, so all 238 moves still work | ⬜ |
 | Blinking, looking around, smiling, worrying | ⬜ The current model has these; the new one must too |
 | Skin, hair, eye and leotard colors still changeable | ⬜ The same |
@@ -31,7 +32,9 @@ The gymnast in the game now is built from MakeHuman's free body. She moves well,
 
 How she was made: the pictures were drawn from a written description by FLUX.2 klein (Apache 2.0) on our own machine. She isn't based on any real person, and no photo was used. She wears a long-sleeved top and full-length leggings.
 
-To be fitted next, by Claude Code on the owner's computer: two adult models the owner made in Tripo, kept with fitting notes in the private repo `gymnastics-game-assets`, folder `tripo-gymnast`. The head is very good, and showed that a detailed head sits well on the game's body. The body has one painted-on skin with a yellow neck, so its leotard and skin color can't change.
+To be fitted next, by Claude Code on the owner's computer: her head and rigged body, with notes, in the private repo `gymnastics-game-assets`, folder `tripo-gymnast/teen`.
+
+Two earlier adult models are in the folder above it, for reference. That head is very good, and showed that a detailed head sits well on the game's body. The body has one painted-on skin with a yellow neck, so its leotard and skin color can't change.
 
 ## Where everything else stands
 
