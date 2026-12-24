@@ -15,7 +15,7 @@ const IN = [
   { d: 2.8, who: 'dani', alone: true, cam: (u) => [at([-3.9, 1.35, -4.7], [-3.6, 1.4, -5], u), V(-1.7, 1.28, -2.3), 32] },
   { d: 3.6, z: [12.4, 9.1, 0], play: true, cam: (u, z) => [at([X + 1.15, 0.34, 0], [X + 0.6, 0.9, 0], u).setZ(z + 1.75), V(X, 0.62 + 0.4 * u, z - 0.6), 42] } ];
 // The very first time it's a real film (tools/opening.py), not the game's own pictures. If it won't play, the scene above is shown instead. Times are in seconds.
-const REEL = { src: 'assets/opening.mp4', cues: [[0.9, 'cap', 'Aiken, South Carolina. Nine at night.'], [3.3], [4.2, 'cap', 'One light is still on.'], [6.9], [19.5, 'title']] };
+const REEL = { src: 'assets/opening.mp4', cues: [[0.9, 'cap', 'Aiken, South Carolina. Nine at night.'], [3.3], [4.2, 'cap', 'One light is still on.'], [6.6], [11, 'title']] };
 export class Opening {
   constructor(hub, night) { Object.assign(this, { hub, night }); hub.night = night; addEventListener('keydown', (e) => { if (hub.film && !e.repeat) this.skip(); }); addEventListener('pointerdown', () => { if (hub.film) this.skip(); }); }
   // `words`: { small, big, say }. Resolves when she's yours.
