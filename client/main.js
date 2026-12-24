@@ -106,7 +106,7 @@ const form = new Form(girl); let doll = null, was = null, wasDt = 0.016, thud = 
 function draw(f) {
   if (f.froze) return girl.thaw(f.froze, 1); girl.set(f.pose); girl.place(f.x, f.y, f.z, Math.PI / 2, f.angle, f.twist);
   if (f.foot != null) { f.y += f.foot - girl.sole(); girl.place(f.x, f.y, f.z, Math.PI / 2, f.angle, f.twist); }
-  if (f.hand) { const l = girl.at('handL'), r = girl.at('handR'), [[hx, hy], k] = f.hand; f.x += (hx - (l.x + r.x) / 2) * k; f.y += (hy + 0.05 - Math.min(l.y, r.y)) * k; girl.place(f.x, f.y, f.z, Math.PI / 2, f.angle, f.twist); }
+  if (f.hand) { const l = girl.at('handL'), r = girl.at('handR'), [[hx, hy], k] = f.hand; f.x += (hx - (l.x + r.x) / 2) * k; f.y += (TABLE.y - girl.heel()) * k; girl.place(f.x, f.y, f.z, Math.PI / 2, f.angle, f.twist); }
 }
 // The camera behaves like television: ahead of her on the runway, side-on for the flight, round to the front for the landing.
 const eye = V(-RUN - 4, 1.9, 4), look = V(-RUN + 2, 1, 0); let fov = 38, shake = 0;

@@ -20,6 +20,7 @@ All clips are shortened; some are layered or slowed.
 
 ## Models, textures and light
 - The gymnast is built by `tools/gymnast.py` from the [MakeHuman](https://github.com/makehumancommunity/makehuman) base body and its face and expression shapes, CC0 1.0. Her skin, hair, brow, lash and eye pictures start from MakeHuman's own (CC0 1.0, from Ubuntu's `makehuman-data` package) and are reworked by `tools/skin.py`. She isn't based on any real person.
+- The player's own gymnast (`client/models/athlete.glb`, `head_*` and `body_*` in `client/assets/girl`) was generated from a written description in [Tripo Studio](https://www.tripo3d.ai) and fitted to our skeleton and expressions by `tools/athlete`. She is an invented adult, not based on any real person. Everyone else is still the MakeHuman gymnast above.
 - [Poly Haven](https://polyhaven.com), CC0 1.0: wrestling_gym (light), wood_floor, terry_cloth, fabric_leather_02, sunny_vondelpark (the park and its light).
 - The horse is [Hunt Museum - Horse Outside](https://sketchfab.com/3d-models/1cd8a30ce7594f369fbf7f68fc336f02) by The Hunt Museum, CC0 1.0, simplified and repainted.
 - Lettering: [Barlow Condensed](https://github.com/jpt/barlow) by The Barlow Project Authors, SIL Open Font License (`client/assets/fonts/OFL.txt`).
