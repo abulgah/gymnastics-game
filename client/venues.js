@@ -31,8 +31,23 @@ export async function oaks(renderer) {
 export async function arena(renderer, { name, place, floor = '#2f59b5', edge = '#f4f6fa', glow = '#4d8dff', seats = '#1b2745' }) {
   const root = new THREE.Group(), add = adder(root), env = await envMap(renderer, 'wrestling_gym.hdr'), dark = std('#0c0e14', { roughness: 0.9 }); add(new THREE.PlaneGeometry(90, 90), polish(std('#10131a', { roughness: 0.2, metalness: 0.2 }), 0.32), C[0], 0, C[1], { r: [-Math.PI / 2, 0, 0], cast: false }); mat(add, floor, edge); add(box(14.6, 0.05, 14.6, 0.02), std(new THREE.Color(glow).multiplyScalar(0.3), { emissive: glow, emissiveIntensity: 0.22 }), C[0], 0.02, C[1], { cast: false });
   // Stands and people. Three draws for the whole crowd.
-  const waves = [], n0 = (a) => a.length, spots = [], rnd = ((a) => () => (a = (a * 16807) % 2147483647) / 2147483647)(977), stand = (cx, cz, turn, len, rows) => { const g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = turn; root.add(g); const a2 = adder(g); for (let r = 0; r < rows; r++) { a2(new THREE.BoxGeometry(len, 0.42, 0.95), std(r % 2 ? seats : '#141a2c'), 0, 1.1 + r * 0.42, -r * 0.92, { cast: false }); for (let i = 0; i < len / 0.6; i++) if (rnd() < 0.86) spots.push(new THREE.Vector3(-len / 2 + 0.3 + i * 0.6 + (rnd() - 0.5) * 0.12, 1.31 + r * 0.42, -r * 0.92 + 0.05).applyAxisAngle(new THREE.Vector3(0, 1, 0), turn).add(g.position), turn + (rnd() - 0.5) * 0.5); } a2(new THREE.BoxGeometry(len, 1.1, 0.12), dark, 0, 0.55, 0.52, { cast: false }); return g; };
+  const shells=[];
+  const waves = [], n0 = (a) => a.length, spots = [], rnd = ((a) => () => (a = (a * 16807) % 2147483647) / 2147483647)(977), stand = (cx, cz, turn, len, rows) => { const g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = turn; root.add(g); const a2 = adder(g); for (let r = 0; r < rows; r++) { a2(new THREE.BoxGeometry(len, 0.42, 0.95), std(r % 2 ? seats : '#141a2c'), 0, 1.1 + r * 0.42, -r * 0.92, { cast: false }); for (let i = 0; i < len / 0.6; i++) {
+      const at = new THREE.Vector3(-len/2+.3+i*.6,1.31+r*.42,-r*.92)
+        .applyAxisAngle(new THREE.Vector3(0,1,0),turn).add(g.position);
+      shells.push(new THREE.Matrix4().makeRotationY(turn).setPosition(at));
+      if (rnd() < 0.86) spots.push(new THREE.Vector3(-len / 2 + 0.3 + i * 0.6 + (rnd() - 0.5) * 0.12, 1.31 + r * 0.42, -r * 0.92 + 0.05).applyAxisAngle(new THREE.Vector3(0, 1, 0), turn).add(g.position), turn + (rnd() - 0.5) * 0.5); } } a2(new THREE.BoxGeometry(len, 1.1, 0.12), dark, 0, 0.55, 0.52, { cast: false }); return g; };
   stand(C[0], C[1] - 13, 0, 46, 11); stand(C[0] - 13, C[1], Math.PI / 2, 40, 11); stand(C[0] + 22, C[1], -Math.PI / 2, 40, 8); stand(C[0], C[1] + 22, Math.PI, 46, 8);
+  // Reuse the same curved seat profile in every bank, including empty places.
+  const back = new THREE.PlaneGeometry(.49,.52,4,1);
+  const pos = back.attributes.position;
+  for(let i=0;i<pos.count;i++) pos.setZ(i,pos.getX(i)**2*1.4);
+  back.rotateX(-.13).translate(0,.25,-.22);
+  back.computeVertexNormals();
+  const seat = new THREE.PlaneGeometry(.49,.43).rotateX(-Math.PI/2).translate(0,.012,.015);
+  const chairs = new THREE.InstancedMesh(mergeGeometries([seat,back]),std(seats,{side:THREE.DoubleSide,roughness:.42}),shells.length);
+  shells.forEach((m,i)=>chairs.setMatrixAt(i,m));
+  root.add(chairs);
   const cap = (r, l, x, y, z, rx = 0) => { const g = new THREE.CapsuleGeometry(r, l, r > 0.1 ? 2 : 1, r > 0.1 ? 8 : 5); g.rotateX(rx); g.translate(x, y, z); return g; }, ball = (r, x, y, z, sy = 1) => { const g = new THREE.SphereGeometry(r, 8, 6); g.scale(0.88, sy, 1); g.translate(x, y, z); return g; }, u = { uT: { value: 0 }, uUp: { value: 0 } };
   const alive = () => { const m = std('#fff', { roughness: 0.9 }); m.onBeforeCompile = (s) => { lit(s); Object.assign(s.uniforms, u); s.vertexShader = 'uniform float uT,uUp;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat ph=instanceMatrix[3].x*3.7+instanceMatrix[3].z*2.3; float mood=fract(ph*.37), fan=step(.72,mood); transformed.x+=sin(uT*(.5+mood)+ph)*.03*transformed.y; transformed.z+=sin(uT*.31+ph*2.)*.02*transformed.y; float up=max(uUp,fan*.55*smoothstep(.72,1.,sin(uT*.21+ph))); transformed.y+=uUp*step(.35,mood)*(.16+abs(sin(uT*6.5+ph))*.16); if(abs(position.x)>.2){ float s=sign(position.x); transformed.y+=up*(.3+.1*sin(uT*8.+ph)); transformed.x-=s*up*(.05+.09*abs(sin(uT*9.+ph))); transformed.z+=up*.12; }'); }; return m; };
   const parts = [[mergeGeometries([cap(0.17, 0.3, 0, 0.32, 0), cap(0.055, 0.3, -0.24, 0.3, 0.07, 0.4), cap(0.055, 0.3, 0.24, 0.3, 0.07, 0.4)]), ['#6d2a34', '#33476d', '#b9b4a8', '#2c3038', '#46604f', '#94743f', '#4d4560', '#7c828b', '#8a5146', '#1f2937', '#d8d5cc']], [ball(0.115, 0, 0.72, 0.01, 1.18), ['#f0c6a4', '#d9a37c', '#a8714d', '#6f4630', '#8a5a3d']], [ball(0.125, 0, 0.76, -0.02, 1.02), ['#2a1c14', '#4a2f1d', '#7a5432', '#16120f', '#9b8f86', '#b88a4c']]];

@@ -1,3 +1,5 @@
+import {canvas,stuff} from './gym.js';
+import {installRack} from './studio.js';
 // The conditioning corner filling up: what the gym fund has bought so far, along the back of the corner. Each tier adds to the last.
 // And the weights round her ankles. Where the solid things stand is in shared/hub.js (GEAR_AT).
 import * as THREE from 'three'; import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'; import { words } from './rooms.js';
@@ -10,7 +12,31 @@ export function gearKit() {
   const root = new THREE.Group(), T = [tier(), tier(), tier(), tier()]; root.userData.tiers = T.map((t) => t.g); for (const t of T) root.add(t.g); T[0].g.position.x = 9.9; let { add } = T[0];
   // 1.5x: dumbbells on a rack, two boxes to jump on, medicine balls.
   for (const y of [0.36, 0.72]) { add(box(1.3, 0.04, 0.32), frame, 0, y, 0, [0.16, 0, 0]); for (let i = 0; i < 5; i++) { const x = -0.5 + i * 0.25, r = 0.05 + i * 0.006; add(cyl(0.014, 0.2, 12), steel, x, y + 0.08, 0, [HALF, 0, 0]); for (const s of [-1, 1]) add(cyl(r, 0.07, 6), rubber, x, y + 0.08, s * 0.1, [HALF, 0, 0]); } } for (const s of [-0.62, 0.62]) add(box(0.06, 0.84, 0.36), frame, s, 0.42, 0);
-  add(box(0.7, 0.45, 0.6), wood, 1.35, 0.225, 0); add(box(0.6, 0.3, 0.5), wood, 1.35, 0.6, 0); for (const [x, z, r, m] of [[2.0, -0.1, 0.17, red], [2.0, 0.28, 0.14, blue], [2.36, 0.05, 0.12, rubber]]) add(new THREE.SphereGeometry(r, 28, 20), m, x, r, z);
+  installRack(T[0].g, [...T[0].g.children]);
+  // Reinforced training blocks, printed on the aisle side only.
+  const padded=(w,h,d,y,color,accent)=>{
+    const cover=stuff('fabric_leather_02',[1.6,1.2],{plain:true,mat:{color,roughness:.64}});
+    add(box(w,h,d,.032),cover,1.35,y,0);
+    const map=canvas(512,320,(g,W,H)=>{
+      g.strokeStyle=accent; g.lineWidth=7;
+      g.beginPath(); g.roundRect(6,8,W-12,H-16,22); g.stroke();
+      g.setLineDash([5,4]); g.lineWidth=2; g.strokeStyle='#f4f5ef';
+      g.beginPath(); g.roundRect(17,19,W-34,H-38,16); g.stroke();
+      g.fillStyle=accent;g.fillRect(48,48,12,H-96);
+      g.fillStyle='#f4f5ef';g.font='italic 900 155px Barlow, sans-serif';
+      g.fillText(String(Math.round(h*100)),88,225);
+      g.font='italic 900 46px Barlow, sans-serif';g.fillText('CM',264,224);
+      g.fillStyle='#101722';g.beginPath();g.roundRect(350,123,118,60,25);g.fill();
+      g.strokeStyle=accent;g.setLineDash([]);g.stroke();
+    });
+    add(new THREE.PlaneGeometry(w-.055,h-.055),new THREE.MeshStandardMaterial({map,alphaTest:.45,roughness:.7}),1.35,y,d/2+.001);
+  };
+  padded(.7,.45,.6,.225,'#193353','#edaf52');
+  padded(.6,.30,.5,.6,'#215471','#9adfea');
+  for(const [x,z,r,m] of [[2,-.1,.17,red],[2,.28,.14,blue],[2.36,.05,.12,rubber]]){
+    add(new THREE.SphereGeometry(r,28,20),m,x,r,z);
+    add(new THREE.TorusGeometry(r,.004,6,32),frame,x,r,z,[HALF,0,.22]);
+  }
   // 2x: the rig. Posts, a pull-up bar, rings on straps, bands.
   ({ add } = T[1]); for (const x of [3.0, 5.2]) for (const z of [-0.3, 0.75]) add(box(0.08, 2.7, 0.08, 0.006), red, x, 1.35, z); for (const z of [-0.3, 0.75]) { add(box(2.3, 0.08, 0.08, 0.006), red, 4.1, 2.66, z); add(cyl(0.017, 2.2, 16), steel, 4.1, 2.3, z, [0, 0, HALF]); } for (const x of [3.0, 5.2]) for (const y of [0.2, 2.66]) add(box(0.07, 0.07, 1.05, 0.006), red, x, y, 0.22);
   for (const x of [3.85, 4.35]) { add(box(0.03, 0.95, 0.004, 0.001), rubber, x, 2.16, 0.22); add(new THREE.TorusGeometry(0.105, 0.015, 14, 40), wood, x, 1.6, 0.22); } add(box(0.5, 0.04, 0.04, 0.004), red, 4.1, 2.64, 0.22); for (const [i, m] of [red, blue, gold].entries()) { const b = add(new THREE.TorusGeometry(0.2, 0.013, 8, 32), m, 5.2, 1.2, 0.02 + i * 0.16, [0, HALF, 0]); b.scale.set(0.45, 1.5, 1); }

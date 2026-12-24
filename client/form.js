@@ -13,9 +13,9 @@ export class Form {
     const n = d[0].clone().cross(d[1]).normalize(); for (const [i, s] of [[0, 'L'], [1, 'R']]) { const q = Q().setFromAxisAngle(n, (i ? 1 : -1) * more * 0.5 * D); g.b['leg' + s].quaternion.premultiply(q); g.b['seat' + s].quaternion.premultiply(q.slerp(Q(), 0.5)); } g.root.updateMatrixWorld(true); return true;
   }
   // `floor`: height of what's under her. `free`: this is a moment when form counts (not running, standing or landing). `id`: the move.
-  step(dt, { floor, free, id = '' }) {
+  step(dt, { floor, free, id = '', line = 1 }) {
     const g = this.g; let did = this.on && free && SPLIT.test(id) && this.split(); for (const s of 'LR') {
-      const h = Math.min(g.b['toes' + s].matrixWorld.elements[13], g.b['foot' + s].matrixWorld.elements[13] - 0.05) - floor, was = this.h[s] ?? h, v = dt > 0 ? (h - was) / dt : 0; this.h[s] = h; if (v < -0.4 && h + v * 0.12 < 0.07) this.down[s] = true; else if (v > 0.25 || !free) this.down[s] = false; const up = free && h > 0.07 && !this.down[s]; this.w[s] += Math.max(-dt / 0.075, Math.min(dt / 0.09, (up ? 1 : 0) - this.w[s])); const w = ease(this.w[s]); if (w < 0.004 || !this.on) continue; did = true;
+      const h = Math.min(g.b['toes' + s].matrixWorld.elements[13], g.b['foot' + s].matrixWorld.elements[13] - 0.05) - floor, was = this.h[s] ?? h, v = dt > 0 ? (h - was) / dt : 0; this.h[s] = h; if (v < -0.4 && h + v * 0.12 < 0.07) this.down[s] = true; else if (v > 0.25 || !free) this.down[s] = false; const up = free && h > 0.07 && !this.down[s]; this.w[s] += Math.max(-dt / 0.075, Math.min(dt / 0.09, (up ? 1 : 0) - this.w[s])); const w = ease(this.w[s]) * (.58 + .42 * clamp(line)); if (w < 0.004 || !this.on) continue; did = true;
       const L = this.line[s], shin = g.b['shin' + s].quaternion, foot = g.b['foot' + s].quaternion, r = this.read(s); if (!BENT.test(id)) shin.slerp(L.knee, w * (1 - ease((r.knee - LOCK[0]) / (LOCK[1] - LOCK[0])))); if (r.toe < POINT) foot.slerp(L.point, w); g.b['toes' + s].quaternion.slerp(L.toe, w);
     } if (did) g.root.updateMatrixWorld(true);
   }

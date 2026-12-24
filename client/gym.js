@@ -1,3 +1,5 @@
+import { studio, batchFixtures } from './studio.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // Aiken Gymnastics: a small-town club. Everything stands where the rules in shared/vault.js say it does (the board is x = 0).
 import { mirror } from './post.js'; import * as THREE from 'three'; import { RGBELoader } from 'three/addons/loaders/RGBELoader.js'; import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { MAT, RUN, TABLE } from '/shared/vault.js'; import { furnish } from './rooms.js'; import { lit, volume } from './light.js';
@@ -60,21 +62,7 @@ function daylight(material, wall = false, { gloss = 0, pile = false } = {}) {
   return material;
 }
 
-function clubSign(g,w,h) {
-  const ink = g.createLinearGradient(0,0,0,h);
-  ink.addColorStop(0,'#203e79'); ink.addColorStop(1,'#091939');
-  g.fillStyle=ink; g.fillRect(0,0,w,h);
-  g.strokeStyle='#ecc366'; g.lineWidth=5; g.strokeRect(12,12,w-24,h-24);
-  g.textAlign='center'; g.fillStyle='#fff8e7'; g.font='bold 137px Georgia';
-  g.fillText('AIKEN GYMNASTICS',w/2,156,1500);
-  g.fillStyle='#ecc366'; g.font='bold 36px sans-serif';
-  g.fillText('A I K E N     /     S O U T H   C A R O L I N A',w/2,215);
-  for(const x of [151,w-151]){
-    g.beginPath(); g.arc(x,128,83,0,Math.PI*2); g.stroke();
-    g.font='bold 145px Georgia'; g.fillText('A',x,175);
-    for(const side of [-1,1]) g.fillRect(x+side*86-29,126,58,4);
-  }
-}
+
 
 // Thin contact shadows below static equipment. Keep them off the collision meshes.
 function contacts(add) {
@@ -158,9 +146,7 @@ export async function buildGym(renderer) {
   contacts(add);
   add(box(50,.095,.14), steel, cx,1.97,back+.07,{cast:false});
   add(box(50,.055,.12), hide, cx,2.08,back+.06,{cast:false});
-  const sign = canvas(2048,256,clubSign);
-  add(box(11.12,1.48,.12),dark,3,3.55,back+.07,{cast:false});
-  add(new THREE.PlaneGeometry(11, 1.38), new THREE.MeshStandardMaterial({ map: sign, roughness: 0.8 }), 3, 3.55, back + 0.135, { cast: false });
+  await studio(scene, canvas, stuff('wood_floor', [1,3], {mat:{color:'#c99467',roughness:.55}}));
   ['STATE 2019', 'REGIONALS 2021', 'STATE 2023', 'TEAM SPIRIT 2024', 'STATE 2025'].forEach((t, i) => { const [a, b] = t.split(/ (?=\d)/), m = canvas(256, 400, (g, w, h) => { g.fillStyle = ['#7c1f2b', '#1b2f6b', '#1f5a46'][i % 3]; g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0); g.lineTo(w, h - 60); g.lineTo(w / 2, h); g.lineTo(0, h - 60); g.fill(); g.save(); g.translate(10,10); g.scale(.92,.93);
     g.strokeStyle='#f6ce71'; g.lineWidth=5; g.stroke(); g.restore();
     g.fillStyle='#eec763'; g.textAlign='center'; g.font='bold 25px Georgia'; g.fillText('A I K E N', w/2,62);
@@ -171,6 +157,6 @@ export async function buildGym(renderer) {
   for (const mesh of scene.children) {
     if (mesh.isMesh && mesh.position.x < -3 && mesh.position.z < -4 && mesh.position.y < .2 && mesh.material.isMeshStandardMaterial)
       daylight(mesh.material);
-  } shafts(scene, cx, W, back); const wave = banners; return { root: scene, volume: bare ? null : await volume('assets/gym.light'), room: bare ? null : { min: [-31, 0, -18.5], max: [19, 8.2, 8.5], at: [-6, 2.4, -5], power: 1 }, gain: 13, env: shine, envPower: 0.42, turn: 0, bg: new THREE.Color('#1a1d22'), exposure: 1.35, board: top, ply, tableTop, key, tick(dt) { wave.value += dt; } };
+  } batchFixtures(scene, mergeGeometries); batchFixtures(board, mergeGeometries); shafts(scene, cx, W, back); const wave = banners; return { root: scene, volume: bare ? null : await volume('assets/gym.light'), room: bare ? null : { min: [-31, 0, -18.5], max: [19, 8.2, 8.5], at: [-6, 2.4, -5], power: 1 }, gain: 13, env: shine, envPower: 0.42, turn: 0, bg: new THREE.Color('#1a1d22'), exposure: 1.35, board: top, ply, tableTop, key, tick(dt) { wave.value += dt; } };
 }
 
