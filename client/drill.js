@@ -16,7 +16,7 @@ export class DrillPlay extends FloorPlay {
   help() { return ''; }
   eyes() { const h = this.id === 'rope' ? 1.5 : 0.95; this.eye.set(C[0] + 4, h, C[1] - 1.4); this.sight.set(C[0], 0.6, C[1]); this.side = 1; }
   shot(dt) {
-    const f = this.f, last = this.last, soft = (q, s) => (last?.pose ? mix(last.pose, q, 1 - Math.exp(-dt / s)) : q), o = { x: C[0], z: C[1], y: 0.8, angle: 0, twist: 0, spin: 0, turn: 0, phase: 'drill', drill: this.id, foot: null }, shake = Math.sin(f.clock * 31) * clamp(f.tired * 1.4 - 0.5) * 1.5;
+    const f = this.f, last = this.last, soft = (q, s) => (last?.pose ? mix(last.pose, q, 1 - Math.exp(-dt / s)) : q), o = { x: C[0], z: C[1], y: 0.8, angle: 0, twist: 0, spin: 0, turn: 0, phase: 'drill', drill: this.id, foot: null }, calm = f.phase === 'rested' ? 1 - ease(f.t / 0.4) : 1, /* once she's stopped, she's still */ shake = Math.sin(f.clock * 31) * clamp(f.tired * 1.4 - 0.5) * 1.5 * calm;
     if (this.id === 'pushups') { const down = f.phase === 'rested' ? Math.max(f.d, ease(f.t / 0.8)) : f.d; o.bend = ease(down * 0.96 + 0.02) * 0.985; o.pose = pose({ ...PLANK, curl: 4 - 9 * clamp(f.tired * 1.6 - 0.8) + shake, head: -10 - 6 * o.bend }); return o; }
     if (this.id === 'hollow') { const h = f.phase === 'rested' ? f.h * (1 - ease(f.t / 0.7)) : f.h; o.pose = soft(h < 0.5 ? mix(SAG, HOLLOW, ease(h * 2)) : mix(HOLLOW, HIGH, ease(h * 2 - 1)), 0.05); o.pose.hipL += shake * 1.4; o.pose.hipR -= shake; o.pose.curl += shake; return o; }
     // Hand over hand: the low hand reaches past the high one, then she pulls and her knees come up with it.
