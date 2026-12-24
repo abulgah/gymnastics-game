@@ -17,7 +17,7 @@ export class Nature {
     // Small corrections, three slow waves that never line up. `sway` says how much: 0 when she's holding on to something.
     const up = Math.min(this.at.L.y, this.at.R.y) - Math.min(g.at('footL').y, g.at('footR').y), k = (g.sway ?? 0) * smooth(up, 0.35, 0.75); /* none with her hands on the floor */ if (k > 0) { const t = this.t, x = 0.5 * Math.sin(t * 1.31) + 0.32 * Math.sin(t * 2.17 + 1) + 0.2 * Math.sin(t * 4.6 + 2), z = 0.5 * Math.sin(t * 0.93 + 4) + 0.3 * Math.sin(t * 1.77) + 0.16 * Math.sin(t * 5.3), br = Math.sin(t * 1.9); b.spine.quaternion.multiply(q1.setFromEuler(E.set((0.5 * x) * k * D, 0, 0.75 * z * k * D))); b.chest.quaternion.multiply(q1.setFromEuler(E.set((-0.7 * br - 0.3 * x) * k * D, 0.6 * z * k * D, -0.5 * z * k * D))); }
     for (const [n, by, late, most, s] of TRAIL) {
-      const w = spin[by], l = this.lag[n], f = s ? this.free[s] : 1; a.set(0, 0, 0); if (w && !cut) { a.copy(w).multiplyScalar(-late * f); const m = a.length() / D; if (m > 1e-4) a.multiplyScalar((most * Math.tanh(m / most)) / m); } l.lerp(a, 1 - Math.exp(-dt / 0.028)); const r = l.length(); if (r < 1e-4) continue;
+      const w = spin[by], l = this.lag[n], f = s ? this.free[s] * (1 - 0.6 * (g.easy ?? 0)) : 1; a.set(0, 0, 0); if (w && !cut) { a.copy(w).multiplyScalar(-late * f); const m = a.length() / D; if (m > 1e-4) a.multiplyScalar((most * Math.tanh(m / most)) / m); } l.lerp(a, 1 - Math.exp(-dt / 0.028)); const r = l.length(); if (r < 1e-4) continue;
       const up = b[n].parent.getWorldQuaternion(q2); a.copy(l).normalize().applyQuaternion(q1.copy(up).invert()); b[n].quaternion.premultiply(q1.setFromAxisAngle(a, r));
     }
     for (const n of ALL) this.out[n].copy(b[n].quaternion); g.root.updateMatrixWorld(true);

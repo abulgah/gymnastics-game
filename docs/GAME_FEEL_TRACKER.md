@@ -130,3 +130,11 @@ Check off verified items and append a row after each implementation session. Inc
 |---|---|---|---|---|
 | 2026-12-24 | Planning | Branch review complete | d4cef22 and f9d7ca7 | Retest owner feedback (A) |
 | 2026-12-24 | SAM 3D Body | Started locally, validation pending | Owner report and connected pass 959a596 | Locate local outputs and compare one pass |
+| 2026-12-24 | Stumble after a front handspring (A) | Fixed | ac2d218. 7,500 random-input runs: no freezes; back to a calm stand within 3.5 s on floor, 3.9 s on beam, 3.3 s on bars | Owner playtest |
+| 2026-12-24 | Owner feedback retest (A) | Partly done | Stumble recovery checked, see above | Still to retest: layout against pike, beam turn, failed hold, rope climb, teammate stretch |
+| 2026-12-24 | Career opening | Done | e718f8e | Owner playtest |
+| 2026-12-24 | Easy moves: kick, handstand, cartwheel, needle | Done | 5a8681d | Front handspring, arabesque, walkovers, rolls, pullover |
+| 2026-12-24 | SAM 3D Body pilot | Working locally | Front aerial in 4df6322. Planted-foot slip in tested moves went from 7-26 cm to 1.6 cm or less | Use the other captures for jumps, leaps and the back tuck |
+| 2026-12-24 | Hands, presenting pose, follow-through and balance | Done | 20c44c1. 4,500 random frames without bad values | Owner playtest |
+| 2026-12-24 | Automatic preps and finishes, relaxed hands when running | Done | client/flair.js. Run-up timing and knee lift measured from film; finishes modelled on the same routine and known technique. Drawing only, so rules and controls are unchanged. 121 tests pass; 16,000 random frames without bad values | Owner playtest |
+| 2026-12-24 | Body parts dip under the floor for a few frames in some falls | Open | Seen in seeded random play, and in 20c44c1 as well, so not new. Up to 28 cm | Keep hands, head and feet above the mat in falls |
