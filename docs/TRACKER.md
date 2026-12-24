@@ -1,8 +1,8 @@
 # Tracker
 
-23 December 2026. ✅ built, tested, and looked at on screen · ⬜ to do · 👀 needs a person to play it. The plan behind it: [PLAN.md](PLAN.md).
+24 December 2026. ✅ built, tested, and looked at on screen · 🔨 partly there · ⬜ to do · 👀 needs a person to play it. The plan behind it: [PLAN.md](PLAN.md). What it should look like and how close it is: [GRAPHICS.md](GRAPHICS.md).
 
-**Played once by a person so far.** They found it very hard, never got a vault trick, and couldn't turn round on the beam. The lessons, move list, new vaults and easier beam came from that, and **nobody has played those yet**. Difficulty numbers come from simulated players. Speed on a real laptop or phone hasn't been measured.
+**Played by the owner, twice.** The first time they found it very hard, never got a vault trick, and couldn't turn round on the beam. The lessons, move list, new vaults and easier beam came from that. The second time they found a freeze on floor, a layout that was really a pike, a confusing key on the beam, limbs that kept moving after a failed hold, a rope that ran through her, and a teammate's bad stretch. All are fixed; **nobody has played it since**. Difficulty numbers come from simulated players. Speed on a real laptop or phone hasn't been measured.
 
 ## 1 · The events
 - ✅ **Floor:** the whole 12 × 12 m mat, any direction, any number of passes. Tumbling, leaps, turns and dance
@@ -44,10 +44,12 @@
 - ✅ A real recorded walk, which breaks into a jog if she keeps going
 
 ## 4 · Her
-- ✅ A new face with lashes and brows made of hairs; eyes that look around and blink; she smiles, grins, worries, concentrates and looks surprised
+- 🔨 **A new base model.** The owner picked her from two pictures on 24 December. See [GRAPHICS.md](GRAPHICS.md)
+- ✅ The face in the game now: lashes and brows made of hairs; eyes that look around and blink; she smiles, grins, worries, concentrates and looks surprised
 - ✅ Combed hair in a bun, ponytail or braid. The ponytail and braid swing when she flips
-- ✅ Real skin detail for every skin tone, soft light on skin, a natural hairline, a full ponytail, and about 2,400 cut crystals that show or hide with the leotard's pattern
+- ✅ Real skin detail for every skin tone, soft light on skin, a full ponytail, and about 2,400 cut crystals that show or hide with the leotard's pattern
 - ✅ Make her your own in the Locker: eight face sliders, eye, skin and hair color, freckles, scrunchie. Drag to turn her round. Nothing leaves the device
+- ⬜ Her hairline is a hard edge and the bun reads like a cap up close; her face is plain. The new model replaces both
 - 👀 Does she look right to a real gymnast? Is the Locker fun?
 - ✅ Jointed fingers, and forearms that twist. On the bars she holds the bar in her palm
 - ✅ Four leotard patterns with crystals and trim
@@ -67,7 +69,8 @@
 ## 5 · Looks and cameras
 - ✅ Front menu, HUD, seven arenas in their own colors
 - ✅ Indirect light, contact shadows, reflections on the equipment, spring-floor texture
-- ✅ Moving crowds, light beams, banners and flags that move
+- 🔨 Crowds move and clap, but are made of simple shapes
+- ✅ Light beams, banners and flags that move
 - ✅ Meet introductions, automatic replay angles, close-ups after a stick, broadcast score graphics, photo mode
 - ✅ Automatic graphics step down by themselves when the game runs slowly
 - ⬜ Frame rate measured on a real laptop and phone (there's a Fast setting in Options)

@@ -78,7 +78,7 @@ Sources are at the end.
 
 ## Looks
 
-Semi-realistic, in small rooms, so nearly everything goes into the gymnast, the light and the movement.
+Realistic, crisp and clean, in small rooms, so nearly everything goes into the gymnast, the light and the movement. The goals in detail, and where each one stands: [GRAPHICS.md](GRAPHICS.md).
 - **Equipment you'd recognise:** sprung floor with its white border, vault table and springboard, beam, uneven bars with cables, chalk bowl, foam pit, crash mats.
 - **Movement:** recorded motion on the ground (Carnegie Mellon's free library has real cartwheels, handsprings, flips and a gymnast's leaps), real physics in the air, and hands and feet pinned to whatever they touch.
 - **Camera:** follows like TV coverage, dips on the punch, widens in the air, settles for the landing and moves in for a stuck one. Meets open with the hall and her chalking up; after each routine her best skill plays twice from different cameras, then the score. Photo mode (P) stops time anywhere.
