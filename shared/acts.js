@@ -8,6 +8,7 @@ const A = (name, kind, time, worth, pays, more = {}) => ({ name, kind, time, wor
 export const ACTS = {
   kick: A('High kick', 'dance', 1.2, 1, 0.1),
   arabesque: A('Arabesque', 'dance', 1.7, 1, 0.1),
+  attitude: A('Attitude', 'dance', 1.7, 1, 0.1),
   needle: A('Needle scale', 'dance', 1.9, 2, 0.2),
   illusion: A('Illusion turn', 'dance', 1.5, 2, 0.3, { spins: 1 }),
   fwdroll: A('Forward roll', 'acro', 1.4, 1, 0.1),
@@ -20,6 +21,7 @@ export const ACTS = {
   handstand: A('Handstand', 'acro', 2.3, 1, 0.2),
   leap: A('Split leap', 'leap', 0.95, 2, 0.2, { split: true }),
   jete: A('Grand jete', 'leap', 0.95, 2, 0.2, { split: true }),
+  tour: A('Tour jete', 'leap', 1.15, 2, 0.2, { split: true, half: true }),
   cat: A('Cat leap', 'leap', 0.9, 1, 0.1),
   hitch: A('Hitch kick', 'leap', 0.95, 1, 0.1),
   sissone: A('Sissone', 'leap', 0.95, 1, 0.2),
@@ -34,7 +36,7 @@ export const ACTS = {
   frontaerial: A('Front aerial', 'acro', 1.2, 1, 0.3),
   diveroll: A('Dive roll', 'acro', 1.5, 1, 0.2),
 };
-for (const [id, a] of Object.entries(ACTS)) { const n = Math.ceil(a.time * 10) + 2; a.z = PATHS[id] ?? Array(n).fill(0); a.x = a.z.map(() => 0); a.turn = [0]; a.high = 1; }
+for (const [id, a] of Object.entries(ACTS)) { const n = Math.ceil(a.time * 10) + 2; a.z = PATHS[id] ?? Array(n).fill(0); a.x = a.z.map(() => 0); a.turn = [a.half ? Math.PI : 0]; /* a tour jete leaves her facing back the way she came */ a.high = 1; }
 export const STEPS = { ...RECORDED, ...ACTS };
 for (const id of ['leap', 'jete', 'tour']) STEPS[id].split = true;
 // Two extra buttons turn the same flicks into more sets: 0 is nothing held, 1 is Space (LB on a gamepad), 2 is E (RB).
