@@ -147,6 +147,12 @@ export class Gymnast {
       if (turn.w < 0) turn.set(-turn.x, -turn.y, -turn.z, -turn.w); hand.quaternion.copy(hand.parent.getWorldQuaternion(Q()).invert().multiply(Q().slerp(turn, k).multiply(q))); hand.updateMatrixWorld(true);
     }
   }
+  // Turns a hand so its palm faces `into` and its fingers run along `way`.
+  lay(s, way, into, much = 1) {
+    const hand = this.b['hand' + s], w = this.at('hand' + s), u = this.at('base3' + s).sub(w).normalize(), palm = this.at('tip3' + s).sub(this.at('base3' + s)); palm.addScaledVector(u, -palm.dot(u)).normalize();
+    const to = way.clone().addScaledVector(into, -way.dot(into)).normalize(), A = new THREE.Matrix4().makeBasis(u, palm, u.clone().cross(palm)), B = new THREE.Matrix4().makeBasis(to, into, to.clone().cross(into)), turn = Q().setFromRotationMatrix(B.multiply(A.transpose()));
+    if (turn.w < 0) turn.set(-turn.x, -turn.y, -turn.z, -turn.w); hand.quaternion.copy(hand.parent.getWorldQuaternion(Q()).invert().multiply(Q().slerp(turn, much).multiply(hand.getWorldQuaternion(Q())))); hand.updateMatrixWorld(true);
+  }
   // Latch only the support phase. Release on toe-off, long steps or a turn.
   plant(locks, floor, active) {
     for(const s of 'LR') {
