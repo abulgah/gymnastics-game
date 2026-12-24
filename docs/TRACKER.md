@@ -1,5 +1,7 @@
 # Tracker
 
+**Next development focus** · [Game feel tracker and tumbling benchmark](GAME_FEEL_TRACKER.md)
+
 23 December 2026. ✅ built, tested, and looked at on screen · ⬜ to do · 👀 needs a person to play it. The plan behind it: [PLAN.md](PLAN.md).
 
 **Played once by a person so far.** They found it very hard, never got a vault trick, and couldn't turn round on the beam. The lessons, move list, new vaults and easier beam came from that, and **nobody has played those yet**. Difficulty numbers come from simulated players. Speed on a real laptop or phone hasn't been measured.
