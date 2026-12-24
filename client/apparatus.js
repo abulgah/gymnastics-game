@@ -29,7 +29,7 @@ export class BeamPlay extends FloorPlay {
     // Tipping: hips go one way, arms and the free leg go the other.
     if (o.pose && /stand|run|settle|punch|turn/.test(p) && f.leg !== 'wolf') { const w = Math.abs(t); o.tip = t * 0.3; o.pose = { ...o.pose, side: (o.pose.side ?? 0) - 13 * t }; if (p !== 'turn' && p !== 'punch') { const flail = w > 0.45 ? Math.sin(f.clock * 15) * 16 * (w - 0.45) : 0; o.pose.armOutL -= 58 * t + flail; o.pose.armOutR += 58 * t - flail; if (w > 0.5) o.pose[t > 0 ? 'outR' : 'outL'] += 60 * (w - 0.5); } } o.line = true; return o;
   }
-  draw(o, dt) { if (!o.film) return super.draw(o, dt); const F = o.film, q = play(this.girl, F.id, F.k, { x: C[0] + F.x, y: MAT + PAD, z: C[1] }, F.way); this.even.step(dt, { floor: MAT + PAD }); this.neat(o, dt, MAT + PAD); o.x = q.x; o.y = q.y - MAT - PAD; }
+  draw(o, dt) { if (!o.film) return super.draw(o, dt); const F = o.film, q = play(this.girl, F.id, F.k, { x: C[0] + F.x, y: MAT + PAD, z: C[1] }, F.way); this.even.step(dt, { floor: MAT + PAD }); this.neat(o, dt, MAT + PAD); if (q.on != null) this.girl.press(q.on); o.x = q.x; o.y = q.y - MAT - PAD; }
   // Once she's off the beam it's the mat that stops her.
   ground(o) { return MAT + PAD + (this.f.down || o.doll || o.rise != null ? 0 : TOP); }
   // Whatever foot (or hand) is holding her stays on the line.
