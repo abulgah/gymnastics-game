@@ -20,7 +20,7 @@ export class Smooth {
     }
     const fresh = !!(this.want && was && raw);
     if (this.want && was) {
-      this.s = this.want; this.t = 0; const o = (this.off ??= { at: V(), turn: Q(), j: this.names.map(Q) }); o.high = (this.gap ?? 0) > 0.05; o.at.copy(was.at).add(raw.v).sub(now.at); if (o.at.length() > 1.6) { this.off = null; } else { o.turn.copy(was.turn).multiply(q0.copy(now.turn).invert()); this.names.forEach((n, i) => o.j[i].copy(was.j[i]).multiply(q0.copy(now.j[i]).invert())); let far = 0; this.names.forEach((n, i) => { if (WATCH[n]) far = Math.max(far, angle(was.j[i], now.j[i])); }); this.s = Math.max(this.s, Math.min(0.26, far * 0.1)); /* a limb with a long way to go gets longer to get there */ }
+      this.s = this.want; this.t = 0; const o = (this.off ??= { at: V(), turn: Q(), j: this.names.map(Q) }); o.high = (this.gap ?? 0) > 0.05; o.at.copy(was.at).add(raw.v).sub(now.at); if (o.at.length() > 1.6) { this.off = null; } else { o.turn.copy(was.turn).multiply(q0.copy(now.turn).invert()); this.names.forEach((n, i) => o.j[i].copy(was.j[i]).multiply(q0.copy(now.j[i]).invert())); let far = 0; this.names.forEach((n, i) => { if (WATCH[n]) far = Math.max(far, angle(was.j[i], now.j[i])); }); this.s = Math.max(this.s, Math.min(0.26, far * 0.1), Math.min(0.4, o.at.length() * 0.6)); /* a limb with a long way to go gets longer to get there, and so does all of her */ }
     }
     this.want = 0; now.w = raw ? angle(now.turn, raw.turn) : 0; now.jw = raw ? this.names.map((n, i) => (WATCH[n] ? angle(now.j[i], raw.j[i]) : 0)) : null; now.v.set(0, 0, 0); if (raw) { now.v.copy(now.at).sub(raw.at); if (now.v.length() > 0.25) now.v.setLength(0.02); }
     // The step from one move to the next isn't speed. Taken for speed, it would be put right a frame later, and she'd skip.
@@ -34,6 +34,6 @@ export class Smooth {
         g.root.updateMatrixWorld(true);
       }
     }
-    this.gap = floor == null ? 0 : low(g).y - floor; this.spare = raw; this.raw = now; const shown = (this.shown = this.shown ?? this.read()); this.read(shown); this.was = shown;
+    this.gap = floor == null ? 9 : low(g).y - floor; this.spare = raw; this.raw = now; const shown = (this.shown = this.shown ?? this.read()); this.read(shown); this.was = shown;
   }
 }
