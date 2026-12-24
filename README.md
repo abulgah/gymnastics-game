@@ -17,7 +17,7 @@ Pick **Free roam** and wander around the gym. Walk up to a beam, the foam pit, t
 ## Play it
 
 **Windows**  
-Extract the full ZIP (right-click, Extract All) and double-click `START_GAME.bat`. Nothing to install: the first start fetches what it needs, which takes a minute or two and needs the internet once. Keep the black window open while playing; close it to stop. If the browser does not open, visit http://127.0.0.1:8151/ . If Windows shows a blue warning, choose More info, then Run anyway.
+Extract the full ZIP (right-click, Extract All) and double-click `START_GAME.bat`. It needs [Node.js](https://nodejs.org) 20 or newer (free; get the LTS version). The file only starts the game: it downloads nothing. Keep the black window open while playing; close it to stop. If the browser does not open, visit http://127.0.0.1:8151/ .
 
 **Manual launch**
 
