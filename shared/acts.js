@@ -18,6 +18,8 @@ export const ACTS = {
   backwalk: A('Back walkover', 'acro', 1.7, 1, 0.2),
   tictoc: A('Tic-toc', 'acro', 2.2, 2, 0.3),
   handstand: A('Handstand', 'acro', 2.3, 1, 0.2),
+  leap: A('Split leap', 'leap', 0.95, 2, 0.2, { split: true }),
+  jete: A('Grand jete', 'leap', 0.95, 2, 0.2, { split: true }),
   cat: A('Cat leap', 'leap', 0.9, 1, 0.1),
   hitch: A('Hitch kick', 'leap', 0.95, 1, 0.1),
   sissone: A('Sissone', 'leap', 0.95, 1, 0.2),
