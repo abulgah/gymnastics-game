@@ -3,7 +3,7 @@
 //   Pull back then flick: left is a back handspring, right is a cartwheel, up is a back tuck. Call the next one in the middle, just like on floor. Off the end, up is the way down.
 import { TAU } from './flight.js'; import { Floor, name, value } from './floor.js'; import { SETS, STEPS } from './acts.js';
 import { MOUNTS } from './mounts.js';
-export const TOP = 1.25, LONG = 2.5, WIDE = 0.05, BACK = 1.55; /* metres; BACK is a back handspring, feet to feet: trained women measure 1.48 to 1.65 (Rev Bras Med Esporte 19(4), 2013) */ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), QUARTER = Math.PI / 2;
+export const CLIMB = 2.5, STAND_OFF = 0.44; /* seconds to get back up, and how far from the beam she stands to do it */ export const TOP = 1.25, LONG = 2.5, WIDE = 0.05, BACK = 1.55; /* metres; BACK is a back handspring, feet to feet: trained women measure 1.48 to 1.65 (Rev Bras Med Esporte 19(4), 2013) */ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), QUARTER = Math.PI / 2;
 export class Beam extends Floor {
   // `mounts`: she starts on the mat beside the beam and chooses how to get on. `calm`: how much the beam forgives, easier in the lower divisions.
   constructor(o = {}) { super({ limit: 60, ...o }); this.event = 'beam'; this.calm = [0.3, 0.3, 0.42, 0.55, 0.7, 0.85, 1][this.level] ?? 1; this.savedAt = -9; this.x = -2; this.z = 0; this.dir = this.view = QUARTER; this.tip = 0.05; this.tipping = 0; this.shaky = 0; this.down = false; this.letters = []; if (o.mounts) this.wait(); }
@@ -62,6 +62,9 @@ export class Beam extends Floor {
   dance(i, flick, dt) { const x = this.x, s = this.d.s, leap = s.kind === 'leap'; if (this.sway(i, dt, 0.7)) return; const dir = this.dir; super.dance(i, flick, dt); if (this.phase === 'fall') return; if (leap) { const k = clamp(this.t / s.time); if (this.phase === 'dance') this.x = clamp(this.d.x + Math.sin(this.d.dir) * 1.35 * k, -LONG, LONG); else { this.x = clamp(this.d.x + Math.sin(this.d.dir) * 1.35, -LONG, LONG); this.wob(0.35); } } else if (s.kind !== 'acro') this.x = this.d.x; else if (this.phase !== 'dance') this.wob(0.25); this.z = 0; this.dir = this.d?.dir ?? dir; }
   turn(i, flick, dt) { if (this.calm < 1) this.tipping *= Math.exp(-dt * 2.2 * (1 - this.calm)); super.turn(i, flick, dt); if (this.phase === 'saving' || (this.phase === 'settle' && this.l?.grade === 2)) { this.phase = 'stand'; this.wob(0.8); } }
   leap(i, flick, dt) { super.leap(i, flick, dt); if (this.phase !== 'leap') this.wob(0.3); }
-  fall() { if (this.t > 2.6) this.mount(); }
+  fall() { if (this.t > 2.6) this.down ? this.mount() : this.climb(); }
+  // Back to the beam from wherever she came off, and up again. As in a real meet, the clock waits for her.
+  climb() { const side = (Math.sign(this.z) || this.side) ?? 1, from = { x: this.x, z: this.z, dir: this.dir }, x = clamp(this.x, -1.9, 1.9), far = Math.hypot(x - from.x, side * STAND_OFF - from.z); this.up = { side, from, x, z: side * STAND_OFF, far, walk: far < 0.12 ? 0.3 : 0.45 + far / 1.25 }; this.speed = 0; this.twist = 0; this.body = null; this.to('climbing'); }
+  climbing(i, flick, dt) { if (this.timed) this.limit += dt; const u = this.up; if (this.t < u.walk + CLIMB) return; this.x = u.x; this.mount(); }
   mount() { if (this.down && this.waiting !== undefined && !this.timed) return this.wait(); this.x = clamp(this.x, -1.9, 1.9); if (this.down) this.x = -2; this.z = 0; this.down = false; this.dir = this.view = QUARTER; this.twist = 0; this.tip = 0.04; this.tipping = 0; this.speed = 0; this.body = null; this.shook = false; this.misses = 0; this.say('mount'); this.to('stand'); }
 }

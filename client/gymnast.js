@@ -101,7 +101,7 @@ export class Gymnast {
   at(n, to = V()) { return this.b[n].getWorldPosition(to); }
   // Solve in the current bend plane. Keep the hand or shoe orientation and
   // bound the correction so a missed contact never stretches the skeleton.
-  reach(s, arm, offset) {
+  reach(s, arm, offset, most = arm ? .075 : .055) {
     if (offset.lengthSq()<1e-8) return;
     const [upper, lower, end]=(arm?['arm','fore','hand']:['leg','shin','foot']).map(k=>this.b[k+s]);
     const a=upper.getWorldPosition(V()), b=lower.getWorldPosition(V()), c=end.getWorldPosition(V());
@@ -109,7 +109,7 @@ export class Gymnast {
     pole.addScaledVector(axis,-axis.dot(pole));
     if (pole.lengthSq()<1e-7) return;
     const l=a.distanceTo(b), r=b.distanceTo(c);
-    const goal=c.clone().add(offset.clone().clampLength(0,arm ? .075 : .055)).sub(a);
+    const goal=c.clone().add(offset.clone().clampLength(0,most)).sub(a);
     const d=THREE.MathUtils.clamp(goal.length(),Math.abs(l-r)+.00001,l+r-.00001);
     goal.normalize();
     pole.applyQuaternion(Q().setFromUnitVectors(axis,goal)).normalize();
