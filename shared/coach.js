@@ -1,6 +1,6 @@
 // Coach. For every move in the book it knows what to press at every moment, given where she is right now. The same answer does three jobs:
 // it's the cue on the screen, it's the demonstration ("Show me"), and played by the tests it proves that every lesson can be done.
-import { DT, fly, SHAPES, TAU } from './flight.js'; import { CALL, Floor, name, SPOT } from './floor.js'; import { STEPS } from './acts.js'; import { Beam, LONG } from './beam.js'; import { Bars, LEN } from './bars.js'; import { hard, throwIt } from './book.js';
+import { DT, fly, SHAPES, TAU } from './flight.js'; import { CALL, Floor, name, SPOT } from './floor.js'; import { STEPS } from './acts.js'; import { Beam, LONG, BACK } from './beam.js'; import { Bars, LEN } from './bars.js'; import { hard, throwIt } from './book.js';
 const PI = Math.PI, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), GO = { up: { ry: 1 }, left: { rx: -1 }, right: { rx: 1 }, back: { ry: -1 } }, HOLDS = { split: 'up', tuck: 'back', straddle: 'right', pike: 'left' };
 // The rules, with her already in the right place to start this one.
 export function setup(e, o = {}) {
@@ -58,7 +58,7 @@ export class Coach {
     if (d.jump) return load('up', beam ? 1 : 0, 'Jump!'); if (d.turn) return d.leg === 'wolf' ? press('right', 'Down low and spin', 2) : d.from === 'tap' ? press('right', 'Spin') : load('right', 0, 'Spin');
     if (d.film || d.gainer) return to(LONG - 0.55) ?? lean(load(d.film ? d.load : 'up', d.gainer ? 2 : mod, 'Go!')); if (d.off && !d.with) return to(LONG - 0.55) ?? lean(load('up', 0, 'Up!')); if (d.off) return to(-0.9, -0.5) ?? load(d.with[0], 0, 'Reach back');
     if (d.t && !beam) { if (still || f.ran < (d.t.at(-1).flips > 1 ? 7.4 : 6) || f.speed < 2.4) return going(); going(); return press('back', 'Pull back'); }
-    if (d.t) { const [b, m] = this.key(d.t[0]), n = d.t.length, back = d.t[0] !== 'right', arab = d.t[0].arab; return (back ? to(-2.05 + 1.15 * n) : to(-9, 0.6)) ?? lean(load(b, arab ? 2 : m, back ? 'Reach back' : 'Go!')); }
+    if (d.t) { const [b, m] = this.key(d.t[0]), n = d.t.length, back = d.t[0] !== 'right', arab = d.t[0].arab; return (back ? to(-2.05 + (d.t[0] === 'left' ? BACK : 1.15) * n) : to(-9, 0.6)) ?? lean(load(b, arab ? 2 : m, back ? 'Reach back' : 'Go!')); }
     const id = d.vary ? 'backwalk' : this.e.k.id, z = STEPS[id]?.kind === 'acro' ? STEPS[id].z.at(-1) : 0; if (beam) { const s = d.k === 'hands' ? to(-9, 0.6) : to(z < 0 ? -2.35 - z : -9, z > 0 ? 2.35 - z : 9); if (s) return s; } return d.load ? load(d.load, mod, 'Go!') : press(d.tap, 'Now', mod);
   }
   walk(f, out, going) { if (this.dir0 === undefined) this.dir0 = Math.sign(Math.sin(f.dir)); const back = Math.sign(Math.sin(f.dir)) !== this.dir0; if (back) { this.turned = true; this.walked = Math.max(this.walked, LONG - f.x * this.dir0); } if (f.phase === 'pivot') { out.say = 'Round you go'; return out; } if (!back && f.room() < 0.45) { if (f.phase === 'stand') out.i.ly = -1; out.say = 'Turn round'; return out; } going(); if (Math.abs(f.tip) > 0.45) out.say = f.tip > 0 ? 'Lean left' : 'Lean right'; return out; }
