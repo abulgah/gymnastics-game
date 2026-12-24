@@ -27,9 +27,9 @@ export class Vault {
     const press = held && !this.was; this.was = held; this.t += dt;
     if (this.phase === 'ready') { if (press) { this.phase = 'run'; this.t = 0; this.say('go'); } return; }
     if (this.phase === 'run') return this.run(press, dt);
-    if (this.phase === 'toTable') { if (press) this.pushed = this.t; if (this.t >= 0.3) { this.phase = 'table'; this.t = 0; this.early = this.pushed !== null && this.pushed < 0.16; this.pushed = this.pushed === null || (this.early && this.help > 0.25) ? null : this.pushed - 0.3; // a learner who pushed in midair may push again
+    if (this.phase === 'toTable') { if (press) this.pushed = this.t; if (this.t >= this.way[0]) { this.phase = 'table'; this.t = 0; this.early = this.pushed !== null && this.pushed < this.way[0] - 0.14; this.pushed = this.pushed === null || (this.early && this.help > 0.25) ? null : this.pushed - this.way[0]; // a learner who pushed in midair may push again
       this.say('hands'); } return; }
-    if (this.phase === 'table') { if (press && this.pushed === null) this.pushed = this.t; if (this.t >= 0.17) this.off(); return; }
+    if (this.phase === 'table') { if (press && this.pushed === null) this.pushed = this.t; if (this.t >= this.way[1]) this.off(); return; }
     if (this.phase === 'air') {
       // Holding folds her up. Close to the floor a new press bends the knees instead: folding again there would never be what anyone meant.
       const b = this.body; if (press) this.low = toFloor(b, MAT + 0.8) < 0.32; const hold = held && !this.low; fly(b, hold && !this.v.halves ? shape : 'straight', dt); if (this.v.halves) this.wind(b, held && !this.low, dt);
@@ -39,8 +39,10 @@ export class Vault {
   }
   // Twisting: hold to wrap up and turn, let go to stop. While she's learning it stops by itself when she's round.
   wind(b, hold, dt) { const goal = this.v.halves * Math.PI, full = this.help > 0.25 && this.tw + b.twistRate * 0.05 >= goal, go = hold && !full ? 8.6 + this.v.halves * 2 : 0; b.twistRate += (go - b.twistRate) * (1 - Math.exp(-dt / (go ? 0.07 : 0.05))); this.tw += b.twistRate * dt; if (hold) this.used = 1; }
+  // Seconds from the board to the hands, and how long the hands stay down.
+  get way() { return this.v.entry === 'back' ? [0.25, 0.22] : [0.3, 0.17]; }
   // Seconds until the next push should come: on the board, or off the table. Below nothing means it's gone by. Null when neither is near.
-  get due() { return this.phase === 'run' ? (this.x > -4.5 ? (-0.12 - this.x) / Math.max(2, this.speed) : null) : this.phase === 'toTable' ? 0.33 - this.t : this.phase === 'table' ? 0.03 - this.t : null; }
+  get due() { return this.phase === 'run' ? (this.x > -4.5 ? (-0.12 - this.x) / Math.max(2, this.speed) : null) : this.phase === 'toTable' ? this.way[0] + 0.03 - this.t : this.phase === 'table' ? 0.03 - this.t : null; }
   // Someone still learning gets more room around the right moment. It closes in as her help fades.
   get room() { return 1 + 0.9 * this.help; }
   // Each footfall is a beat. Pushing on the beat builds speed; steps get quicker as she does. Reaching the board, one more push is the punch.
