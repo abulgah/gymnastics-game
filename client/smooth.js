@@ -8,10 +8,15 @@ const WATCH = { armL: 0.42, armR: 0.42, legL: 0.3, legR: 0.3, shinL: 0.42, shinR
 const angle = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a.dot(b)))), fade = (x) => { x = Math.min(1, Math.max(0, x)); return 1 - x * x * x * (x * (6 * x - 15) + 10); };
 export class Smooth {
   constructor(girl) { this.g = girl; this.names = girl.names(); this.reset(); }
-  reset() { this.raw = this.was = this.off = null; this.t = this.s = 0; this.want = this.gap = 0; }
+  reset() { this.raw = this.was = this.off = this.go = null; this.t = this.s = 0; this.want = this.gap = 0; }
   // Start fading over `s` seconds from however she looks now.
   from(s) { this.want = Math.max(this.want, s); }
   read(to) { const g = this.g, r = (to ??= { at: V(), turn: Q(), j: this.names.map(Q), v: V() }); r.at.copy(g.root.position); r.turn.copy(g.root.quaternion).multiply(g.body.quaternion); this.names.forEach((n, i) => r.j[i].copy(g.b[n].quaternion)); return r; }
+  // Where she'd be by now if nothing had changed: every joint carries on turning at the speed it had. Starting again from the last picture instead would hold her still for a frame at every join.
+  carry(dt) {
+    const w = this.was, v = this.go; if (!v || !(dt > 0)) return w; const k = Math.min(1.5, dt / v.dt), on = (out, d, from) => { const a = angle(d, ID) * k, most = 0.4 * Math.max(0.35, dt * 60); q0.copy(d); if (q0.w < 0) q0.set(-q0.x, -q0.y, -q0.z, -q0.w); return out.slerpQuaternions(ID, q0, a > most ? (k * most) / a : k).multiply(from); }, c = (this.next ??= { turn: Q(), j: this.names.map(Q) });
+    on(c.turn, v.turn, w.turn); this.names.forEach((n, i) => on(c.j[i], v.j[i], w.j[i])); return c;
+  }
   // `floor`: the height of whatever she's standing on. `hold`: a point her palms must stay on.
   step(dt, { floor = null, hold = null } = {}) {
     const g = this.g; g.root.updateMatrixWorld(true); const now = this.read(this.spare), raw = this.raw, was = this.was; this.spare = null; const k60 = Math.max(0.35, dt * 60);
@@ -20,7 +25,7 @@ export class Smooth {
     }
     const fresh = !!(this.want && was && raw);
     if (this.want && was) {
-      this.s = this.want; this.t = 0; const o = (this.off ??= { at: V(), turn: Q(), j: this.names.map(Q) }); o.high = (this.gap ?? 0) > 0.05; o.at.copy(was.at).add(raw.v).sub(now.at); if (o.at.length() > 1.6) { this.off = null; } else { o.turn.copy(was.turn).multiply(q0.copy(now.turn).invert()); this.names.forEach((n, i) => o.j[i].copy(was.j[i]).multiply(q0.copy(now.j[i]).invert())); let far = 0; this.names.forEach((n, i) => { if (WATCH[n]) far = Math.max(far, angle(was.j[i], now.j[i])); }); this.s = Math.max(this.s, Math.min(0.26, far * 0.1), Math.min(0.4, o.at.length() * 0.6)); /* a limb with a long way to go gets longer to get there, and so does all of her */ }
+      this.s = this.want; this.t = 0; const o = (this.off ??= { at: V(), turn: Q(), j: this.names.map(Q) }); o.high = (this.gap ?? 0) > 0.05; o.at.copy(was.at).add(raw.v).sub(now.at); if (o.at.length() > 1.6) { this.off = null; } else { const to = this.carry(dt); o.turn.copy(to.turn).multiply(q0.copy(now.turn).invert()); this.names.forEach((n, i) => o.j[i].copy(to.j[i]).multiply(q0.copy(now.j[i]).invert())); let far = 0; this.names.forEach((n, i) => { if (WATCH[n]) far = Math.max(far, angle(was.j[i], now.j[i])); }); this.s = Math.max(this.s, Math.min(0.26, far * 0.1), Math.min(0.4, o.at.length() * 0.6)); /* a limb with a long way to go gets longer to get there, and so does all of her */ }
     }
     this.want = 0; now.w = raw ? angle(now.turn, raw.turn) : 0; now.jw = raw ? this.names.map((n, i) => (WATCH[n] ? angle(now.j[i], raw.j[i]) : 0)) : null; now.v.set(0, 0, 0); if (raw) { now.v.copy(now.at).sub(raw.at); if (now.v.length() > 0.25) now.v.setLength(0.02); }
     // The step from one move to the next isn't speed. Taken for speed, it would be put right a frame later, and she'd skip.
@@ -34,6 +39,7 @@ export class Smooth {
         g.root.updateMatrixWorld(true);
       }
     }
-    this.gap = floor == null ? 9 : low(g).y - floor; this.spare = raw; this.raw = now; const shown = (this.shown = this.shown ?? this.read()); this.read(shown); this.was = shown;
+    this.gap = floor == null ? 9 : low(g).y - floor; this.spare = raw; this.raw = now; const old = this.was, shown = this.read(old === this.a ? (this.b ??= this.read()) : (this.a ??= this.read()));
+    if (old && dt > 0) { const v = (this.go ??= { turn: Q(), j: this.names.map(Q), dt }); v.dt = dt; v.turn.copy(shown.turn).multiply(q0.copy(old.turn).invert()); this.names.forEach((n, i) => v.j[i].copy(shown.j[i]).multiply(q0.copy(old.j[i]).invert())); } this.was = this.shown = shown;
   }
 }
