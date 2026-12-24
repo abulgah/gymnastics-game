@@ -24,7 +24,14 @@ swap('lights_fragment_maps', 'iblIrradiance += getIBLIrradiance( geometryNormal 
   iblIrradiance += raw * clamp(lean, .6, 1.5);
  } else
 #endif
- iblIrradiance += giOn > .5 ? bounced( inverseTransformDirection( geometryNormal, viewMatrix ) ) : getIBLIrradiance( geometryNormal );`);
+ {
+  vec3 soft = giOn > .5 ? bounced( inverseTransformDirection( geometryNormal, viewMatrix ) ) : getIBLIrradiance( geometryNormal );
+  #ifdef PERSON
+  // The coarse volume makes people as blue as the mats. Keep a hint of it, and leave room for the lamps to model her.
+  soft = mix( vec3( dot( soft, vec3( .33 ) ) ) * vec3( 1.03, 1., .96 ), soft, .4 ) * .62;
+  #endif
+  iblIrradiance += soft;
+ }`);
 swap('lights_fragment_maps', 'irradiance += lightMapIrradiance;', '');
 THREE.MeshStandardMaterial.prototype.onBeforeCompile = lit;
 export async function volume(file) {

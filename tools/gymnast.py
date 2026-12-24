@@ -21,14 +21,15 @@ def moved(name):   # how far a MakeHuman shape moves every point
         i, x, y, z = l.split(); o[int(i)] = float(x), float(y), float(z)
     return o
 def target(name, w): V[:] += w * moved('macrodetails/' + name)
-AGE = {'child': .52, 'young': .48}   # a teenager
-for a, wa in AGE.items():
-    for r, wr in (('caucasian', .55), ('african', .2), ('asian', .25)): target(f'{r}-female-{a}', wa * wr)
-    for m, wm in (('average', .45), ('max', .55)):
-        for k, wk in (('average', .6), ('min', .4)): target(f'universal-female-{a}-{m}muscle-{k}weight', wa * wm * wk)
+# A grown athlete of about twenty, head to toe: strong shoulders and back, narrow waist, lean.
+for r, wr in (('caucasian', .55), ('african', .2), ('asian', .25)): target(f'{r}-female-young', wr)
+for m, wm in (('average', .25), ('max', .75)):
+    for k, wk in (('average', .6), ('min', .4)): target(f'universal-female-young-{m}muscle-{k}weight', wm * wk)
+lr = lambda n, w: {n % 'l': w, n % 'r': w}
+for n, w in {'torso/torso-vshape-incr': .45, 'torso/torso-muscle-dorsi-incr': .5, 'torso/torso-scale-horiz-incr': .12, **lr('armslegs/%s-upperarm-shoulder-muscle-incr', .55), **lr('armslegs/%s-upperarm-muscle-incr', .3), **lr('armslegs/%s-lowerarm-muscle-incr', .2), **lr('armslegs/%s-upperleg-muscle-incr', .3), **lr('armslegs/%s-lowerleg-muscle-incr', .3)}.items(): V += w * moved(n)
 # Her own face, on top of the average one.
 both = lambda n, w: {n % 'l': w, n % 'r': w}
-for n, w in {'mouth/mouth-cupidsbow-incr': .35, 'mouth/mouth-angles-up': .45, 'mouth/mouth-scale-horiz-decr': .1, 'mouth/mouth-upperlip-volume-incr': -.15, 'mouth/mouth-lowerlip-volume-incr': -.35, 'nose/nose-scale-horiz-decr': .5, 'nose/nose-width3-decr': .4, 'nose/nose-volume-decr': .3, 'nose/nose-point-up': .35, 'head/head-oval': .45, 'head/head-invertedtriangular': .25, 'head/head-fat-decr': .25, 'chin/chin-width-decr': .35, 'chin/chin-triangle': .15, 'chin/chin-jaw-drop-decr': .3, **both('eyes/%s-eye-scale-incr', .85), **both('eyes/%s-eye-height2-incr', .5), **both('eyes/%s-eye-corner2-up', .3), **both('eyes/%s-eye-bag-decr', .5), **both('cheek/%s-cheek-volume-incr', .25)}.items(): V += w * moved(n)
+for n, w in {'mouth/mouth-cupidsbow-incr': .3, 'mouth/mouth-angles-up': .25, 'mouth/mouth-upperlip-volume-incr': .15, 'nose/nose-scale-horiz-decr': .3, 'nose/nose-width3-decr': .35, 'nose/nose-volume-decr': .3, 'nose/nose-point-up': .2, 'head/head-oval': .5, 'head/head-fat-decr': .3, 'forehead/forehead-scale-vert-decr': .55, 'forehead/forehead-temple-decr': .15, 'chin/chin-width-decr': .3, 'chin/chin-triangle': .1, 'chin/chin-jaw-drop-decr': .3, 'eyebrows/eyebrows-trans-up': .25, 'eyebrows/eyebrows-angle-up': .2, **both('eyes/%s-eye-scale-incr', .45), **both('eyes/%s-eye-height2-incr', .3), **both('eyes/%s-eye-corner2-up', .35), **both('eyes/%s-eye-bag-decr', .6), **both('cheek/%s-cheek-bones-incr', .35)}.items(): V += w * moved(n)
 U = lambda **k: sum(w * moved('expression/units/caucasian/' + n.replace('_', '-')) for n, w in k.items()); both = lambda n, w: {n % 'left': w, n % 'right': w}
 FACES = {'blink': U(**both('eye_%s_closure', 1.17)), 'smile': U(mouth_corner_puller=.9, **both('eye_%s_slit', .3)), 'grin': U(mouth_corner_puller=.8, mouth_elevation=.30, mouth_part_later=.10, **both('eye_%s_slit', .45), **both('nose_%s_elevation', .08)), 'open': U(mouth_open=.55), 'sad': U(mouth_depression=.7, mouth_protusion=.15, **both('eyebrows_%s_inner_up', .8)), 'up': U(**both('eyebrows_%s_up', .8), **both('eye_%s_opened_up', .5)), 'focus': U(mouth_compression=.6, **both('eyebrows_%s_down', .7), **both('eye_%s_slit', .3))}
 # What a player can change about her face. Each works both ways: more of it, or less.
@@ -62,7 +63,7 @@ for i in range(N):
         for co, j, d in kd.find_n(V[i], 4): M[i] += M[j] / (d + .01)
 M /= np.maximum(M.sum(1, keepdims=True), 1e-9)
 # Metres, feet on the floor, Blender axes (z up, facing -y).
-feet = V[body][:, 1].min(); S = .1; conv = lambda p: np.array([p[0] * S, -p[2] * S, (p[1] - feet) * S]); P = np.array([conv(p) for p in V])
+feet = V[body][:, 1].min(); S = 1.42 / (V[body][:, 1].max() - feet); conv = lambda p: np.array([p[0] * S, -p[2] * S, (p[1] - feet) * S]); P = np.array([conv(p) for p in V])
 print('HEIGHT', round(P[body][:, 2].max(), 3))
 wrist = {s: conv(H('wrist.' + s)) for s in 'LR'}; ankle = {s: conv(H('foot.' + s)) for s in 'LR'}; neck = conv(H('neck01')); head = conv(H('head')); eye = {s: conv(H('eye.' + s)) for s in 'LR'}
 top = P[body][:, 2].max(); face = (eye['L'] + eye['R']) / 2
@@ -150,7 +151,8 @@ def ribbons(name, L, weights=None, bone='head', tilt=.6):
             if k: fa.append((b + 2 * k - 2, b + 2 * k - 1, b + 2 * k + 1, b + 2 * k))
     me = bpy.data.meshes.new(name); me.from_pydata(ve, [], fa); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); c = me.color_attributes.new(name='mask', type='FLOAT_COLOR', domain='POINT'); c.data.foreach_set('color', np.array(co).ravel()); u = me.uv_layers.new(name='UVMap'); u.data.foreach_set('uv', np.array([U_[l.vertex_index] for l in me.loops]).ravel())
     for p in me.polygons: p.use_smooth = True
-    me.use_auto_smooth = True; me.normals_split_custom_set_from_vertices([tuple(x) for x in no])
+    if hasattr(me, 'use_auto_smooth'): me.use_auto_smooth = True
+    me.normals_split_custom_set_from_vertices([tuple(x) for x in no])
     for i, w in enumerate(we):
         for b, x in w: (o.vertex_groups.get(b) or o.vertex_groups.new(name=b)).add([i], x, 'REPLACE')
     return o
@@ -188,7 +190,7 @@ for v in capo.data.vertices:
     if w <= 0: continue
     n0 = tree.find_nearest(Vector(p)); gap = np.clip((Vector(p) - n0[0]).dot(n0[1]), .0012, .006); th = np.radians(7.5) * w; r_ = p - mid; q = mid + np.array([r_[0], r_[1] * np.cos(th) + r_[2] * np.sin(th) * -1, r_[1] * np.sin(th) * 1 + r_[2] * np.cos(th)]); n1 = tree.find_nearest(Vector(q)); v.co = n1[0] + n1[1] * float(gap); mv += 1
 CC = at_(capo) if 'at_' in globals() else np.array([v.co for v in capo.data.vertices]); print('LINE moved', mv)
-crown = np.array([0, np.sort(CC[:, 1])[-12:].mean() - .019, 0]); crown[2] = CC[CC[:, 1] > crown[1] - .012][:, 2].mean(); d = Vector((0, .86, .51)).normalized(); rot = d.to_track_quat('Z', 'Y').to_euler(); at = Vector(crown); print('CROWN', crown, 'HEAD', head)
+crown = np.array([0, np.sort(CC[:, 1])[-12:].mean() - .019, 0]); crown[2] = CC[CC[:, 1] > crown[1] - .012][:, 2].mean(); up_ = np.array([0, .74, .67]); hit_ = tree.ray_cast(Vector(mid + up_ * .3), Vector(-up_))[0]; crown = np.array(hit_) + up_ * .001; d = Vector((0, .80, .60)).normalized(); rot = d.to_track_quat('Z', 'Y').to_euler(); at = Vector(crown); print('CROWN', crown, 'HEAD', head)
 # Where her hair starts all the way round, read off the picture: the skin under it is shaded to match.
 import array
 al = bpy.data.images.load(__import__('os').path.abspath('client/assets/girl/hair_a.png')); aw, ah = al.size; AL = np.array(al.pixels[:]).reshape(ah, aw, -1)[..., 0]; pts = []
@@ -199,9 +201,33 @@ for p in capo.data.polygons:
             w = np.array([(1 - a) * (1 - b), a * (1 - b), a * b, (1 - a) * b])[:len(l)]; w /= w.sum(); u, v = w @ Y_
             if AL[min(ah - 1, int(v * ah)), min(aw - 1, int(u * aw))] > .6: pts.append(w @ X_)
 pts = np.array(pts); ang = np.arctan2(np.abs(pts[:, 0]), -(pts[:, 1] - mid[1])); HL = []
-for a in (0, .2, .4, .6, .75, .9, 1.05, 1.2, 1.35, 1.5, 1.65, 1.8, 2.0, 2.3, 2.7, 3.14):
+for a in (0, .15, .3, .45, .6, .75, .9, 1.05, 1.2, 1.35, 1.5, 1.65, 1.8, 2.0, 2.3, 2.7, 3.14):
     k = np.abs(ang - a) < .09; HL.append((a, float(np.percentile(pts[k][:, 2], 3) - face[2]) if k.any() else HL[-1][1]))
+front_ = lambda a: np.interp(a, [0, .15, .3, .5, .65, .8, .95, 1.1, 1.25], [.0475, .0485, .0500, .0485, .0440, .0340, .0190, .0040, -.004]); HL = [(a, float(front_(a)) if a < 1.25 else h) for a, h in HL]   # a grown woman's hairline: rounded, a little higher over the temples, down past the ear
 print('LINE', [(a, round(b, 3)) for a, b in HL])
+# Every lock runs from the hairline up over her scalp into the bun. Built from the bun outwards, so the loose, frayed end is the one at her forehead.
+LOCK, OFF = [], []; bpy.data.objects.remove(capo); line_at = lambda a: np.interp(a, [x for x, _ in HL], [y for _, y in HL]) + face[2]
+def scalp(p, gap): h, n, _, _ = tree.find_nearest(Vector(p)); return np.array(h) + np.array(n) * gap, np.array(n)
+def comb(a, drop, gap, n=15, wob=0., reach=1.):
+    # find the hairline in this direction, then walk a smooth arc from there to the bun, laying it on the scalp as it goes
+    z = line_at(abs(a)) - drop; r0 = np.array([np.sin(a), -np.cos(a), 0]); q = np.array([mid[0], mid[1], z]) + r0 * .16; h = tree.ray_cast(Vector(q), Vector(-r0))[0]
+    if h is None: return None
+    s0, s1 = np.array(h) - mid, crown - mid; l0, l1 = np.linalg.norm(s0), np.linalg.norm(s1); u0, u1 = s0 / l0, s1 / l1; om = np.arccos(np.clip(u0 @ u1, -1, 1)); side = np.cross(u0, u1); side /= np.linalg.norm(side) + 1e-9; P_, O_ = [], []
+    for t in np.linspace(1, 1 - reach, n):
+        v = (np.sin((1 - t) * om) * u0 + np.sin(t * om) * u1) / max(np.sin(om), 1e-6) + side * wob * np.sin(t * np.pi); c, nn = scalp(mid + v * (l0 + (l1 - l0) * t), gap * (.35 + .65 * min(1, (t) * 5)) + .004 * max(0, t - .8) * 5 * .6); P_.append(c); O_.append(nn)
+    return P_, O_
+hairline = lambda a: -.003 + .003 * np.cos(a * 5) * (abs(a) < 1.2) + .0016 * np.sin(a * 23) + .0010 * np.sin(a * 51 + 1)     # nobody's is a ruled line
+for k in range(1500):
+    a = (rng.random() * 2 - 1) * 3.1; layer = rng.random(); c = comb(a, hairline(a) - rng.random() ** 2 * .016, .0010 + .0032 * layer, wob=rng.normal(0, .035))
+    if c: LOCK.append((*c, (.0034 + .0050 * rng.random()) * np.interp(np.linspace(0, 1, 15), [0, .5, .8, 1], [1.2, 1, .6, .10]), rng.random()))
+# The first centimetre is fine single hairs, and a few of them get away.
+for k in range(1500):
+    a = (rng.random() * 2 - 1) * 2.6; c = comb(a, hairline(a) + rng.normal(.001, .0022), .0009, wob=rng.normal(0, .07))
+    if c: LOCK.append((*c, .0011 * np.interp(np.linspace(0, 1, 15), [0, .6, 1], [0, 1, .5]), rng.random()))
+for k in range(130):
+    a = rng.normal(0, 1.0) if k % 3 else rng.choice([-1, 1]) * rng.uniform(1.2, 2.9); c = comb(a, hairline(a) + rng.uniform(-.004, .005), .003, wob=rng.normal(0, .09))
+    if c: P_, O_ = c; lift = np.linspace(0, 1, 15) ** 5 * rng.uniform(0, .008); P_ = [p + o * l for p, o, l in zip(P_, O_, lift)]; LOCK.append((P_, O_, .0008, rng.random()))
+cap = ribbons('cap', LOCK, tilt=.35)
 def lump(name, make, bone='head'):
     make(); o = bpy.context.object; o.name = name; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); vg = o.vertex_groups.new(name=bone); vg.add(range(len(o.data.vertices)), 1, 'REPLACE'); c = o.data.color_attributes.new(name='mask', type='FLOAT_COLOR', domain='POINT'); c.data.foreach_set('color', [.3, .5, .5, 1] * len(o.data.vertices))
     for p in o.data.polygons: p.use_smooth = True
@@ -275,4 +301,4 @@ for o in [x for x in bpy.data.objects if x.type == 'MESH' and x.name in KIND]:
 for o in list(bpy.data.objects):
     if o is not arm and o.parent is not arm: bpy.data.objects.remove(o)
 json.dump({'eyeL': list(eye['L']), 'eyeR': list(eye['R']), 'top': float(top), 'crown': list(map(float, crown)), 'head': list(map(float, head)), 'neck': list(map(float, neck)), 'mouth': list(map(float, np.mean([conv(H(b)) for b in ('oris01', 'oris05')], 0))), 'wrist': list(wrist['L']), 'elbow': list(elbow['L']), 'mid': list(map(float, mid)), 'line': [list(x) for x in HL], 'ankle': list(ankle['L'])}, open(OUT.replace('.glb', '.json'), 'w'), indent=1)
-bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_yup=True, export_skins=True, export_materials='EXPORT', export_try_sparse_sk=True, export_morph_normal=True, export_all_influences=False); print('TRIS', sum(len(o.data.polygons) * 2 for o in bpy.data.objects if o.type == 'MESH'))
+bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_yup=True, export_skins=True, export_materials='EXPORT', export_try_sparse_sk=True, export_morph_normal=True, export_all_influences=False, export_vertex_color='ACTIVE', export_all_vertex_colors=False); print('TRIS', sum(len(o.data.polygons) * 2 for o in bpy.data.objects if o.type == 'MESH'))
