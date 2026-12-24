@@ -23,6 +23,10 @@ const LONG = [[-180, -2, 0, 0, 178, -14], [-139, 2, 6, 0, 179, -4], [-105, 4, 27
 const KICK = [[-180, 22, 36, 2, 122, 10], [-45, 22, 36, 2, 122, 10], [-12, 2, -4, 4, 172, 6], [5, -8, -20, 8, 185, 2], [35, -6, 2, 0, 189, 4], [66, 8, 36, 0, 161, 8], [100, 12, 38, 0, 150, 8], [140, 8, 24, 0, 156, 0], [180, 4, 14, 0, 166, -10]];
 // `much` 0..1: how big the swing is. `pull` 0..1: how far she has pulled in.
 export function longSwing(deg, pull, much) { const d = Math.min(180, Math.max(-180, deg)), at = (n) => { const l = LONG[0][n] + (line(LONG, d, n) - LONG[0][n]) * much; return l + (line(KICK, d, n) - l) * pull; }; return pose({ curl: at(1), hip: at(2), knee: at(3), arm: at(4), head: at(5), armOut: 5, elb: 2, ank: 60, out: 0, grip: 38 }); }
+// A Tkachev with her legs apart. She lets go on the way up and turns back the other way, so she goes over the bar sitting up and facing it, legs wide to miss it, and takes it in front of her.
+// How long, how high and where she lets go are measured (circles.js); the shapes are ordinary technique. Each row: k, her body's angle (degrees, 0 is upright), back, hips, legs apart, arms, arms out, head.
+const TKACHEV = [[0, 140, -4, 4, 2, 178, 5, -10], [0.13, 114, -16, 0, 14, 152, 12, -20], [0.3, 64, -4, 56, 46, 92, 26, -14], [0.48, 28, 14, 84, 64, 52, 22, -4], [0.66, 8, 20, 94, 70, 40, 14, 2], [0.84, -4, 20, 88, 66, 50, 8, 6], [1, -12, 18, 68, 54, 71, 5, 8]];
+export function tkachev(k, from) { const [a, curl, hip, out, arm, armOut, head] = [1, 2, 3, 4, 5, 6, 7].map((n) => line(TKACHEV, k, n)); return { angle: (a + (from - 140) * (1 - ease(k / 0.4))) * Math.PI / 180, pose: pose({ curl, hip, out, arm, armOut, head, elb: 3, knee: 1, ank: 60, grip: 10 + 28 * ease((k - 0.6) / 0.3) }) }; }
 // k 0..1 through a round-off or handspring: how far round she is, the pose, her hips above the floor, and how firmly the hands are down.
 export function over(k, back) {
   if (back) return flic(k);
