@@ -1,0 +1,88 @@
+# Path-traces the gym's light in Cycles. Run it after moving walls, lamps or anything fixed.
+#   1. Open the game with ?test&unbaked and save pack(root.userData.fixed) from client/baked.js as gym.pack (tools/bakegym.mjs receives it)
+#   2. blender -b --factory-startup -P tools/bakegym.py -- gym.pack client/assets [size] [samples]
+# On an 8-core processor 4096 at 128 samples takes about a quarter of an hour; a graphics card is far quicker.
+# Writes gym.baked (the shapes, with their place in the light picture), gym-light.webp (how bright) and gym-tint.webp (what colour).
+import bpy, json, math, os, struct, sys, time, traceback
+import numpy as np
+A = sys.argv[sys.argv.index('--') + 1:]; SRC, OUT = A[0], A[1]; SIZE = int(A[2]) if len(A) > 2 else 4096; SPP = int(A[3]) if len(A) > 3 else 256
+LOG = os.path.join(os.path.dirname(SRC), 'bake.log'); T0 = time.time()
+def say(*a):
+    with open(LOG, 'a') as f: f.write('%5ds ' % (time.time() - T0) + ' '.join(map(str, a)) + '\n')
+
+def mesh(name, pos, nor, uv, mat_of, mats):
+    n = len(pos); me = bpy.data.meshes.new(name); co, inv = np.unique(np.round(pos, 5), axis=0, return_inverse=True); inv = inv.reshape(-1)
+    me.vertices.add(len(co)); me.vertices.foreach_set('co', co.astype(np.float32).ravel()); me.loops.add(n); me.loops.foreach_set('vertex_index', inv.astype(np.int32)); me.polygons.add(n // 3)
+    me.polygons.foreach_set('loop_start', np.arange(0, n, 3, dtype=np.int32)); me.polygons.foreach_set('material_index', mat_of.astype(np.int32)); me.update(calc_edges=True)
+    a = me.attributes.new('n0', 'FLOAT_VECTOR', 'CORNER'); a.data.foreach_set('vector', nor.astype(np.float32).ravel()); u = me.uv_layers.new(name='uv0'); u.data.foreach_set('uv', uv.astype(np.float32).ravel())
+    for m in mats: me.materials.append(m)
+    me.normals_split_custom_set(nor.astype(np.float64).tolist())  # the game's own: without them Blender rounds every corner, and flat walls are lit as if they curved
+    o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); return o
+
+def nodes(m): m.use_nodes = True; t = m.node_tree; t.nodes.clear(); return t, t.nodes.new('ShaderNodeOutputMaterial')
+def paint(i, c):
+    m = bpy.data.materials.new('m%d' % i); t, o = nodes(m); d = t.nodes.new('ShaderNodeBsdfDiffuse'); d.inputs[0].default_value = (*[min(.85, max(0, x)) for x in c], 1); t.links.new(d.outputs[0], o.inputs[0]); return m
+def shine(i, c, power):
+    m = bpy.data.materials.new('e%d' % i); t, o = nodes(m); e = t.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (*c, 1); e.inputs[1].default_value = power; t.links.new(e.outputs[0], o.inputs[0]); return m
+
+def main():
+    raw = open(SRC, 'rb').read(); hl = struct.unpack_from('<I', raw)[0]; head = json.loads(raw[4:4 + hl]); n = head['verts']
+    v = np.frombuffer(raw, np.float32, n * 8, 4 + hl).reshape(n, 8); tri = np.frombuffer(raw, np.uint16, n // 3, 4 + hl + n * 32).astype(np.int32); say(n // 3, 'triangles', len(head['mats']), 'materials')
+    # Drop slivers with no area: they have no place in a light picture.
+    P = v[:, :3].reshape(-1, 3, 3); area = np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1) / 2; ok = area > 1e-9
+    lamps = np.array([m['lamp'] for m in head['mats']]); L = lamps[tri]; bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
+    def part(sel): k = np.repeat(sel, 3); q = v[k]; return q[:, :3], q[:, 3:6], q[:, 6:8], tri[sel]
+    # The gym stands Y up, as in the game. Nothing here cares which way is up.
+    mats = [paint(i, m['color']) for i, m in enumerate(head['mats'])]; sel = ok & ~L; pos, nor, uv, mt = part(sel); gym = mesh('gym', pos, nor, uv, mt, mats)
+    # Ceiling lamps are small and bright; window panes are big and cool; cove strips are faint.
+    def power(m): g = m['glow']; return 75. if m['glow'][0] > 2.6 and m['glow'][2] > 2.0 else 13. if g[2] > g[0] else 7.
+    glow = [shine(i, [x / max(max(m['glow']), 1e-3) for x in m['glow']], power(m) if m['lamp'] else 0) for i, m in enumerate(head['mats'])]; pos2, nor2, uv2, mt2 = part(ok & L); mesh('lamps', pos2, nor2, uv2, mt2, glow)
+    # Evening sun through each high pane: a nearly parallel beam, the way the drawn shafts slant.
+    d = np.array([.35, -5.6, 6.6]); d /= np.linalg.norm(d)
+    import mathutils
+    for k in range(8):
+        for i in (-1.08, 0, 1.08):
+            a = bpy.data.lights.new('sun', 'AREA'); a.shape = 'RECTANGLE'; a.size = .98; a.size_y = 1.1 * d[2]; a.spread = math.radians(2.2); a.energy = 20; a.color = (1, .84, .62); o = bpy.data.objects.new('sun', a); sc.collection.objects.link(o)
+            z = -mathutils.Vector(d); x = mathutils.Vector((1, 0, 0)); y = z.cross(x).normalized(); x = y.cross(z).normalized(); m = mathutils.Matrix((x, y, z)).transposed().to_4x4(); m.translation = mathutils.Vector((-27 + k * 6 + i, 6, -18.2)); o.matrix_world = m
+    # A second set of uvs with no overlaps: one island per flat piece.
+    bpy.context.view_layer.objects.active = gym; gym.select_set(True); lm = gym.data.uv_layers.new(name='lm'); gym.data.uv_layers.active = lm; lm.active_render = True
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0, area_weight=0, correct_aspect=False, scale_to_bounds=False); say('unwrapped')
+    bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=3 / SIZE, shape_method='AABB'); bpy.ops.object.mode_set(mode='OBJECT'); say('packed')
+    img = bpy.data.images.new('light', SIZE, SIZE, float_buffer=True, alpha=False); img.colorspace_settings.name = 'Non-Color'
+    for m in mats: t = m.node_tree; x = t.nodes.new('ShaderNodeTexImage'); x.image = img; t.nodes.active = x
+    sc.render.engine = 'CYCLES'; cy = sc.cycles; pr = bpy.context.preferences.addons['cycles'].preferences; pr.compute_device_type = 'OPTIX'; pr.refresh_devices()
+    for q in pr.devices: q.use = q.type == 'OPTIX'
+    cy.device = 'GPU'; cy.samples = SPP; cy.use_adaptive_sampling = False; cy.max_bounces = 8; cy.diffuse_bounces = 8; cy.sample_clamp_indirect = 6; cy.use_denoising = False; sc.world = bpy.data.worlds.new('w')
+    gpu = pr.has_active_device(); cy.device = 'GPU' if gpu else 'CPU'; say('baking', SIZE, SPP, 'on the', 'graphics card' if gpu else 'processor (Blender 5.3 needs NVIDIA driver 580 or newer)'); bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=6, use_clear=True); say('baked')
+    px = np.empty(SIZE * SIZE * 4, np.float32); img.pixels.foreach_get(px); px = clean(img, os.path.dirname(SRC))[..., :3]; np.save(os.path.join(os.path.dirname(SRC), 'light.npy'), px.astype(np.float16))
+    save(gym, px, head); say('done')
+
+# Cycles leaves grain in a bake, so the finished picture goes through Open Image Denoise in a scene of its own.
+def clean(img, tmp):
+    src = os.path.join(tmp, 'raw.exr'); dst = os.path.join(tmp, 'clean.exr'); img.file_format = 'OPEN_EXR'; img.filepath_raw = src; img.save(); s = bpy.data.scenes.new('clean'); s.render.engine = 'BLENDER_WORKBENCH'; s.render.resolution_x = s.render.resolution_y = SIZE; s.render.resolution_percentage = 100
+    s.camera = bpy.data.objects.new('c', bpy.data.cameras.new('c')); s.collection.objects.link(s.camera); t = bpy.data.node_groups.new('clean', 'CompositorNodeTree'); t.interface.new_socket('Image', in_out='OUTPUT', socket_type='NodeSocketColor'); s.compositing_node_group = t
+    a = t.nodes.new('CompositorNodeImage'); a.image = bpy.data.images.load(src); a.image.colorspace_settings.name = 'Non-Color'; d = t.nodes.new('CompositorNodeDenoise'); o = t.nodes.new('NodeGroupOutput'); t.links.new(a.outputs['Image'], d.inputs['Image']); t.links.new(d.outputs[0], o.inputs[0])
+    s.render.use_compositing = True; s.view_settings.view_transform = 'Raw'; s.render.image_settings.file_format = 'OPEN_EXR'; s.render.image_settings.color_depth = '32'; s.render.filepath = dst; bpy.ops.render.render(write_still=True, scene=s.name)
+    r = bpy.data.images.load(dst); r.colorspace_settings.name = 'Non-Color'; q = np.empty(SIZE * SIZE * 4, np.float32); r.pixels.foreach_get(q); say('denoised', list(r.size)); return np.maximum(q.reshape(SIZE, SIZE, 4), 0)
+
+def save(gym, px, head):
+    me = gym.data; n = len(me.loops); get = lambda d, k, w: (lambda a: (d.foreach_get(k, a), a)[1])(np.empty(n * w, np.float32)).reshape(n, w)
+    vi = np.empty(n, np.int32); me.loops.foreach_get('vertex_index', vi); co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); pos = co.reshape(-1, 3)[vi]
+    nor = get(me.attributes['n0'].data, 'vector', 3); uv = get(me.uv_layers['uv0'].data, 'uv', 2); lm = get(me.uv_layers['lm'].data, 'uv', 2); mt = np.empty(n // 3, np.int32); me.polygons.foreach_get('material_index', mt)
+    # How bright the picture's white is. A few hot spots by the lamps may clip.
+    lit = px[px.max(axis=2) > 0]; top = float(np.percentile(lit.max(axis=1), 99.7)); say('light: mean', lit.mean(axis=0), 'top', top)
+    # Brightness in one picture, as a cube root, and colour in another half the size: squeezed together, dim pale walls came out blotchy.
+    m = px.max(axis=2); e = np.clip(m / top, 0, 1) ** (1 / 3); e = np.clip(e + (np.random.default_rng(1).random(e.shape, np.float32) - .5) / 255, 0, 1); half = px.reshape(SIZE // 2, 2, SIZE // 2, 2, 3).sum(axis=(1, 3)); h = half.max(axis=2, keepdims=True); tint = np.where(h > 1e-6, half / np.maximum(h, 1e-6), 1)
+    def keep(name, a, q): n = len(a); out = bpy.data.images.new(name, n, n, alpha=False); out.colorspace_settings.name = 'Non-Color'; full = np.ones((n, n, 4), np.float32); full[..., :3] = a; out.pixels.foreach_set(full[::-1].ravel()); out.file_format = 'WEBP'; out.filepath_raw = os.path.join(OUT, name + '.webp'); out.save(quality=q)
+    keep('gym-light', e[..., None], 95); keep('gym-tint', tint, 92)
+    mid = pos.reshape(-1, 3, 3).mean(axis=1); cell = np.floor(mid[:, 0] / 14).astype(int) * 1000 + np.floor(mid[:, 2] / 12).astype(int); groups, body = [], []
+    for m in np.unique(mt):
+        for c in np.unique(cell[mt == m]):
+            k = np.repeat((mt == m) & (cell == c), 3); rec = np.hstack([pos[k], uv[k], lm[k], np.round(nor[k] * 127)]).astype(np.float32); u, inv = np.unique(rec, axis=0, return_inverse=True); nn = np.zeros((len(u), 4), np.int8); nn[:, :3] = u[:, 7:10]
+            groups.append({'mat': int(m), 'verts': len(u), 'index': int(k.sum())}); body += [u[:, :3].tobytes(), u[:, 3:5].tobytes(), u[:, 5:7].tobytes(), nn.tobytes(), inv.reshape(-1).astype(np.uint32).tobytes()]
+    h = json.dumps({'stamp': head['stamp'], 'range': top, 'groups': groups}).encode(); h += b' ' * (-len(h) % 4)
+    with open(os.path.join(OUT, 'gym.baked'), 'wb') as f: f.write(struct.pack('<I', len(h)) + h + b''.join(body))
+    say(len(groups), 'groups')
+
+try: main()
+except Exception: say('FAILED', traceback.format_exc())

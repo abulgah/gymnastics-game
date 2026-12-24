@@ -1,0 +1,58 @@
+// Path-traced light for everything in the gym that never moves. tools/bakegym.py traces it in Blender's Cycles, from the very geometry the game
+// builds (sent out by `pack`), and saves the shapes again with a place for each one in a picture of the light. `relight` swaps those in.
+// If the gym has changed since the last bake, or the files are missing, the gym keeps its ordinary light.
+import * as THREE from 'three';
+const FILE = 'assets/gym.baked', LIGHT = 'assets/gym-light.webp', TINT = 'assets/gym-tint.webp';
+const lamp = (m) => m.isMeshBasicMaterial || (m.emissiveIntensity > 0.8 && m.emissive && m.emissive.r + m.emissive.g + m.emissive.b > 0.3);
+// Fixed, solid, and not a banner, a mirror or the springboard. The order is always the same, so an index means the same thing here and in Blender.
+export const fixed = (root) => root.children.filter((o) => o.isMesh && !o.isReflector && !o.material.transparent && (o.material.isMeshStandardMaterial || o.material.isMeshBasicMaterial) && !/^cloth/.test(o.material.customProgramCacheKey()));
+const kinds = (list) => { const m = []; for (const o of list) if (!m.includes(o.material)) m.push(o.material); return m; };
+const count = (o) => (o.geometry.index ?? o.geometry.attributes.position).count * (o.isInstancedMesh ? o.count : 1);
+const stamp = (list) => list.length + ':' + list.reduce((a, o) => a + count(o), 0);
+
+// The average colour of a surface: all that bounced light needs to know about it.
+function mean(m) {
+  const c = m.color.clone(), i = m.map?.image; if (!i?.width) return c.toArray();
+  const k = document.createElement('canvas'); k.width = k.height = 16; const g = k.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0, 16, 16);
+  const d = g.getImageData(0, 0, 16, 16).data, s = [0, 0, 0], q = new THREE.Color(); for (let p = 0; p < d.length; p += 4) { q.setRGB(d[p] / 255, d[p + 1] / 255, d[p + 2] / 255, THREE.SRGBColorSpace); s[0] += q.r / 256; s[1] += q.g / 256; s[2] += q.b / 256; }
+  return [c.r * s[0], c.g * s[1], c.b * s[2]];
+}
+
+// Mat covers and carpet are cut from a roll: the pattern keeps its real size on every side of every piece, and no two pieces match.
+export function cut(root) {
+  for (const o of root.children) {
+    if (!o.isMesh || o.isInstancedMesh || !o.material.userData?.roll || /Cylinder|Capsule/.test(o.geometry.type)) continue; const G = o.geometry, p = G.attributes.position, n = G.attributes.normal, uv = new Float32Array(p.count * 2), q = o.position;
+    for (let i = 0; i < p.count; i++) { const X = p.getX(i) + q.x, Y = p.getY(i) + q.y, Z = p.getZ(i) + q.z, a = Math.abs(n.getX(i)), b = Math.abs(n.getY(i)), c = Math.abs(n.getZ(i)); uv.set(b >= a && b >= c ? [X, Z] : a > c ? [Z, Y] : [X, Y], i * 2); }
+    G.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  }
+}
+
+// Everything fixed, as plain triangles in metres: position, normal, uv.
+export function pack(list) {
+  const mats = kinds(list), total = list.reduce((a, o) => a + count(o), 0), v = new Float32Array(total * 8), tri = new Uint16Array(total / 3), P = new THREE.Vector3(), N = new THREE.Vector3(), M = new THREE.Matrix4(), R = new THREE.Matrix3(); let n = 0;
+  for (const o of list) {
+    o.updateWorldMatrix(true, false); const G = o.geometry, p = G.attributes.position, nn = G.attributes.normal, uv = G.attributes.uv, ix = G.index, each = (ix ?? p).count, id = mats.indexOf(o.material);
+    for (let k = 0; k < (o.isInstancedMesh ? o.count : 1); k++) {
+      M.copy(o.matrixWorld); if (o.isInstancedMesh) { const I = new THREE.Matrix4(); o.getMatrixAt(k, I); M.multiply(I); } R.getNormalMatrix(M);
+      for (let i = 0; i < each; i++) { const j = ix ? ix.getX(i) : i; P.fromBufferAttribute(p, j).applyMatrix4(M); N.fromBufferAttribute(nn, j).applyMatrix3(R).normalize(); v.set([P.x, P.y, P.z, N.x, N.y, N.z, uv ? uv.getX(j) : 0, uv ? uv.getY(j) : 0], n * 8); if (i % 3 === 0) tri[n / 3] = id; n++; }
+    }
+  }
+  const head = { stamp: stamp(list), verts: total, mats: mats.map((m) => ({ color: mean(m), lamp: lamp(m), glow: m.isMeshBasicMaterial ? mean(m) : m.emissive.toArray().map((x) => x * m.emissiveIntensity) })) };
+  const h = new TextEncoder().encode(JSON.stringify(head).padEnd(Math.ceil(JSON.stringify(head).length / 4) * 4)), out = new Uint8Array(4 + h.length + v.byteLength + tri.byteLength); new DataView(out.buffer).setUint32(0, h.length, true); out.set(h, 4); out.set(new Uint8Array(v.buffer), 4 + h.length); out.set(new Uint8Array(tri.buffer), 4 + h.length + v.byteLength); return out;
+}
+
+export async function relight(root) {
+  const list = fixed(root); root.userData.fixed = list; if (new URLSearchParams(location.search).has('unbaked')) return false;
+  try {
+    const r = await fetch(FILE); if (!r.ok) return false; const b = await r.arrayBuffer(), hl = new DataView(b).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, hl)));
+    if (head.stamp !== stamp(list)) { console.warn('The gym has changed since its light was baked. Run tools/bakegym.py.', head.stamp, stamp(list)); return false; }
+    const [map, tint] = await Promise.all([LIGHT, TINT].map(async (f) => { const t = await new THREE.TextureLoader().loadAsync(f); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.channel = 1; t.anisotropy = 4; return t; })); map.format = THREE.RedFormat;
+    const mats = kinds(list), made = new Map(), dress = (i) => { if (!made.has(i)) { const m = mats[i], c = m.clone(); c.userData = { ...m.userData, baked: true }; c.onBeforeCompile = function (s, r) { m.onBeforeCompile.call(this, s, r); s.uniforms.bakedTint = { value: tint }; }; c.customProgramCacheKey = () => 'baked-' + m.customProgramCacheKey(); c.lightMap = map; c.lightMapIntensity = head.range * Math.PI; made.set(i, c); } return made.get(i); };
+    let at = 4 + hl; const take = (T, n) => { const a = new T(b, at, n); at += a.byteLength; return a; };
+    for (const g of head.groups) {
+      const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(take(Float32Array, g.verts * 3), 3)); G.setAttribute('uv', new THREE.BufferAttribute(take(Float32Array, g.verts * 2), 2)); G.setAttribute('uv1', new THREE.BufferAttribute(take(Float32Array, g.verts * 2), 2)); G.setAttribute('normal', new THREE.BufferAttribute(take(Int8Array, g.verts * 4), 4, true)); G.setIndex(new THREE.BufferAttribute(take(Uint32Array, g.index), 1));
+      const m = new THREE.Mesh(G, dress(g.mat)); m.receiveShadow = true; m.castShadow = false; root.add(m); // its own shadows are already in the light
+    }
+    for (const o of list) if (!lamp(o.material)) root.remove(o); for (const o of [...root.children]) if (o.userData.contact) root.remove(o); return true;
+  } catch (e) { console.warn('Baked light unavailable', e); return false; }
+}

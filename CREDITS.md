@@ -19,8 +19,10 @@ All clips are shortened; some are layered or slowed.
 - Home gym: [Rock Keeper](https://freesound.org/people/WelvynZPorterSamples/sounds/621380/), the oaks: [One](https://freesound.org/people/WelvynZPorterSamples/sounds/621376/), arenas: [Throttle](https://freesound.org/people/WelvynZPorterSamples/sounds/621382/), all by WelvynZPorterSamples
 
 ## Models, textures and light
-- The gymnast is built by `tools/gymnast.py` from the [MakeHuman](https://github.com/makehumancommunity/makehuman) base body and its face and expression shapes, CC0 1.0. Her skin, hair, brow, lash and eye pictures start from MakeHuman's own (CC0 1.0, from Ubuntu's `makehuman-data` package) and are reworked by `tools/skin.py`. She isn't based on any real person.
-- [Poly Haven](https://polyhaven.com), CC0 1.0: wrestling_gym (light), wood_floor, terry_cloth, fabric_leather_02, sunny_vondelpark (the park and its light).
+- The gymnast is built by `tools/gymnast.py` from the [MakeHuman](https://github.com/makehumancommunity/makehuman) base body and its face and expression shapes, CC0 1.0. Her skin, hair, brow, lash and eye pictures start from MakeHuman's own (CC0 1.0, from Ubuntu's `makehuman-data` package) and are reworked by `tools/skin.py`. She isn't based on any real person. Her head, face picture and hair were sculpted for this game with [Tripo](https://www.tripo3d.ai) from invented pictures, and are fitted to that body by `tools/head.py`.
+- [Poly Haven](https://polyhaven.com), CC0 1.0: wrestling_gym (light), wood_floor, terry_cloth, fabric_leather_02, box_profile_metal_sheet (the gym roof), sunny_vondelpark (the park and its light, and the view through the front doors).
+- The gym's floor, block walls and mats are drawn by `tools/surfaces.py` with photos from [Poly Haven](https://polyhaven.com), CC0 1.0: white_maple_veneer, beige_wall_001, painted_plaster_wall, leather_white.
+- Gym props (`client/models/props.glb`), also [Poly Haven](https://polyhaven.com), CC0 1.0, simplified and set out by `tools/props.py`: SchoolChair_01, boombox, metal_stool_02, korean_fire_extinguisher_01, cardboard_box_01, Megaphone_01, metal_trash_can, medical_box, modular_airduct_circular_01.
 - The horse is [Hunt Museum - Horse Outside](https://sketchfab.com/3d-models/1cd8a30ce7594f369fbf7f68fc336f02) by The Hunt Museum, CC0 1.0, simplified and repainted.
 - Lettering: [Barlow Condensed](https://github.com/jpt/barlow) by The Barlow Project Authors, SIL Open Font License (`client/assets/fonts/OFL.txt`).
 

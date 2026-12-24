@@ -105,6 +105,20 @@ export async function studio(root, canvas, wood) {
   root.add(mirror);
 }
 
+// Photographed props, set out by tools/props.py. They stand where they're put, so their light is baked with the room's.
+export async function props(root) {
+  try {
+    const {scene}=await new GLTFLoader().loadAsync('models/props.glb'), list=[];
+    scene.updateMatrixWorld(true);
+    scene.traverse(o=>{if(o.isMesh) list.push(o);});
+    for(const o of list) {
+      const m=new T.Mesh(o.geometry.applyMatrix4(o.matrixWorld),o.material);
+      m.name=o.name; if(o.name==='duct') Object.assign(m.material,{roughnessMap:null,roughness:.62,metalness:.7,envMapIntensity:.75}); // dull zinc
+      m.castShadow=m.receiveShadow=true; root.add(m);
+    }
+  } catch(e) { console.warn('Props unavailable',e); }
+}
+
 export async function installRack(root, fallback) {
   try {
     const [{scene:rack},map]=await Promise.all([new GLTFLoader().loadAsync('models/rack.glb'),new T.TextureLoader().loadAsync('models/rack-ao.png')]);
