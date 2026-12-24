@@ -9,7 +9,7 @@ const K = THREE.ShaderChunk, swap = (k, a, b) => { if (!K[k].includes(a)) throw 
 swap('envmap_physical_pars_fragment', '#ifdef USE_ENVMAP', `
 uniform highp sampler3D giR, giG, giB; uniform vec3 giMin, giSpan, boxMin, boxMax, boxAt; uniform float giOn, giGain, boxOn, night, nightTo; uniform vec3 lampAt;
 vec3 worldAt() { return cameraPosition - transpose(mat3(viewMatrix)) * vViewPosition; }
-vec3 bounced(vec3 n) { vec3 p = (worldAt() + n * .42 - giMin) / giSpan; vec4 k = vec4(1., n); vec4 r = texture(giR, p), g = texture(giG, p), b = texture(giB, p); return giGain * max(vec3(dot(r, k), dot(g, k), dot(b, k)), .12 * vec3(r.x, g.x, b.x)); }
+vec3 bounced(vec3 n) { vec3 p = (worldAt() + n * .42 - giMin) / giSpan; vec4 k = vec4(1., n); vec4 r = texture(giR, p), g = texture(giG, p), b = texture(giB, p); vec3 c = max(vec3(dot(r, k), dot(g, k), dot(b, k)), .12 * vec3(r.x, g.x, b.x)); float m = max(c.r, max(c.g, c.b)); /* in a sunbeam the light in the air is ten times the room's: let her glow, not burn */ if (m > 2.6) c *= (2.6 + 2.2 * (1. - exp(-(m - 2.6) / 9.))) / m; return giGain * c; }
 // Baked light doesn't know about bumps. The light in the air does: how much more or less of it a bump catches than the flat wall would.
 float leaning(vec3 a, vec3 b) { if (giOn < .5) return 1.; vec3 p = (worldAt() + a * .42 - giMin) / giSpan; vec4 w = .3 * texture(giR, p) + .55 * texture(giG, p) + .15 * texture(giB, p); return clamp(max(dot(w, vec4(1., a + (b - a) * 2.3)), .15 * w.x) / max(dot(w, vec4(1., a)), .55 * w.x + 1e-5), .4, 1.7); }
 vec3 slide(vec3 d) { if (boxOn < .5) return d; vec3 p = clamp(worldAt(), boxMin + .01, boxMax - .01), a = (boxMax - p) / d, b = (boxMin - p) / d, m = max(a, b); return p + d * min(min(m.x, m.y), m.z) - boxAt; }

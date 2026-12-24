@@ -91,7 +91,7 @@ const lerp = (a, b, k) => a + (b - a) * k;
 // Where she is this instant: hips, tilt and joints. `foot`: stand on this height. `hand`: pin the hands here.
 function shot(dt) {
   const f = { y: 0.8, z: 0, angle: 0, twist: 0, phase: v.phase, x: v.x };
-  if (v.phase === 'ready') return { ...f, pose: mix(POSES.stand, POSES.ready, 0.5 - 0.5 * Math.cos(Math.min(1, v.t / 1.2) * Math.PI)), foot: 0.03, breath: Math.sin(clock * 1.7) };
+  if (v.phase === 'ready') return { ...f, pose: mix(POSES.stand, POSES.present, 0.5 - 0.5 * Math.cos(Math.min(1, v.t / 1.2) * Math.PI)), foot: 0.03, breath: Math.sin(clock * 1.7) };
   if (v.phase === 'run') { const k = clamp((v.speed - 2) / (FAST - 2)), gap = 0.36 - 0.17 * (v.speed / FAST), p = v.step % 2 + v.stepAt / gap, near = ease((v.x + 1.7) / 1.7), run = runPose(p, k); if (VAULTS[id].entry === 'back' && v.x > -SPAN) { const u = clamp((v.x + SPAN) / SPAN), q = roundoff(u), r = yurchenko(0), w = ease((u - 0.72) / 0.28); return { ...f, x: lerp(-SPAN + q.x + 1.95 * u, r.x, w), y: lerp(q.y + 0.03, r.y, w), angle: lerp(q.angle, Math.PI * 2 + r.angle, w), twist: q.twist, pose: mix(q.pose, r.pose, w), hand: q.hand > 0 ? [[null, 0.02], q.hand] : null, foot: u < 0.2 ? 0.03 : null }; } if (VAULTS[id].entry === 'back' && v.x > -SPAN - 1.2) { const w = ease((v.x + SPAN + 1.2) / 1.2), q = roundoff(0); return { ...f, angle: lerp(0.12 + 0.1 * k, q.angle, w), pose: mix(run, q.pose, w), foot: 0.03 + 0.1 * Math.sin(Math.PI * w) }; } return { ...f, angle: 0.12 + 0.1 * k - near * 0.14, pose: mix(run, POSES.punch, near), foot: 0.03 + 0.05 * Math.max(0, Math.sin((p % 1) * Math.PI * 1.25 - 0.8)) * (1 - near) + near * (0.13 * near + 0.24 * near * (1 - near)) }; }
   const H = [TABLE.x + 0.12, TABLE.y - 0.02], mount = VAULTS[id].entry, half = mount === 'front' ? 0 : Math.PI;
   if (mount === 'back' && (v.phase === 'toTable' || v.phase === 'table')) { const r = yurchenko(v.t + (v.phase === 'table' ? v.way[0] : 0)); return { ...f, x: r.x, y: r.y, angle: r.angle, twist: half, pose: r.pose, feet: r.feet > 0 ? [[0.22, 0.185 - press * 0.05], r.feet] : null, hand: r.hand > 0 ? [[1.6, 1.23], r.hand] : null }; }
@@ -127,7 +127,7 @@ function camera(f, dt, slow = false) {
   cam.position.copy(eye); cam.position.y += Math.sin(performance.now() / 19) * shake; cam.lookAt(look); if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
 }
 const SPAN = 2.45; /* where the round-off starts, before the board */ let clock = 0, press = 0; const at = V();
-function step(real) { advance(real); if (event === 'vault') girl.feel(v.phase === 'done' ? (v.result?.fell ? { sad: 0.7 } : { grin: 0.8 }) : { focus: 0.6 }); girl.alive(real); shadowed(); }
+function step(real) { advance(real); if (event === 'vault') girl.feel(v.phase === 'done' ? (v.result?.fell ? { sad: 0.7 } : { grin: 0.8 }) : { focus: 0.6 }); girl.sway = /^(floor|beam|hub)$/.test(event) ? 1 : 0; girl.alive(real); shadowed(); }
 // The soft dark patch under her, everywhere but the floor events, which know where their own mats are.
 function shadowed() { const u = (scene.userData.under ??= new Under(scene)); if (tv.on || photo.on) return; if (!$('page').hidden) u.step(girl, 0.122); else if (event === 'hub') u.step(girl, ground(hub.w.x, hub.w.z)); else if (event === 'vault') u.hide(); }
 // During a lesson the picture moves over, so the panel never covers her.

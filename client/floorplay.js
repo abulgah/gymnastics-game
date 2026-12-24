@@ -12,7 +12,7 @@ export const legTo = (x, down, tilt = 0) => { const d = Math.min(0.795, Math.hyp
 // The first instant of a landing: nearly tall, arms by her ears coming forward.
 const CATCH = pose({ curl: 10, hip: 26, knee: 24, ank: -10, arm: 118, armOut: 16, elb: 6, head: -4, out: 3 });
 // The finish she's drilled since she was five: feet together, chest up, arms high and a little back, eyes on the judges.
-const PRETTY = pose({ curl: -14, hip: -4, knee: 0, ank: 0, arm: 166, armOut: 26, elb: 0, head: -16, out: 1, grip: -6 });
+const PRETTY = pose({ curl: -14, hip: -4, knee: 0, ank: 0, arm: 163, armOut: 31, elb: 4, head: -15, out: 1, grip: 4, show: 1 });
 export class FloorPlay {
   constructor({ girl, cam, scene }) { Object.assign(this, { girl, cam, scene }); this.fx = new Fx(scene); this.under_ = scene.userData.under ??= new Under(scene); this.eye = V(4, 2, 0); this.sight = V(0, 1, -5); this.fov = 36; this.mode = { kind: 'practice' }; this.guide(); this.give = new Spring(6.5, 0.3, 0.03); }
   get kind_() { return 'floor'; }
@@ -88,7 +88,7 @@ export class FloorPlay {
   // Between skills: she gets her breath back, harder if she's tired, then lifts her arms ready to go. Keep her waiting and she shakes out her arms.
   waiting(f) {
     const puff = clamp(f.tired * 1.3), br = Math.sin(this.clock * (1.7 + 2.6 * puff)), hold = 0.9 + 1.1 * puff, u = f.t - hold, loop = u > 7 ? (u - 7) % 9 : 9, shake = ease(loop / 0.4) * (1 - ease((loop - 2.4) / 0.6)), up = ease(u / 0.75) * (1 - shake), rest = mix(POSES.easy, X.spent, puff), wag = Math.sin(this.clock * 15) * shake;
-    const q = mix({ ...rest, curl: rest.curl + br * (1 + 5 * puff) }, { ...POSES.ready, curl: br * 1.4, ank: 0 }, up); if (shake > 0.01) { q.armOutL += 14 * shake + 5 * wag; q.armOutR += 14 * shake - 5 * wag; q.elbL += 12 * shake + 9 * wag; q.elbR += 12 * shake - 9 * wag; q.side += 3 * Math.sin(this.clock * 3.2) * shake; q.head += 6 * shake; } return q;
+    const q = mix({ ...rest, curl: rest.curl + br * (1 + 5 * puff) }, { ...POSES.present, curl: POSES.present.curl + br * 1.4 }, up); if (shake > 0.01) { q.armOutL += 14 * shake + 5 * wag; q.armOutR += 14 * shake - 5 * wag; q.elbL += 12 * shake + 9 * wag; q.elbR += 12 * shake - 9 * wag; q.side += 3 * Math.sin(this.clock * 3.2) * shake; q.head += 6 * shake; } return q;
   }
   // In the air: her shape from the rules, plus what a body does to help: arms that lead a twist, knees that split a touch in a tuck, eyes that look for the floor.
   // The tip that makes a twist: a flip turning at `flip` with a body this thin twists at flip * 17 * sin(tilt), so the tilt comes straight out of how fast she's twisting.

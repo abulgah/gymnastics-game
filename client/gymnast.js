@@ -1,17 +1,19 @@
 // The gymnast: loads her, dresses her, and puts her in a pose. A pose is a short list of joint angles in degrees, so any two can be blended.
-import * as THREE from 'three'; import { lit } from './light.js'; import { steady } from '/shared/steady.js'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import * as THREE from 'three'; import { lit } from './light.js'; import { Nature } from './nature.js'; import { steady } from '/shared/steady.js'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { clone } from 'three/addons/utils/SkeletonUtils.js';
 const D = Math.PI / 180, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), X = V(1), Y = V(0, 1), Z = V(0, 0, 1);
-// curl: rounding the back. hip, knee, elbow: bend. ankle: 60 is pointed toes. arm: 0 by her sides, 90 in front, 180 by her ears. *Out: sideways.
-export const ZERO = { curl: 0, side: 0, head: 0, hipL: 0, hipR: 0, outL: 3, outR: 3, kneeL: 2, kneeR: 2, ankL: 0, ankR: 0, armL: 0, armR: 0, armOutL: 8, armOutR: 8, elbL: 8, elbR: 8, grip: 12 };
+// show: hands and arms the way a gymnast presents them (1), or just hands (0). curl: rounding the back. hip, knee, elbow: bend. ankle: 60 is pointed toes. arm: 0 by her sides, 90 in front, 180 by her ears. *Out: sideways.
+export const ZERO = { curl: 0, side: 0, head: 0, hipL: 0, hipR: 0, outL: 3, outR: 3, kneeL: 2, kneeR: 2, ankL: 0, ankR: 0, armL: 0, armR: 0, armOutL: 8, armOutR: 8, elbL: 8, elbR: 8, grip: 12, show: 0 };
 export const pose = (o) => { const p = { ...ZERO }; for (const k in o) if (k in p) p[k] = o[k]; else for (const s of 'LR') p[k + s] = o[k]; return p; };
 export const mix = (a, b, k) => { const o = {}; for (const n in ZERO) o[n] = a[n] + (b[n] - a[n]) * k; return o; };
 export const POSES = {
-  stand: pose({}), easy: pose({ curl: 2, side: 1.5, armL: 3, armR: 9, armOutL: 5, armOutR: 7, elbL: 14, elbR: 24, kneeL: 1, kneeR: 13, hipL: -1, hipR: 8, outL: -1.5, outR: 5, ankR: -4, grip: 30 }), salute: pose({ curl: -10, arm: 168, armOut: 16, elb: 4, head: -10, out: 1, grip: 4 }), ready: pose({ curl: 2, arm: 172, armOut: 6, elb: 2, out: 1 }),
+  stand: pose({}), easy: pose({ curl: 2, side: 1.5, armL: 3, armR: 9, armOutL: 5, armOutR: 7, elbL: 14, elbR: 24, kneeL: 1, kneeR: 13, hipL: -1, hipR: 8, outL: -1.5, outR: 5, ankR: -4, grip: 30 }), salute: pose({ curl: -10, arm: 164, armOut: 22, elb: 9, head: -10, out: 1, grip: 4, show: 1 }), ready: pose({ curl: -3, head: -3, arm: 167, armOut: 14, elb: 7, out: 1, grip: 5, show: 1 }),
+  // What she shows the judges: weight on one leg, the other foot pointed in front, ribs lifted, chin up, arms a wide soft curve.
+  present: pose({ curl: -8, side: 1.5, head: -5, arm: 160, armOut: 33, elb: 5, grip: 4, show: 1, hipL: -3, kneeL: 0, ankL: -3, hipR: 17, kneeR: 5, ankR: 46, outL: 1, outR: 2 }),
   straight: pose({ curl: -3, arm: 170, armOut: 8, elb: 4, ank: 60, knee: 0, out: 0 }), tight: pose({ curl: 5, arm: 62, armOut: 10, elb: 105, ank: 60, knee: 0, out: 0, hip: 3 }),
   open: pose({ curl: 6, hip: 14, arm: 120, armOut: 32, elb: 6, ank: 42, knee: 3, out: 1 }), tuck: pose({ curl: 62, hip: 128, knee: 138, arm: 78, armOut: 9, elb: 48, ank: 52, head: 22, out: 5, grip: 50 }),
   pike: pose({ curl: 58, hip: 118, knee: 2, arm: 104, armOut: 7, elb: 10, ank: 60, head: 16, out: 0, grip: 40 }), hands: pose({ curl: -8, hip: -6, arm: 178, armOut: 9, elb: 3, ank: 60, knee: 0, head: -26, out: 0, grip: -8 }),
   reach: pose({ curl: -10, hip: -16, arm: 165, armOut: 9, elb: 4, ank: 55, knee: 4, head: -20, grip: 0 }), punch: pose({ curl: 4, hip: 22, knee: 34, arm: 130, armOut: 14, elb: 14, ank: 5 }),
-  absorb: pose({ curl: 26, hip: 84, knee: 88, ank: -26, arm: 82, armOut: 22, elb: 10, head: -8, out: 8 }), sit: pose({ curl: 26, hip: 82, knee: 34, ank: 35, arm: -38, armOut: 26, elb: 10, head: -4, out: 9 }), proud: pose({ curl: -7, arm: 160, armOut: 34, elb: 3, head: -12, out: 2, grip: 2 }),
+  absorb: pose({ curl: 26, hip: 84, knee: 88, ank: -26, arm: 82, armOut: 22, elb: 10, head: -8, out: 8 }), sit: pose({ curl: 26, hip: 82, knee: 34, ank: 35, arm: -38, armOut: 26, elb: 10, head: -4, out: 9 }), proud: pose({ curl: -9, arm: 158, armOut: 32, elb: 9, head: -11, out: 2, grip: 4, show: 1 }),
 };
 const HAND = -55, WHITE = new THREE.Color('#fff'), deep = (c) => { const l = 0.3 * c.r + 0.6 * c.g + 0.1 * c.b; return Math.min(1, Math.max(0, (0.3 - l) / 0.24)); }, down = V(0, -1), qa = Q(), qb = Q(), va = V(), vb = V();
 export class Gymnast {
@@ -35,7 +37,7 @@ export class Gymnast {
   feel(w = {}) { this.want = w; }
   // Everything that never stops: blinking, small eye movements, the face easing, and hair that follows her head.
   alive(dt) {
-    dt = Math.min(dt, 0.05); this.scene.getWorldQuaternion(qb); const inv = qb.clone().invert(), hd = this.b.head.getWorldQuaternion(Q()).premultiply(inv).multiply(qa.copy(this.rest.head).invert()); this.d.head.copy(hd);
+    dt = Math.min(dt, 0.05); (this.nature ??= new Nature(this)).step(dt); this.scene.getWorldQuaternion(qb); const inv = qb.clone().invert(), hd = this.b.head.getWorldQuaternion(Q()).premultiply(inv).multiply(qa.copy(this.rest.head).invert()); this.d.head.copy(hd);
     if ((this.blink -= dt) < -0.17) this.blink = 1.6 + Math.random() * 3.6; if ((this.dart -= dt) < 0) { this.dart = 0.6 + Math.random() * 2; this.goal = V((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 5); } const look = this.goal ?? V(); this.gaze.lerp(this.eyes ?? look, 1 - Math.exp(-dt * 26)); for (const s of 'LR') this.put('look' + s, hd.clone().multiply(Q().setFromAxisAngle(Y, this.gaze.x * D)).multiply(Q().setFromAxisAngle(X, -this.gaze.y * D)), 'head');
     const w = { ...this.want }, k = 1 - Math.exp(-dt * 7); for (const n of ['smile', 'grin', 'open', 'sad', 'up', 'focus']) this.face[n] = (this.face[n] ?? 0) + ((w[n] ?? 0) - (this.face[n] ?? 0)) * k; this.face.blink = Math.max(w.blink ?? 0, 0.1, this.blink < 0 ? Math.sin((-this.blink / 0.17) * Math.PI) : 0); for (const n of ['face', 'lashes', 'teeth', 'eyeL', 'eyeR']) { const o = this.parts[n], d = o.morphTargetDictionary; if (d) for (const q in d) o.morphTargetInfluences[d[q]] = this.face[q] ?? (this.shape?.[q] ?? 0) * 0.75; }
     this.parts.teeth.visible = this.face.grin + this.face.open > 0.08; if (this.hair !== 'bun') this.swing(dt, hd, inv);
@@ -52,9 +54,9 @@ export class Gymnast {
   set(p) {
     this.now = p; const t = (a, b) => Q().setFromAxisAngle(a, b * D), f = {}; f.spine = t(X, p.curl * 0.42).multiply(t(Z, p.side * 0.5)); f.chest = t(X, p.curl * 0.85).multiply(t(Z, p.side)); if (p.turnTop) { f.spine.premultiply(t(Y, p.turnTop * 0.4)); f.chest.premultiply(t(Y, p.turnTop)); } f.neck = f.chest.clone().multiply(t(X, p.head * 0.5)); f.head = f.chest.clone().multiply(t(X, p.head));
     for (const s of 'LR') {
-      const o = s === 'L' ? 1 : -1; f['up' + s] = Math.min(1, Math.max(0, (p['arm' + s] - 60) / 120)); f['arm' + s] = f.chest.clone().multiply(t(X, -p['arm' + s])).multiply(t(Z, o * p['armOut' + s])); f['fore' + s] = f['arm' + s].clone().multiply(t(X, -p['elb' + s]));
+      const o = s === 'L' ? 1 : -1; f['up' + s] = Math.min(1, Math.max(0, (p['arm' + s] - 60) / 120)); f['arm' + s] = f.chest.clone().multiply(t(X, -p['arm' + s])).multiply(t(Z, o * p['armOut' + s])); f['fore' + s] = f['arm' + s].clone().multiply(t(X, -p['elb' + s])); if (p.show) f['fore' + s].multiply(t(Z, -o * 7 * p.show)); /* the arm's a curve, not a stick */
       f['leg' + s] = t(X, -p['hip' + s]).multiply(t(Z, o * p['out' + s])); f['shin' + s] = f['leg' + s].clone().multiply(t(X, p['knee' + s])); f['foot' + s] = f['shin' + s].clone().multiply(t(X, p['ank' + s])); f['toe' + s] = Math.max(0, p['ank' + s]) * 0.35;
-    } this.frames(f, p.grip);
+    } this.frames(f, p.grip, p.show ?? 0);
   }
   // A joint turned half as far as the limb. Arms and legs go up by the front or the side, never through her back, and that
   // picks which half. When it could be either, it stays with the half it was on.
@@ -67,14 +69,15 @@ export class Gymnast {
   // The middle of whatever a closed hand is holding: just under the knuckles, on the palm side.
   palm(s) { const k = this.at('base3' + s), u = k.clone().sub(this.at('hand' + s)).normalize(), n = this.at('tip3' + s).sub(k); n.addScaledVector(u, -n.dot(u)).normalize(); return k.addScaledVector(n, 0.036).addScaledVector(u, 0.012); }
   // Every joint from a set of frames. A frame's own down points along the limb and its X is the hinge.
-  frames(f, grip) {
+  // show: the fingers of a gymnast. Long, the first one lifted, the middle one lowest, the thumb coming in under it, the wrist finishing the line.
+  frames(f, grip, show = 0) {
     this.f = f; this.grip = grip;
     for (const [n, up] of [['spine', 'hips'], ['chest', 'spine'], ['neck', 'chest'], ['head', 'neck']]) this.put(n, f[n], up);
     for (const s of 'LR') {
       const o = s === 'L' ? 1 : -1, T = this.toDown; this.put('shoulder' + s, f.chest.clone().multiply(Q().setFromAxisAngle(Z, o * f['up' + s] * 24 * D)), 'chest'); this.put('arm' + s, f['arm' + s].clone().multiply(T['arm' + s]), 'shoulder' + s); this.put('fore' + s, f['fore' + s].clone().multiply(T['fore' + s]), 'arm' + s); this.halfway('cap' + s, 'chest', 'arm' + s, 'shoulder' + s, o);
-      const hand = f['fore' + s].clone().multiply(Q().setFromAxisAngle(Y, o * HAND * D)); this.put('hand' + s, hand.clone().multiply(T['hand' + s]), 'fore' + s); this.put('twist' + s, f['fore' + s].clone().multiply(Q().setFromAxisAngle(Y, o * HAND * 0.5 * D)).multiply(T['fore' + s]), 'fore' + s);
-      for (const q of '2345') { const n = +q, bend = grip * 0.52 + (n - 2) * 1.6 + 3, fan = Q().setFromAxisAngle(X, o * (3.4 - n) * (this.fan ?? 2.2) * D), base = hand.clone().multiply(fan).multiply(Q().setFromAxisAngle(Z, -o * bend * D)); this.put('base' + q + s, base.clone().multiply(T['base' + q + s]), 'hand' + s); this.put('tip' + q + s, base.multiply(Q().setFromAxisAngle(Z, -o * (grip * 1.4 + 5) * D)).multiply(T['base' + q + s]), 'base' + q + s); }
-      const th = hand.clone().multiply(Q().setFromAxisAngle(X, o * (4 + Math.max(0, grip) * 0.5) * D)).multiply(Q().setFromAxisAngle(Z, -o * grip * 0.35 * D)); this.put('thumb' + s, th.clone().multiply(T['hand' + s]), 'hand' + s); this.put('tip1' + s, th.multiply(Q().setFromAxisAngle(Z, -o * grip * 0.5 * D)).multiply(T['hand' + s]), 'thumb' + s);
+      const hand = f['fore' + s].clone().multiply(Q().setFromAxisAngle(Y, o * (HAND - (26 + 42 * f['up' + s]) * show) * D)); if (show) hand.multiply(Q().setFromAxisAngle(Z, -o * 30 * show * D)); this.put('hand' + s, hand.clone().multiply(T['hand' + s]), 'fore' + s); this.put('twist' + s, f['fore' + s].clone().multiply(Q().setFromAxisAngle(Y, o * HAND * 0.5 * D)).multiply(T['fore' + s]), 'fore' + s);
+      for (const q of '2345') { const n = +q, bend = grip * 0.52 + (n - 2) * 1.6 + 3 + show * [-27, 2, 7, -7][n - 2], fan = Q().setFromAxisAngle(X, o * (3.4 - n) * ((this.fan ?? 2.2) + 6.4 * show) * D), base = hand.clone().multiply(fan).multiply(Q().setFromAxisAngle(Z, -o * bend * D)); this.put('base' + q + s, base.clone().multiply(T['base' + q + s]), 'hand' + s); this.put('tip' + q + s, base.multiply(Q().setFromAxisAngle(Z, -o * (grip * 1.4 + 5 + show * [-3, 7, 10, 4][n - 2]) * D)).multiply(T['base' + q + s]), 'base' + q + s); }
+      const th = hand.clone().multiply(Q().setFromAxisAngle(X, o * (4 + Math.max(0, grip) * 0.5 - 6 * show) * D)).multiply(Q().setFromAxisAngle(Z, -o * (grip * 0.35 + 24 * show) * D)); this.put('thumb' + s, th.clone().multiply(T['hand' + s]), 'hand' + s); this.put('tip1' + s, th.multiply(Q().setFromAxisAngle(Z, -o * grip * 0.5 * D)).multiply(T['hand' + s]), 'thumb' + s);
       this.put('leg' + s, f['leg' + s].clone().multiply(T['leg' + s]), 'hips'); this.halfway('seat' + s, 'hips', 'leg' + s, 'hips', o); this.put('shin' + s, f['shin' + s].clone().multiply(T['shin' + s]), 'leg' + s); this.put('foot' + s, f['foot' + s], 'shin' + s); this.put('toes' + s, f['foot' + s].clone().multiply(Q().setFromAxisAngle(X, f['toe' + s] * D)), 'foot' + s);
     }
   }
@@ -82,7 +85,7 @@ export class Gymnast {
   // A second time and a weight mix two moments of the same recording, which is how a walk loops without a hitch.
   clip(name, t, t2 = 0, w2 = 0, chin = 0) {
     const c = this.clips.clips[name], part = (x) => Math.min(c.n - 1.001, Math.max(0, x * this.clips.rate)), B = this.clips.bones, frame = (u, b) => { const i = Math.floor(u), k = u - i; const a = c.data, w = B.length + 1, p = (i * w + b) * 4, q = p + w * 4; return new THREE.Quaternion(a[p], a[p + 1], a[p + 2], a[p + 3]).slerp(qa.set(a[q], a[q + 1], a[q + 2], a[q + 3]), k); }, u = part(t), i = Math.floor(u), k = u - i, at = (b) => (w2 > 0 ? frame(u, b).slerp(frame(part(t2), b), w2) : frame(u, b)), f = {}; B.forEach((n, b) => (f[n] = at(b + 1))); if (chin) for (const n of ['neck', 'head']) f[n].multiply(Q().setFromAxisAngle(X, -chin * D * (n === 'head' ? 1 : 0.5)));
-    for (const s of 'LR') { const a = va.set(0, -1, 0).applyQuaternion(qb.copy(f.chest).invert().multiply(f['arm' + s])); f['up' + s] = Math.min(1, Math.max(0, (a.y + 0.5) / 1.4)); f['toe' + s] = 8; } this.frames(f, this.hand ?? 6); this.hand = null; return { body: at(0).normalize(), y: c.y[i] + (c.y[i + 1] - c.y[i]) * k };
+    for (const s of 'LR') { const a = va.set(0, -1, 0).applyQuaternion(qb.copy(f.chest).invert().multiply(f['arm' + s])); f['up' + s] = Math.min(1, Math.max(0, (a.y + 0.5) / 1.4)); f['toe' + s] = 8; } this.frames(f, this.hand ?? 6, this.hand == null ? 0.7 : 0); this.hand = null; return { body: at(0).normalize(), y: c.y[i] + (c.y[i + 1] - c.y[i]) * k };
   }
   // A recording that goes round and round, like breathing or clapping: its last part melts into its first.
   round(name, t, over = 0.4) { this.hand = 26; const L = this.clips.clips[name], T = (L.n - 1.01) / this.clips.rate - over, u = ((t % T) + T) % T; return this.clip(name, u, u + T, u < over ? 1 - u / over : 0); }
