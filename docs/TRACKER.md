@@ -1,5 +1,7 @@
 # Tracker
 
+**Next development focus** · [Game feel tracker and tumbling benchmark](GAME_FEEL_TRACKER.md)
+
 23 December 2026. ✅ built, tested, and looked at on screen · ⬜ to do · 👀 needs a person to play it. The plan behind it: [PLAN.md](PLAN.md).
 
 **Nobody has played this yet, and nobody has listened to it.** Difficulty numbers come from simulated players. Speed on a real laptop or phone hasn't been measured.
