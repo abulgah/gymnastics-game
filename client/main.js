@@ -67,7 +67,7 @@ function results() {
 // Which event is on: the floor (two sticks) or the vault (one button).
 async function go(which, lesson = null) { panel(null); teach = null;
   event = which; document.body.dataset.event = which; $('page').hidden = true; for (const k of ['goal', 'combo', 'beat', 'cheer', 'clock', 'keys', 'todo', 'cut']) $(k).replaceChildren(); $('balance').hidden = $('hud').hidden = true; document.body.classList.remove('lit'); say('');
-  $('season').hidden = $('skills').hidden = which !== 'vault'; if (which === 'vault') { await travel('gym'); document.body.dataset.mode = 'play'; sound.music('gym'); gym.key.position.set(4, 11, 7); gym.key.target.position.set(2, 0, -0.5); gym.key.target.updateMatrixWorld(); if (lesson) learnVault(lesson); else start(); }
+  $('season').hidden = $('skills').hidden = which !== 'vault'; if (which === 'vault') { await travel('gym'); document.body.dataset.mode = 'play'; sound.music('gym'); for (const p of hub.people) p.m.root.visible=false; gym.key.position.set(4, 11, 7); gym.key.target.position.set(2, 0, -0.5); gym.key.target.updateMatrixWorld(); if (lesson) learnVault(lesson); else start(); }
 }
 const leave = () => { if (career.peek) return career.unpeek(); panel(null); teach = null; if (event === 'hub' || !career.inside || !$('page').hidden) { if (!$('page').hidden && career.inside) return walk(); go('floor'); $('card').hidden = $('replay').hidden = $('do').hidden = true; career.inside = false; use('floor'); return career.front(); } const at = event; replay = null; walk(at); }, tour = () => { career.inside = false; go('floor'); $('card').hidden = $('replay').hidden = true; career.front(); }; $('toCareer').onclick = () => { $('toCareer').blur(); sound.wake(); pause(); };
 // Time out, from anywhere: Esc, the Menu button, or Start on a gamepad.
@@ -112,7 +112,9 @@ function draw(f) {
 const eye = V(-RUN - 4, 1.9, 4), look = V(-RUN + 2, 1, 0); let fov = 38, shake = 0;
 function camera(f, dt, slow = false) {
   let e, l, z, k = 3.2; const x = f.x;
-  if (slow) { const u = f.phase === 'air' || f.phase === 'done'; e = u ? V(5.4 + (x - 3) * 0.25, 1.9, 6.4) : V(1.7, 1.75, 5.6); l = V(x + 0.2, clamp(f.y, 0.9, 2.6), 0); z = 27; k = 5; }
+  if (slow) { const u = f.phase === 'air' || f.phase === 'done'; const arc=ease((x-1.9)/3.6);
+    e=V(x+1.3+arc*1.9,1.35+.55*arc,6.3-1.8*arc);
+    l=V(x+.22,clamp(f.y,.94,2.7),0); z=u?29:32; k=7; }
   else if (f.phase === 'ready') { e = V(-RUN + 4.6, 1.55, 2.3); l = V(-RUN + 0.5, 0.95, 0); z = 32; }
   else if (f.phase === 'run') { const n = ease((x + 11) / 8); e = V(lerp(x + 5.2, 1.6, n), lerp(1.5, 1.9, n), lerp(3.1, 7.4, n)); l = V(lerp(x + 0.4, -0.2, n), lerp(0.95, 1.35, n), 0); z = 36; k = 4; }
   else if (f.phase === 'done') { e = V(x + 3.9, 1.5, 3.3); l = V(x - 0.1 + 0.42, 0.98, 0); z = 30; k = 2.4; }
@@ -127,14 +129,17 @@ function shadowed() { const u = (scene.userData.under ??= new Under(scene)); if 
 // During a lesson the picture moves over, so the panel never covers her.
 let aside = ''; function shove() { const on = !$('lesson').hidden && $('page').hidden && cam.aspect > 1.2, k = on ? `${innerWidth}x${innerHeight}` : ''; if (k === aside) return; aside = k; if (on) cam.setViewOffset(innerWidth, innerHeight, -innerWidth * 0.12, 0, innerWidth, innerHeight); else cam.clearViewOffset(); }
 function advance(real) { shove(); hub.loud = floor.cheering > 0;
-  if (photo.on) return photo.step(Math.min(real, 0.05)); here.tick(real, floor.cheering > 0 || tv.on); if (tv.on) { if (here === gym) hub.crowd(real, false); return tv.step(Math.min(real, 0.05)); } if (event === 'hub') { if (career.peek) return; if (!$('page').hidden) { hub.crowd(real, false); return idle(real); } hub.step(real); const a = Math.round(hub.w.x / 2) * 2, b = Math.round(hub.w.z / 2) * 2; if (hub.lx !== a || hub.lz !== b) { hub.lx = a; hub.lz = b; aimLight(a, b); } return; } if (here === gym) hub.crowd(real, false); if (career.peek) return; if (!$("page").hidden) return idle(real); if (event !== "vault") { try { floor.step(real); } catch (e) { floor.mend(e); } return; }
+  if (photo.on) return photo.step(Math.min(real, 0.05)); here.tick(real, floor.cheering > 0 || tv.on); if (tv.on) { if (here === gym) hub.crowd(real, false); return tv.step(Math.min(real, 0.05)); } if (event === 'hub') { if (career.peek) return; if (!$('page').hidden) { hub.crowd(real, false); return idle(real); } hub.step(real); const a = Math.round(hub.w.x / 2) * 2, b = Math.round(hub.w.z / 2) * 2; if (hub.lx !== a || hub.lz !== b) { hub.lx = a; hub.lz = b; aimLight(a, b); } return; } if (here === gym && event !== 'vault') hub.crowd(real, false); if (career.peek) return; if (!$("page").hidden) return idle(real); if (event !== "vault") { try { floor.step(real); } catch (e) { floor.mend(e); } return; }
   if (teach?.hold > 0) teach.hold -= real; gamepad(); const near = v.phase === 'air' && v.help > 0.2 && toFloor(v.body, MAT + 0.8) < 0.34; const dt = Math.min(real, 0.05) * (near ? 0.55 : 1) * (teach && v.phase !== 'ready' && (teach.demo || teach.stage < 2) && !(v.phase === 'run' && v.x < -3) ? 0.5 : 1);
-  if (replay) { replay.t += dt * (replay.t > replay.end - 1.4 ? 0.8 : 0.32); let i = tape.findIndex((f) => f.t >= replay.t); if (i < 0) { replay = null; $('card').hidden = $('replay').hidden = false; return; } const f = { ...tape[i], foot: null, hand: null }; draw(f); camera(f, real, true); return; }
+  if (replay) { replay.t += dt * (replay.t > replay.end - 1.4 ? 0.8 : 0.32); let i = tape.findIndex((f) => f.t >= replay.t); if (i < 0) { replay = null; $('card').hidden = $('replay').hidden = false; return; } const b=tape[i], a=tape[Math.max(0,i-1)];
+    const u=clamp((replay.t-a.t)/Math.max(.0001,b.t-a.t));
+    girl.thaw(a.joints); girl.thaw(b.joints,u);
+    camera({...b,x:lerp(a.x,b.x,u),y:lerp(a.y,b.y,u)},real,true); return; }
   bank += dt; while (bank >= DT) { bank -= DT; const w = script ? script.shift() ?? false : teach?.log ? together() : held; if (w === null) { bank = 0; break; } v.tick(w); }
   for (const e of v.events.splice(0)) { sound.play(e, v); if (e.e === 'board') { press = 1; shake = 0.012; } if (e.e === 'land') { shake = 0.02 + 0.01 * e.grade; } }
   press *= Math.exp(-dt * 14); gym.board.position.y = 0.13 - press * 0.05; gym.ply.position.y = 0.1 - press * 0.05;
   const f = shot(dt); if (v.phase !== 'done') doll = null; if (v.phase === 'done' && v.result?.grade === 4) { /* a real fall: she lands how she lands, and puts her hands out */ if (!doll) { doll = new Ragdoll(girl, was, wasDt, () => MAT); for (const n in doll.p) doll.p[n].v.multiplyScalar(0.9); } doll.step(Math.min(dt, 0.04)); doll.pose(); for (const h of doll.hits.splice(0)) if (h.v > 1.6 && clock - thud > 0.09) { thud = clock; sound.hit('fall', clamp(h.v / 7, 0.15, 0.8), 1.1); } f.x = girl.root.position.x; f.y = girl.root.position.y; f.froze = girl.freeze(); } else { draw(f); const before = sample(girl); if (dt > 0) { was = before; wasDt = dt; } form.step(dt, { floor: v.phase === 'air' || v.phase === 'done' ? MAT : 0, free: /toTable|table|air/.test(v.phase) }); }
-  sound.air(v.phase === 'air' ? Math.abs(v.body.spin / v.body.i) * 0.08 : v.phase === 'run' ? v.speed * 0.03 : 0, v.phase === 'air'); last = f; clock += dt; if (v.phase !== 'ready') tape.push({ ...f, t: clock }); if (tape.length > 2400) tape.shift(); if (v.phase === 'done' && done >= 0.95 && !v.told) { v.told = true; finish(); }
+  sound.air(v.phase === 'air' ? Math.abs(v.body.spin / v.body.i) * 0.08 : v.phase === 'run' ? v.speed * 0.03 : 0, v.phase === 'air'); last = f; clock += dt; if (v.phase !== 'ready') tape.push({phase:f.phase,x:f.x,y:f.y,joints:girl.freeze(),t:clock}); if (tape.length > 2400) tape.shift(); if (v.phase === 'done' && done >= 0.95 && !v.told) { v.told = true; finish(); }
   camera(f, real); if (teach) { say(''); vaultCue(); } else say(hint()); $('speed').style.opacity = v.phase === 'run' ? 1 : 0; $('speed').firstElementChild.style.width = `${clamp((v.speed - 2) / (FAST - 2)) * 100}%`;
 }
 // Behind the menus: she stands on whichever floor she's at, and the camera drifts.

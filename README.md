@@ -1,5 +1,7 @@
 # Stick the Landing
 
+[Gym upgrade, gameplay footage and matched frames](docs/studio/README.md)
+
 **This is the tycoon version** (branch `claude/tycoon-strength`), for comparing with `claude/coach-and-moves`. Strength is points that keep growing: workouts earn them, ankle weights and equipment multiply them, meets and shows pay for the equipment, and how high she flips depends on them. It uses its own port and its own save, so both versions can sit side by side. Rules in `shared/strength.js`, the reasoning in `docs/STRENGTH_PLAN.md`.
 
 A gymnastics game for a girl who does gymnastics. *Working title: she gets to pick the real one.*

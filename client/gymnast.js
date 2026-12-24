@@ -95,6 +95,58 @@ export class Gymnast {
   // Hips at (x, y, z), facing `turn`, tipped forward by `angle` and twisted by `twist` (radians).
   place(x, y, z, turn, angle = 0, twist = 0, tilt = 0) { this.root.position.set(x, y, z); this.root.rotation.set(0, turn, 0); this.body.quaternion.setFromAxisAngle(X, angle); if (tilt) this.body.quaternion.multiply(qb.setFromAxisAngle(Z, tilt)); this.body.quaternion.multiply(qb.setFromAxisAngle(Y, twist)); this.scene.position.copy(this.from).negate(); this.root.updateMatrixWorld(true); }
   at(n, to = V()) { return this.b[n].getWorldPosition(to); }
+  // Solve in the current bend plane. Keep the hand or shoe orientation and
+  // bound the correction so a missed contact never stretches the skeleton.
+  reach(s, arm, offset) {
+    if (offset.lengthSq()<1e-8) return;
+    const [upper, lower, end]=(arm?['arm','fore','hand']:['leg','shin','foot']).map(k=>this.b[k+s]);
+    const a=upper.getWorldPosition(V()), b=lower.getWorldPosition(V()), c=end.getWorldPosition(V());
+    const axis=c.clone().sub(a).normalize(), pole=b.clone().sub(a);
+    pole.addScaledVector(axis,-axis.dot(pole));
+    if (pole.lengthSq()<1e-7) return;
+    const l=a.distanceTo(b), r=b.distanceTo(c);
+    const goal=c.clone().add(offset.clone().clampLength(0,arm ? .075 : .055)).sub(a);
+    const d=THREE.MathUtils.clamp(goal.length(),Math.abs(l-r)+.00001,l+r-.00001);
+    goal.normalize();
+    pole.applyQuaternion(Q().setFromUnitVectors(axis,goal)).normalize();
+    const along=(l*l-r*r+d*d)/(2*d);
+    const joint=goal.clone().multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,l*l-along*along)));
+    const orient=end.getWorldQuaternion(Q());
+    const aim=(bone,from,to)=>{
+      const global=bone.getWorldQuaternion(Q());
+      const delta=Q().setFromUnitVectors(from.normalize(),to.normalize());
+      bone.quaternion.copy(bone.parent.getWorldQuaternion(Q()).invert().multiply(delta).multiply(global));
+      bone.updateMatrixWorld(true);
+    };
+    aim(upper,b.sub(a),joint.clone());
+    aim(lower,end.getWorldPosition(V()).sub(lower.getWorldPosition(V())),goal.multiplyScalar(d).sub(joint));
+    end.quaternion.copy(lower.getWorldQuaternion(Q()).invert().multiply(orient));
+    end.updateMatrixWorld(true);
+  }
+  gripRail(at) {
+    const mid=this.palm('L').add(this.palm('R')).multiplyScalar(.5);
+    this.root.position.x+=at.x-mid.x;
+    this.root.position.y+=at.y-mid.y;
+    this.root.updateMatrixWorld(true);
+    for(const s of 'LR') {
+      const p=this.palm(s);
+      this.reach(s,true,V(at.x-p.x,at.y-p.y,0));
+    }
+  }
+  // Latch only the support phase. Release on toe-off, long steps or a turn.
+  plant(locks, floor, active) {
+    for(const s of 'LR') {
+      const foot=this.at('foot'+s), toe=this.at('toes'+s);
+      const h=Math.min(foot.y-.058,toe.y-.012)-floor;
+      if(!active || h>.026) { delete locks[s]; continue; }
+      if(!locks[s] && h<.008) locks[s]=foot.clone();
+      if(!locks[s]) continue;
+      const delta=locks[s].clone().sub(foot);
+      delta.y=-h;
+      if(delta.length()>.09) {delete locks[s];continue;}
+      this.reach(s,false,delta.multiplyScalar(Math.max(0,1-Math.max(0,h)/.026)));
+    }
+  }
   // The lowest point of the feet (soles, not ankle bones).
   sole() { let y = 9; for (const s of 'LR') y = Math.min(y, this.at('toes' + s, va).y - 0.012, this.at('foot' + s, vb).y - 0.058); return y; }
 }
