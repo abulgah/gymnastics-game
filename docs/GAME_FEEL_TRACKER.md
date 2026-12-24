@@ -4,6 +4,8 @@
 
 **Next task for Claude Code** · Retest the floor freeze and the first-time player experience on the current playable branch. Then fix the most disruptive reproducible issue. Use the existing pass as a regression test.
 
+**Animation work in progress** · [SAM 3D Body pilot](#sam-3d-body-pilot) covers the offline workflow and comparison against the existing pass.
+
 ## What is already built
 
 Checked 24 December against [visuals/aaa-lighting at d4cef22](https://github.com/abulgah/gymnastics-game/tree/d4cef226c10e6e4f7703967a2afc7ddac84292f6) and [claude/tycoon-strength at f9d7ca7](https://github.com/abulgah/gymnastics-game/tree/f9d7ca7509ab23064ce46e2e6ca4781b3fe039ab). These branches differ. Check the active checkout and local changes before editing. If a feature appears missing, compare branches before rebuilding it. Use the older animation handoff for reference and measurement. Its original gap list predates the work below.
@@ -44,6 +46,42 @@ Hours are planning estimates. Charge regression work to the relevant rows. Check
 - [ ] Inspect `client/floorplay.js` and `client/moves.js`. Verify the dedicated round-off is selected in play and replay. Use cleared motion references and the handoff's offline workflow.
 - [ ] Verify the existing anchors hold through support and release on push-off. Track drift frame by frame and compare against baseline. Blend shoulders, spine and hips through entry, inversion, snap-down and rebound.
 - [ ] Vary form with entry speed, fatigue and skill. Verify the same move from a slow entry, a full run and a linked pass. Keep flight responsive to player input.
+
+#### SAM 3D Body pilot
+
+**In progress locally, reported by the owner on 24 December.** The GitHub review through [c5377e4](https://github.com/abulgah/gymnastics-game/commit/c5377e4e43858f0f835829289ab3190bfcb13dc1) did not confirm the local implementation or its results. Inspect existing scripts, outputs and uncommitted changes first. Reuse working steps and record their paths below. Count this pilot within the animation allocation.
+
+**First comparison** · Use the [existing connected round-off → back handspring → double back tuck](https://github.com/abulgah/gymnastics-game/commit/959a5968724530196ea988b01f0c8f55bbe4f88c). That commit reports up to 1.1 cm of planted contact slip. Reproduce it on the active rig and record the measurement method before comparing. Preserve the current animation as a fallback.
+
+[Meta's SAM 3D Body](https://github.com/facebookresearch/sam-3d-body) estimates body pose and shape from individual images. Treat each frame as an estimate. Check continuity, contacts and trajectory across the entire sequence before using it in play.
+
+**Offline workflow**
+
+- [ ] **Prepare footage.** Choose a cleared, full-body side view with visible floor and minimal camera motion. Keep source timestamps, frame rate, camera angle and use permissions. Mark hand plants, push-off, snap-down, takeoff, opening and touchdown. Keep private footage and model weights out of Git.
+- [ ] **Extract poses.** Run SAM 3D Body offline on the NVIDIA workstation. Track the same athlete throughout. Cache timestamped joints, model version, settings and failed frames so cleanup can resume without rerunning inference.
+- [ ] **Correct frame errors.** Normalize axes, scale and floor height. Fit one skeleton with fixed bone lengths. Review left/right swaps, inverted frames, hidden limbs, depth ambiguity and implausible rotations. Use manual keyframes or another angle where the pose is ambiguous.
+- [ ] **Smooth motion over time.** Remove isolated jumps and jitter while preserving fast rotation, snap-down and exact contact frames. Check for a lost rotation or a delayed opening after smoothing.
+- [ ] **Retarget in Blender.** Map the estimated skeleton to the game rig, align rest poses and respect joint limits. Use inverse kinematics to pin each palm or foot during its own support interval. Release on push-off and check for sliding or penetration.
+- [ ] **Preserve gameplay physics.** Separate body pose from world travel. Compare the reference arc and rotation with the simulation. Keep launch, tuck, opening, twist, landing grade and recovery responsive to the player. Avoid applying root movement twice.
+- [ ] **Export and integrate.** Bake only the useful motion, reduce redundant keys and export in the existing runtime format. Verify play and replay with no Python, Blender, CUDA or remote inference dependency.
+
+**Acceptance checks**
+
+- [ ] Compare source, current game and candidate side by side at normal speed and quarter speed. Align by takeoff and keep the original time scale so timing errors remain visible. Review the inverted and landing frames with a gymnast when available.
+- [ ] Log contact timing error in frames, maximum planted drift in cm per limb, visible jitter, floor penetration and any rotation errors. Measure drift from the first planted position to the furthest point during each contact. Compare baseline and candidate with identical inputs, rig, camera and frame rate.
+- [ ] Test slow and fast entries, early and late openings, a stick, a step and a fall. Check replay agreement, scoring, responsiveness, asset size and frame time. Run the existing regression tests and record results.
+- [ ] Adopt the candidate only where it improves the observed movement without worsening contact stability or controls. Keep better existing phases. If the result is inconclusive, record the failed phase and next correction.
+
+| Follow-up skill | What to inspect |
+|---|---|
+| Round-off and back handspring | Sequential hand placement, spinal arch, shoulder push, snap-down and rebound |
+| Double back tuck | Tall set, compact shape, two complete rotations and opening timing |
+| Uneven bars | Shoulder alignment, grip continuity, release and recatch |
+| Balance beam | Supporting foot, hip alignment and balance corrections |
+| Leaps | Split angle, hip orientation, pointed toes and landing line |
+| Landings | Ankle, knee and hip compression, weight transfer and recovery |
+
+For each trial, log the clip ID, code revision, rig, model settings, baseline and candidate measurements, review location and decision. Link only shareable evidence.
 
 ### 2. Momentum and equipment
 
@@ -91,3 +129,4 @@ Check off verified items and append a row after each implementation session. Inc
 | Date | Task | Status | Evidence | Next action |
 |---|---|---|---|---|
 | 2026-12-24 | Planning | Branch review complete | d4cef22 and f9d7ca7 | Retest owner feedback (A) |
+| 2026-12-24 | SAM 3D Body | Started locally, validation pending | Owner report and connected pass 959a596 | Locate local outputs and compare one pass |
