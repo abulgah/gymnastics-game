@@ -39,6 +39,7 @@ export class Gymnast {
   feel(w = {}) { this.want = w; }
   // Everything that never stops: blinking, small eye movements, the face easing, and hair that follows her head.
   alive(dt) {
+    this.beat = (this.beat ?? 0) + 1;
     dt = Math.min(dt, 0.05); (this.nature ??= new Nature(this)).step(dt); this.scene.getWorldQuaternion(qb); const inv = qb.clone().invert(), hd = this.b.head.getWorldQuaternion(Q()).premultiply(inv).multiply(qa.copy(this.rest.head).invert()); this.d.head.copy(hd);
     if ((this.blink -= dt) < -0.17) this.blink = 1.6 + Math.random() * 3.6; if ((this.dart -= dt) < 0) { this.dart = 0.6 + Math.random() * 2; this.goal = V((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 5); } const look = this.goal ?? V(); this.gaze.lerp(this.eyes ?? look, 1 - Math.exp(-dt * 26)); for (const s of 'LR') this.put('look' + s, hd.clone().multiply(Q().setFromAxisAngle(Y, this.gaze.x * D)).multiply(Q().setFromAxisAngle(X, -this.gaze.y * D)), 'head');
     const w = { ...this.want }, k = 1 - Math.exp(-dt * 7); for (const n of ['smile', 'grin', 'open', 'sad', 'up', 'focus']) this.face[n] = (this.face[n] ?? 0) + ((w[n] ?? 0) - (this.face[n] ?? 0)) * k; this.face.blink = Math.max(w.blink ?? 0, 0.1, this.blink < 0 ? Math.sin((-this.blink / 0.17) * Math.PI) : 0); for (const n of ['face', 'brows', 'lashes', 'teeth', 'eyeL', 'eyeR']) { const o = this.parts[n], d = o?.morphTargetDictionary; if (d) for (const q in d) o.morphTargetInfluences[d[q]] = this.face[q] ?? (this.shape?.[q] ?? 0) * 0.75; }
@@ -157,17 +158,14 @@ export class Gymnast {
     if (turn.w < 0) turn.set(-turn.x, -turn.y, -turn.z, -turn.w); hand.quaternion.copy(hand.parent.getWorldQuaternion(Q()).invert().multiply(Q().slerp(turn, much).multiply(hand.getWorldQuaternion(Q())))); hand.updateMatrixWorld(true);
   }
   // Latch only the support phase. Release on toe-off, long steps or a turn.
-  plant(locks, floor, active) {
-    for(const s of 'LR') {
-      const foot=this.at('foot'+s), toe=this.at('toes'+s);
-      const h=Math.min(foot.y-.058,toe.y-.012)-floor;
-      if(!active || h>.026) { delete locks[s]; continue; }
-      if(!locks[s] && h<.012) locks[s]=toe.clone();
-      if(!locks[s]) continue;
-      const delta=locks[s].clone().sub(toe);   // the ball of the foot stays put; the heel is free to roll up off it
-      delta.y=-h;
-      if(delta.length()>.16) {delete locks[s];continue;}
-      this.reach(s,false,delta.multiplyScalar(Math.max(0,1-Math.max(0,h)/.026)));
+  plant(locks, floor, active, dt = 1 / 60) {
+    for (const s of 'LR') {
+      const foot = this.at('foot' + s), toe = this.at('toes' + s), h = Math.min(foot.y - .058, toe.y - .012) - floor, off = ((locks.off ??= {})[s] ??= V());
+      if (!active || h > .026) delete locks[s]; else if (!locks[s] && h < .012) locks[s] = toe.clone().add(off).setY(toe.y);
+      const d = locks[s] ? locks[s].clone().sub(toe) : null; // the ball of the foot stays put; the heel is free to roll up off it
+      if (d) { d.y = -h; if (d.length() > .16) delete locks[s]; else off.copy(d).multiplyScalar(Math.max(0, 1 - Math.max(0, h) / .026)); }
+      if (!locks[s]) off.multiplyScalar(Math.exp(-dt / .055)); // let go of, the foot drifts back to where the movement has it
+      if (off.lengthSq() > 1e-7) this.reach(s, false, off.clone());
     }
   }
   // How much of each running step a foot is on the floor.

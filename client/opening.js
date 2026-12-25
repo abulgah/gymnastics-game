@@ -1,6 +1,6 @@
 // Coming in through the door. The first time it's a scene of its own: nine at night, one light on, a girl who heard the springs. After that it's a few seconds of the gym getting on with its day,
 // and the last shot is the one you play from, so there's no moment where the film stops and the game starts. Any button skips it.
-import { $, clamp, ease, el, V } from './floorplay.js'; import * as sticks from './sticks.js'; import * as sound from './sound.js';
+import { pace } from '/shared/stride.js'; import { $, clamp, ease, el, V } from './floorplay.js'; import * as sticks from './sticks.js'; import * as sound from './sound.js';
 const lerp = (a, b, k) => a + (b - a) * k, X = -3.5, at = (a, b, k) => V(lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k));
 const LAMP = [-2.4, -0.7];
 // Each shot: seconds, where she walks (from, to, and when she sets off), the camera, and what's written on it.
@@ -33,7 +33,7 @@ export class Opening {
   skip() { if (this.age > 0.6) this.end(); }
   end() { const h = this.hub; if (!h.film) return; h.film = null; h.girl.root.visible = true; /* skipped during a shot of somebody else, she was still hidden */ if (this.reel) { const v = this.reel; this.reel = null; v.classList.add('gone'); const down = setInterval(() => { v.volume = Math.max(0, v.volume - 0.05); }, 60); setTimeout(() => { clearInterval(down); v.pause(); v.remove(); }, 1300); } const Z = this.shots.at(-1).z; Object.assign(h.w, { x: X, z: Z[1], dir: Math.PI, view: Math.PI, speed: 0 }); h.career.dim?.(1); $('chapter').hidden = true; $('chapter').className = ''; delete document.body.dataset.scene; const [e, l] = h.behind(); h.eye.copy(e); h.sight.copy(l); h.wait = 0.35; h.near = undefined; h.pressed = true; this.over?.(); }
   pose(dt, S) {
-    const h = this.hub, w = h.w, Z = S.z; w.x = X; w.dir = w.view = Math.PI; if (!Z) { h.girl.root.visible = false; w.z = 12.9; w.speed = 0; return; } h.girl.root.visible = true; const [a, b, off, stop = S.d] = Z, v = (a - b) / (stop - off), want = this.t > off && this.t < stop ? v : 0; if (!dt) { w.z = a; w.speed = off ? 0 : v; } w.speed += (want - w.speed) * (1 - Math.exp(-dt * 9)); const foot = Math.floor(w.steps); w.z = Math.max(b, w.z - w.speed * dt); w.steps += dt * (w.speed > 0.15 ? w.speed / 0.64 : 0); if (Math.floor(w.steps) !== foot && dt) sound.hit('step', this.first ? 0.2 : 0.16);
+    const h = this.hub, w = h.w, Z = S.z; w.x = X; w.dir = w.view = Math.PI; if (!Z) { h.girl.root.visible = false; w.z = 12.9; w.speed = 0; return; } h.girl.root.visible = true; const [a, b, off, stop = S.d] = Z, v = (a - b) / (stop - off), want = this.t > off && this.t < stop ? v : 0; if (!dt) { w.z = a; w.speed = off ? 0 : v; } w.speed += (want - w.speed) * (1 - Math.exp(-dt * 9)); const foot = Math.floor(w.steps); w.z = Math.max(b, w.z - w.speed * dt); w.steps += dt * (w.speed > 0.05 ? pace(w.speed).rate : 0); if (Math.floor(w.steps) !== foot && dt) sound.hit('step', this.first ? 0.2 : 0.16);
   }
   step(dt, who) {
     if (this.reel) return this.watch(dt);

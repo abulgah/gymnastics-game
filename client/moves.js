@@ -1,5 +1,5 @@
 // Movement that isn't a single pose: the run, and going over the hands.
-import { STRIDE } from '/shared/stride.js'; import { pose } from './gymnast.js';
+import { pace, STRIDE } from '/shared/stride.js'; import { pose } from './gymnast.js';
 // A real sprinter's stride (shared/stride.js); u is 0..2, a footfall at each whole number. The faster she goes, the bigger it gets.
 const ride = (k, u) => { const l = STRIDE[k], n = l.length, x = (((u / 2) * n + 8) % n + n) % n, i = Math.floor(x); return l[i] + (l[(i + 1) % n] - l[i]) * (x - i); };
 // `wide` (0..1): a tumbler's arms instead of a sprinter's. Measured from three filmed run-ups: they swing long and nearly straight, from 25 degrees behind her to 85 in front, and bend most on the way forward.
@@ -9,6 +9,20 @@ const swing = (s, u) => clamp01((ride('arm' + s, u) + 36.4) / 53.8), clamp01 = (
 export const THIGH = 0.313, SHIN = 0.34, ground = (k) => 0.44 - 0.09 * k; // how much of each step the foot is down for
 export const RIDE = 0.68, bounce = (u, k) => -(0.016 + 0.008 * k) * Math.cos(2 * Math.PI * ((((u % 1) + 1) % 1) - ground(k) / 2)); // how high the tops of her legs ride above the floor, lowest over the foot that's down and highest between steps (metres)
 const legAt = (x, down) => { const d = Math.min(THIGH + SHIN - 0.004, Math.hypot(x, down)), D = 180 / Math.PI, a = Math.acos((THIGH * THIGH + d * d - SHIN * SHIN) / (2 * THIGH * d)), b = Math.PI - Math.acos((THIGH * THIGH + SHIN * SHIN - d * d) / (2 * THIGH * SHIN)); return [(Math.atan2(x, down) + a) * D, b * D]; };
+// Walking. A foot is down for a little more than one step, so for a moment both are: heel first, then flat, then rolling off the toes. Her hips are lowest while both are down and highest as she passes over one.
+export const STANCE = 1.2, strideRide = (u) => 0.662 - 0.011 * Math.cos(2 * Math.PI * (u - (STANCE - 1) / 2));
+export function walkPose(u, v) {
+  const go = clamp01(v / 1.5), len = pace(v).len, T = 0.13, H = 0.06, B = 0.04, FRONT = len * STANCE * 0.5 + 0.055, STRIKE = 6 + 12 * go, OFF = 26 + 18 * go, o = { curl: 2, side: 1.6 * go * Math.sin(u * Math.PI), head: -3, loose: 1, out: 2 };
+  const foot = (toe, p) => { const r = (Math.abs(p) * Math.PI) / 180; return p >= 0 ? [toe - T * Math.cos(r), H * Math.cos(r) + T * Math.sin(r)] : [toe - T - B + B * Math.cos(r) - H * Math.sin(r), H * Math.cos(r) + B * Math.sin(r)]; };
+  for (const s of 'LR') {
+    const p = (((s === 'L' ? u : u - 1) % 2) + 2) % 2; let x, h, pitch;
+    if (p < STANCE) { const q = p / STANCE; pitch = -STRIKE * (1 - ease(q / 0.16)) + OFF * ease((q - 0.52) / 0.48) ** 1.3; [x, h] = foot(FRONT - len * p, pitch); }
+    else { const q = (p - STANCE) / (2 - STANCE), [x0, h0] = foot(FRONT - len * STANCE, OFF), [x1, h1] = foot(FRONT, -STRIKE), lift = 0.02 + 0.03 * go; pitch = line([[0, OFF], [0.2, OFF + 8], [0.55, 10], [0.8, -STRIKE * 0.9], [1, -STRIKE]], q, 1); const W = [[0, x0, h0], [0.22, x0 + (x1 - x0) * 0.13, h0 + lift], [0.5, x0 + (x1 - x0) * 0.52, H + 0.045 + lift], [0.78, x0 + (x1 - x0) * 0.92, H + 0.04], [0.9, x1 + 0.012, h1 + 0.018], [1, x1, h1]]; [x, h] = [1, 2].map((n) => line(W, q, n)); }
+    const [hip, knee] = legAt(x, strideRide(u) - h); o['hip' + s] = hip + 1.5; o['knee' + s] = knee; o['ank' + s] = Math.max(-24, Math.min(50, pitch + hip - knee));
+    const w = -Math.cos((s === 'L' ? u - 0.1 : u - 1.1) * Math.PI); o['arm' + s] = 1 + (7 + 13 * go) * w; o['elb' + s] = 15 + 9 * go + (3 + 5 * go) * w; o['armOut' + s] = 7;
+  }
+  return pose(o);
+}
 export function runPose(u, k, wide = 0, { len = (2 + 5.2 * k) / (2.4 + 0.36 * (2 + 5.2 * k)), lean = 2 + 5 * k } = {}) {
   const o = { curl: 4 + 2 * k, side: 2.5 * Math.sin(u * Math.PI), head: -4 - 3 * k, grip: 30, loose: 1, out: 1 }, on = ground(k), reach = len * on, FRONT = reach * 0.5 + 0.05, T = 0.13, foot = (toe, p) => { const r = p * Math.PI / 180; return [toe - T * Math.cos(r), 0.06 * Math.cos(r) + T * Math.sin(r)]; }, OFF = 40 + 12 * k;
   for (const s of 'LR') {

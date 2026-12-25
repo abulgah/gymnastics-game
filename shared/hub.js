@@ -1,4 +1,5 @@
 // The gym as a place to walk around: where everything stands, what's solid, and what you can walk up to. Metres; the vault board is x = 0, the floor's middle is (4, -10.2).
+import { pace } from './stride.js';
 import { lean } from './flight.js';
 export const HOME = { floor: [4, -10.2], beam: [-9.3, -4.6], bars: [-20, -8], tramp: [-8.6, -14.8], pit: [-16.4, -14.9], drill: [-28.6, 5.8] }, PIT = { x0: -27.2, x1: -18, z0: -17.6, z1: -12.4 };
 export const ROOM = { x0: -31, x1: 19, z0: -18.5, z1: 8.5, back: 13.5 }, CARPET = [-28.4, -18.3, -2.7, -3.1];
@@ -27,8 +28,8 @@ export const blocked = (x, z, pad = 0, tall = false) => SOLID.some((s) => (!tall
 export class Walker {
   constructor(x = -3.5, z = 11.6, dir = Math.PI) { Object.assign(this, { x, z, dir, view: dir, speed: 0, steps: 0, still: 0 }); }
   tick(i, dt, people = []) {
-    const m = Math.min(1, Math.hypot(i.lx, i.ly)); if (m > 0.25) { const want = this.view - Math.atan2(i.lx, i.ly), d = lean(want - this.dir); this.dir += Math.sign(d) * Math.min(Math.abs(d), dt * 9); this.speed += ((m < 0.75 ? 1.5 / m : 1.9 + 2.4 * Math.min(1, Math.max(0, (this.still - 0.1) / 0.3))) * m * (Math.abs(d) > 1.6 ? 0.2 : 1) - this.speed) * (1 - Math.exp(-dt * 10)); this.still += dt; } else { this.speed *= Math.exp(-dt * 11); this.still = 0; }
-    const v = this.speed * dt; this.x += Math.sin(this.dir) * v; this.z += Math.cos(this.dir) * v; this.steps += dt * (this.speed > 0.2 ? (this.speed < 1.8 ? this.speed / 0.64 : 2.45 + this.speed * 0.2) : 0); this.push(people);
+    const m = Math.min(1, Math.hypot(i.lx, i.ly)); if (m > 0.25) { if (!this.still && this.speed < 0.15) this.steps = Math.floor(this.steps) + 1.55; /* from standing, she sets off as one foot passes the other */ const want = this.view - Math.atan2(i.lx, i.ly), d = lean(want - this.dir); this.dir += Math.sign(d) * Math.min(Math.abs(d), dt * 9); this.speed += ((m < 0.75 ? 1.5 / m : 1.9 + 2.4 * Math.min(1, Math.max(0, (this.still - 0.1) / 0.3))) * m * (Math.abs(d) > 1.6 ? 0.2 : 1) - this.speed) * (1 - Math.exp(-dt * 10)); this.still += dt; } else { this.speed *= Math.exp(-dt * 9); this.still = 0; }
+    const v = this.speed * dt; this.x += Math.sin(this.dir) * v; this.z += Math.cos(this.dir) * v; this.steps += dt * (this.speed > 0.05 ? pace(this.speed).rate : 0); this.push(people);
     if (Math.abs(i.rx) > 0.2) this.view -= i.rx * dt * 2.5; else if (m > 0.25) { const d = lean(this.dir - this.view); if (Math.abs(d) < 2.2) this.view += d * (1 - Math.exp(-dt * 1.5)); }
   }
   push(people, R = 0.26) {
