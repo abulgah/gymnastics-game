@@ -10,9 +10,9 @@ export const THIGH = 0.313, SHIN = 0.34, ground = (k) => 0.44 - 0.09 * k; // how
 export const RIDE = 0.68, bounce = (u, k) => -(0.016 + 0.008 * k) * Math.cos(2 * Math.PI * ((((u % 1) + 1) % 1) - ground(k) / 2)); // how high the tops of her legs ride above the floor, lowest over the foot that's down and highest between steps (metres)
 const legAt = (x, down) => { const d = Math.min(THIGH + SHIN - 0.004, Math.hypot(x, down)), D = 180 / Math.PI, a = Math.acos((THIGH * THIGH + d * d - SHIN * SHIN) / (2 * THIGH * d)), b = Math.PI - Math.acos((THIGH * THIGH + SHIN * SHIN - d * d) / (2 * THIGH * SHIN)); return [(Math.atan2(x, down) + a) * D, b * D]; };
 // Walking. A foot is down for a little more than one step, so for a moment both are: heel first, then flat, then rolling off the toes. Her hips are lowest while both are down and highest as she passes over one.
-export const STANCE = 1.2, strideRide = (u) => 0.662 - 0.011 * Math.cos(2 * Math.PI * (u - (STANCE - 1) / 2));
+export const STANCE = 1.2, strideRide = (u) => 0.681 - 0.014 * Math.cos(2 * Math.PI * (u - (STANCE - 1) / 2));
 export function walkPose(u, v) {
-  const go = clamp01(v / 1.5), len = pace(v).len, T = 0.13, H = 0.06, B = 0.04, FRONT = len * STANCE * 0.5 + 0.055, STRIKE = 6 + 12 * go, OFF = 26 + 18 * go, o = { curl: 2, side: 1.6 * go * Math.sin(u * Math.PI), head: -3, loose: 1, out: 2 };
+  const go = clamp01(v / 1.25), len = pace(v).len, T = 0.13, H = 0.06, B = 0.04, FRONT = len * STANCE * 0.5 + 0.055, STRIKE = 6 + 12 * go, OFF = 26 + 18 * go, o = { curl: 2, side: -2 * go * Math.sin(u * Math.PI), hipDrop: 3 * go * Math.sin(u * Math.PI), hipTurn: -5 * go * Math.cos((u - 0.05) * Math.PI), topTurn: 5.5 * go * Math.cos((u - 0.12) * Math.PI), head: -3, loose: 1, out: -2.5 };
   const foot = (toe, p) => { const r = (Math.abs(p) * Math.PI) / 180; return p >= 0 ? [toe - T * Math.cos(r), H * Math.cos(r) + T * Math.sin(r)] : [toe - T - B + B * Math.cos(r) - H * Math.sin(r), H * Math.cos(r) + B * Math.sin(r)]; };
   for (const s of 'LR') {
     const p = (((s === 'L' ? u : u - 1) % 2) + 2) % 2; let x, h, pitch;
@@ -24,11 +24,11 @@ export function walkPose(u, v) {
   return pose(o);
 }
 export function runPose(u, k, wide = 0, { len = (2 + 5.2 * k) / (2.4 + 0.36 * (2 + 5.2 * k)), lean = 2 + 5 * k } = {}) {
-  const o = { curl: 4 + 2 * k, side: 2.5 * Math.sin(u * Math.PI), head: -4 - 3 * k, grip: 30, loose: 1, out: 1 }, on = ground(k), reach = len * on, FRONT = reach * 0.5 + 0.05, T = 0.13, foot = (toe, p) => { const r = p * Math.PI / 180; return [toe - T * Math.cos(r), 0.06 * Math.cos(r) + T * Math.sin(r)]; }, OFF = 40 + 12 * k;
+  const o = { curl: 4 + 2 * k, side: -2.5 * Math.sin(u * Math.PI), hipDrop: 3 * Math.sin(u * Math.PI), hipTurn: -6 * Math.cos((u - 0.05) * Math.PI), topTurn: (9 + 3 * k) * Math.cos((u - 0.1) * Math.PI), head: -4 - 3 * k, grip: 30, loose: 1, out: -2.5 }, on = ground(k), reach = len * on, FRONT = reach * 0.5 + 0.05, T = 0.13, foot = (toe, p) => { const r = p * Math.PI / 180; return [toe - T * Math.cos(r), 0.06 * Math.cos(r) + T * Math.sin(r)]; }, OFF = 40 + 12 * k;
   for (const s of 'LR') {
     const p = (((s === 'L' ? u : u - 1) % 2) + 2) % 2; let x, h, pitch;
     if (p < on) { const q = p / on; pitch = OFF * ease((q - 0.45) / 0.55); [x, h] = foot(FRONT - reach * q, pitch); }
-    else { const q = (p - on) / (2 - on), [x0, h0] = foot(FRONT - reach, OFF), [x1, h1] = foot(FRONT, 0), W = [[0, x0, h0, OFF], [0.22, x0 - 0.07 - 0.05 * k, 0.25 + 0.1 * k, 72], [0.48, -0.1, 0.27 + 0.13 * k, 52], [0.72, 0.17 + 0.07 * k, 0.21 + 0.08 * k, 16], [0.9, x1 + 0.06 + 0.03 * k, 0.12, -2], [1, x1, h1, 0]]; [x, h, pitch] = [1, 2, 3].map((n) => line(W, q, n)); }
+    else { const q = (p - on) / (2 - on), [x0, h0] = foot(FRONT - reach, OFF), [x1, h1] = foot(FRONT, 0), W = [[0, x0, h0, OFF], [0.22, x0 - 0.07 - 0.05 * k, 0.25 + 0.1 * k, 72], [0.48, -0.1, 0.23 + 0.17 * k, 52], [0.72, 0.17 + 0.07 * k, 0.15 + 0.14 * k, 16], [0.9, x1 + 0.06 + 0.03 * k, 0.12, -2], [1, x1, h1, 0]]; [x, h, pitch] = [1, 2, 3].map((n) => line(W, q, n)); }
     const [hip, knee] = legAt(x, RIDE + bounce(u, k) - h); o['hip' + s] = hip + lean; o['knee' + s] = knee; o['ank' + s] = Math.max(-28, Math.min(58, pitch + hip - knee));
     // Arms: bent, swinging from the shoulder against the legs, hands between hip and ribs.
     const w = -Math.cos((s === 'L' ? u - 0.08 : u - 1.08) * Math.PI); o['arm' + s] = -8 - 4 * k + (24 + 14 * k) * w; o['elb' + s] = 82 + 8 * k + 12 * w; o['armOut' + s] = 11 - 3 * w;

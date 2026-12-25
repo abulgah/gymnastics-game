@@ -40,13 +40,13 @@ export class BeamPlay extends FloorPlay {
   // Once she's off the beam it's the mat that stops her.
   ground(o) { return MAT + PAD + (this.f.down || o.doll || o.rise != null ? 0 : TOP); }
   // Whatever foot (or hand) is holding her stays on the line.
-  stay(o, dt) { super.stay(o, dt); /* last of all, or the smoothing would pull her off it again */ if (!this.f.down && !o.doll && o.rise == null && !/^(air|fall|saving|ready|end)$/.test(o.phase)) this.narrow(MAT + PAD + TOP); }
+  stay(o, dt) { super.stay(o, dt); /* last of all, or the smoothing would pull her off it again */ if (!this.f.down && !o.doll && o.rise == null && !/^(air|fall|saving|ready|end)$/.test(o.phase)) this.narrow(MAT + PAD + TOP, dt, o.act?.id ?? ''); else this.over = null; }
   // Ten centimetres is all there is: as a hand or foot comes down it's brought in over the beam, side by side if they're level, one behind the other if they're not.
-  narrow(top) {
-    const g = this.girl, near = (n, r) => 1 - ease((g.at(n).y - r - top - 0.015) / 0.16); let moved = false;
+  narrow(top, dt = 1 / 60, id = '') {
+    const REACHING = 0.6, /* she starts bringing it over from this high up */ g = this.girl, near = (n, r) => 1 - ease((g.at(n).y - r - top - 0.015) / REACHING); let moved = false; const had = (this.over ??= {}); // how far each hand and foot has been brought over so far: it's carried there, not snatched
     for (const [end, r, arm] of [['hand', 0.045, true], ['foot', 0.058, false]]) {
       const at = [g.at(end + 'L'), g.at(end + 'R')], most = lerp(0.042, 0.012, clamp(Math.abs(at[0].x - at[1].x) / 0.16));
-      'LR'.split('').forEach((s, i) => { const w = arm ? near(end + s, r) : Math.max(near('foot' + s, r), near('toes' + s, 0.012)), heel = arm ? 1 : clamp(0.5 + (g.at('toes' + s).y - 0.012 - at[i].y + r) / 0.05), z = (arm ? at[i].z : lerp(g.at('toes' + s).z, at[i].z, heel)) - C[1], d = clamp(z, -most, most) - z; if (w > 0 && Math.abs(d) > 0.001) { g.reach(s, arm, V(0, 0, d * w), arm ? 0.32 : 0.7); moved = true; } });
+      'LR'.split('').forEach((s, i) => { const w = arm ? near(end + s, r) : Math.max(near('foot' + s, r), near('toes' + s, 0.012)), heel = arm ? 1 : clamp(0.5 + (g.at('toes' + s).y - 0.012 - at[i].y + r) / 0.05), z = (arm ? at[i].z : lerp(g.at('toes' + s).z, at[i].z, heel)) - C[1], d = clamp(z, -most, most) - z, m = (had[end + s] ??= { by: 0, v: 0 }), free = arm && id === 'illusion', /* her arms sweep past the side of it as she goes round */ go = clamp(((w > 0 && !free ? d * w : 0) - m.by) / Math.max(dt, 0.03), -7, 7), by = (m.by += (m.v += clamp(go - m.v, -130 * dt, 130 * dt)) * dt); if (Math.abs(by) > 0.001) { g.reach(s, arm, V(0, 0, by), arm ? 0.32 : 0.7); moved = true; } });
     }
     if (!moved) return; g.root.updateMatrixWorld(true); const gap = low(g).y - top; /* arms and legs that lean in don't reach down quite as far */ if (gap > 0 && gap < 0.05) { g.root.position.y -= gap; g.root.updateMatrixWorld(true); }
   }

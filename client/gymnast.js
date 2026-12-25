@@ -2,7 +2,7 @@
 import * as THREE from 'three'; import { lit } from './light.js'; import { Nature } from './nature.js'; import { steady } from '/shared/steady.js'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { clone } from 'three/addons/utils/SkeletonUtils.js';
 const D = Math.PI / 180, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), X = V(1), Y = V(0, 1), Z = V(0, 0, 1);
 // loose: hands that aren't doing anything (1), palms in, fingers half closed. show: hands and arms the way a gymnast presents them (1), or just hands (0). curl: rounding the back. hip, knee, elbow: bend. ankle: 60 is pointed toes. arm: 0 by her sides, 90 in front, 180 by her ears. *Out: sideways.
-export const ZERO = { curl: 0, side: 0, head: 0, hipL: 0, hipR: 0, outL: 3, outR: 3, kneeL: 2, kneeR: 2, ankL: 0, ankR: 0, armL: 0, armR: 0, armOutL: 8, armOutR: 8, elbL: 8, elbR: 8, grip: 12, show: 0, loose: 0 };
+export const ZERO = { curl: 0, side: 0, head: 0, hipL: 0, hipR: 0, outL: 3, outR: 3, kneeL: 2, kneeR: 2, ankL: 0, ankR: 0, armL: 0, armR: 0, armOutL: 8, armOutR: 8, elbL: 8, elbR: 8, grip: 12, show: 0, loose: 0, hipTurn: 0, hipDrop: 0, topTurn: 0 };
 export const pose = (o) => { const p = { ...ZERO }; for (const k in o) if (k in p) p[k] = o[k]; else for (const s of 'LR') p[k + s] = o[k]; return p; };
 export const mix = (a, b, k) => { const o = {}; for (const n in ZERO) o[n] = a[n] + (b[n] - a[n]) * k; return o; };
 export const POSES = {
@@ -54,8 +54,10 @@ export class Gymnast {
   }
   // Turns a joint: `delta` is how far the bone has turned from how she was modelled, seen from her own front.
   put(n, delta, parent) { this.d[n].copy(delta); this.b[n].quaternion.copy(this.rest[parent]).premultiply(this.d[parent]).invert().multiply(delta).multiply(this.rest[n]); }
+  // How her hips sit between her legs and her back: turned (left side back) and tipped (left side up), in degrees. Square unless a pose says otherwise.
+  level(turn = 0, tip = 0) { this.d.hips.setFromAxisAngle(Y, turn * D).multiply(Q().setFromAxisAngle(Z, tip * D)); this.b.hips.quaternion.copy(this.d.hips).multiply(this.rest.hips); }
   set(p) {
-    this.now = p; const t = (a, b) => Q().setFromAxisAngle(a, b * D), f = {}; f.spine = t(X, p.curl * 0.42).multiply(t(Z, p.side * 0.5)); f.chest = t(X, p.curl * 0.85).multiply(t(Z, p.side)); if (p.turnTop) { f.spine.premultiply(t(Y, p.turnTop * 0.4)); f.chest.premultiply(t(Y, p.turnTop)); } f.neck = f.chest.clone().multiply(t(X, p.head * 0.5)); f.head = f.chest.clone().multiply(t(X, p.head));
+    this.now = p; const t = (a, b) => Q().setFromAxisAngle(a, b * D), f = {}; f.spine = t(X, p.curl * 0.42).multiply(t(Z, p.side * 0.5)); f.chest = t(X, p.curl * 0.85).multiply(t(Z, p.side)); if (p.turnTop) { f.spine.premultiply(t(Y, p.turnTop * 0.4)); f.chest.premultiply(t(Y, p.turnTop)); } f.neck = f.chest.clone().multiply(t(X, p.head * 0.5)); f.head = f.chest.clone().multiply(t(X, p.head)); if (p.topTurn) { /* shoulders turn against the hips, and her eyes stay ahead */ f.spine.premultiply(t(Y, p.topTurn * 0.35)); f.chest.premultiply(t(Y, p.topTurn)); f.neck.premultiply(t(Y, p.topTurn * 0.4)); } this.level(p.hipTurn, p.hipDrop);
     for (const s of 'LR') {
       const o = s === 'L' ? 1 : -1; f['up' + s] = Math.min(1, Math.max(0, (p['arm' + s] - 60) / 120)); f['arm' + s] = f.chest.clone().multiply(t(X, -p['arm' + s])).multiply(t(Z, o * p['armOut' + s])); f['fore' + s] = f['arm' + s].clone().multiply(t(X, -p['elb' + s])); if (p.show) f['fore' + s].multiply(t(Z, -o * 7 * p.show)); /* the arm's a curve, not a stick */
       f['leg' + s] = t(X, -p['hip' + s]).multiply(t(Z, o * p['out' + s])); f['shin' + s] = f['leg' + s].clone().multiply(t(X, p['knee' + s])); f['foot' + s] = f['shin' + s].clone().multiply(t(X, p['ank' + s])); f['toe' + s] = Math.max(0, p['ank' + s]) * 0.35;
@@ -89,6 +91,7 @@ export class Gymnast {
   // A recorded move, `t` seconds in. Sets the joints; returns how her hips are turned (from where the move began) and how high they are.
   // A second time and a weight mix two moments of the same recording, which is how a walk loops without a hitch.
   clip(name, t, t2 = 0, w2 = 0, chin = 0) {
+    this.level();
     const c = this.clips.clips[name], part = (x) => Math.min(c.n - 1.001, Math.max(0, x * this.clips.rate)), B = this.clips.bones, frame = (u, b) => { const i = Math.floor(u), k = u - i; const a = c.data, w = B.length + 1, p = (i * w + b) * 4, q = p + w * 4; return new THREE.Quaternion(a[p], a[p + 1], a[p + 2], a[p + 3]).slerp(qa.set(a[q], a[q + 1], a[q + 2], a[q + 3]), k); }, u = part(t), i = Math.floor(u), k = u - i, at = (b) => (w2 > 0 ? frame(u, b).slerp(frame(part(t2), b), w2) : frame(u, b)), f = {}; B.forEach((n, b) => (f[n] = at(b + 1))); if (chin) for (const n of ['neck', 'head']) f[n].multiply(Q().setFromAxisAngle(X, -chin * D * (n === 'head' ? 1 : 0.5)));
     for (const s of 'LR') { const a = va.set(0, -1, 0).applyQuaternion(qb.copy(f.chest).invert().multiply(f['arm' + s])); f['up' + s] = Math.min(1, Math.max(0, (a.y + 0.5) / 1.4)); f['toe' + s] = 8; } { const swing = this.hand === 26 || name === 'walk'; this.frames(f, this.hand ?? 6, this.hand == null && !swing ? 0.7 : 0, swing && !/clap|cheer/.test(name) ? 0.9 : 0); } this.hand = null; return { body: at(0).normalize(), y: c.y[i] + (c.y[i + 1] - c.y[i]) * k };
   }
@@ -97,7 +100,7 @@ export class Gymnast {
   // Walking. `u` counts footfalls, left on the even ones, the same way running does.
   walk(u) { const A = 15, N = 35, x = ((25 + u * N / 2) % N + N) % N, r = this.clips.rate; return this.clip('walk', (A + x) / r, (A + x - N) / r, x > N - 9 ? (x - N + 9) / 9 : 0, 17); }
   // Remember exactly how she is now, and ease from it into whatever comes next. This is what keeps one movement running into another.
-  names() { return (this.list ??= Object.keys(this.b).filter((n) => n !== 'hips' && !/^(tail|look)/.test(n))); }
+  names() { return (this.list ??= Object.keys(this.b).filter((n) => !/^(tail|look)/.test(n))); }
   freeze(a = new Float32Array(this.names().length * 4 + 11)) { let n = 0; for (const q of [this.root.quaternion, this.body.quaternion, ...this.names().map((k) => this.b[k].quaternion)]) { a[n++] = q.x; a[n++] = q.y; a[n++] = q.z; a[n++] = q.w; } a[n++] = this.root.position.x; a[n++] = this.root.position.y; a[n] = this.root.position.z; return a; }
   thaw(a, k = 1, joints = false) { let n = 0; for (const q of [this.root.quaternion, this.body.quaternion, ...this.names().map((m) => this.b[m].quaternion)]) { const skip = joints && n < 8; qa.set(a[n], a[n + 1], a[n + 2], a[n + 3]); n += 4; if (!skip) k === 1 ? q.copy(qa) : q.slerp(qa, k); } if (!joints) this.root.position.lerp(va.set(a[n], a[n + 1], a[n + 2]), k); this.root.updateMatrixWorld(true); }
   // Hips at (x, y, z), facing `turn`, tipped forward by `angle` and twisted by `twist` (radians).
@@ -111,7 +114,8 @@ export class Gymnast {
     const a=upper.getWorldPosition(V()), b=lower.getWorldPosition(V()), c=end.getWorldPosition(V());
     const axis=c.clone().sub(a).normalize(), pole=b.clone().sub(a);
     pole.addScaledVector(axis,-axis.dot(pole));
-    if (pole.lengthSq()<1e-7) return;
+    // Dead straight there's no bend to follow: knees would go forward and elbows back.
+    if (pole.lengthSq()<1e-7) { const n=(arm?'arm':'leg')+s; pole.set(0,0,arm?-1:1).applyQuaternion(upper.getWorldQuaternion(Q()).multiply(this.rest[n].clone().invert()).multiply(this.toDown[n].clone().invert())); pole.addScaledVector(axis,-axis.dot(pole)); if (pole.lengthSq()<1e-6) return; }
     const l=a.distanceTo(b), r=b.distanceTo(c);
     const goal=c.clone().add(offset.clone().clampLength(0,most)).sub(a);
     const d=THREE.MathUtils.clamp(goal.length(),Math.abs(l-r)+.00001,l+r-.00001);
