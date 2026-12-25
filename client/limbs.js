@@ -2,13 +2,13 @@
 // Whenever a joint is told to change speed too suddenly, the difference is taken up here as an offset, and the offset is let go like a well-damped spring. It adds nothing when the movement was smooth to begin with.
 import * as THREE from 'three';
 const Q = () => new THREE.Quaternion(), V = () => new THREE.Vector3(), q = Q(), was = Q(), d = V(), jump = V(), a = V();
-export const ARMS = ['armL', 'armR', 'foreL', 'foreR'], LEGS = ['legL', 'legR', 'shinL', 'shinR', 'footL', 'footR'], HEAD = ['neck', 'head'];
+export const ARMS = ['armL', 'armR', 'foreL', 'foreR'], LEGS = ['legL', 'legR', 'shinL', 'shinR', 'footL', 'footR'], HEAD = ['neck', 'head', 'handL', 'handR', 'twistL', 'twistR'];
 const LIMIT = 8.5, QUICK = 20; // radians a second a joint may gain in a sixtieth; how quickly the offset is let go
 const vec = (r, out) => { const s = r.w < 0 ? -1 : 1, n = Math.hypot(r.x, r.y, r.z), t = 2 * Math.atan2(n, r.w * s); return n < 1e-9 ? out.set(0, 0, 0) : out.set(r.x, r.y, r.z).multiplyScalar((s * t) / n); };
 export class Limbs {
   constructor(girl) { this.g = girl; this.j = {}; }
   reset() { this.j = {}; }
-  // `take`: the joints that may be eased just now (her head always may). The rest only let go of what they had. `slack`: more than 1 lets quick feet be quick, as in a sprint.
+  // `take`: the joints that may be eased just now (her head and wrists always may). The rest only let go of what they had. `slack`: more than 1 lets quick feet be quick, as in a sprint.
   step(dt, take, floor = null, slack = 1) {
     if (!(dt > 0)) return; const g = this.g, beat = g.beat ?? 0; if (beat - (this.beat ?? beat) > 1) this.reset(); /* somebody else was moving her in between */ this.beat = beat; const most = slack * LIMIT * Math.max(0.35, Math.min(2, dt * 60)); let on = false;
     for (const n of [...ARMS, ...LEGS, ...HEAD]) {

@@ -146,14 +146,21 @@ export class Gymnast {
     }
   }
   // Lays a hand flat on the floor as she puts weight on it: the wrist bends back, the palm goes down and the fingers point the way she's going. The higher her wrist, the less it bends, so the fingers touch first and the heel of the hand last.
-  press(floor, much = 1) {
+  // Her wrists take a moment to get there and back: `dt` is given every frame, with `much` at 0 when her hands have nothing to press on.
+  press(floor, much = 1, dt = 0) {
     for (const s of 'LR') {
-      const hand = this.b['hand' + s], w = this.at('hand' + s), h = w.y - floor; if (h > 0.2 || h < -0.06) continue;
-      const u = this.at('base3' + s).sub(w).normalize(), fore = this.at('fore' + s).sub(w).normalize(), k = much * Math.min(1, Math.max(0, 1 - (h - 0.055) / 0.125)) * Math.min(1, Math.max(0, fore.y * 2.5)); if (k <= 0) continue;
-      const palm = this.at('tip3' + s).sub(this.at('base3' + s)); palm.addScaledVector(u, -palm.dot(u)).normalize(); const Z_ = V(0, 0, 1).applyQuaternion(this.f['fore' + s]).applyQuaternion(this.scene.getWorldQuaternion(Q())), to = V(Z_.x + u.x * 0.6, 0, Z_.z + u.z * 0.6); if (to.lengthSq() < 0.02) continue; to.normalize();
-      const down = V(0, -1, 0), A = new THREE.Matrix4().makeBasis(u, palm, u.clone().cross(palm)), B = new THREE.Matrix4().makeBasis(to, down, to.clone().cross(down)), turn = Q().setFromRotationMatrix(B.multiply(A.transpose())), q = hand.getWorldQuaternion(Q());
-      if (turn.w < 0) turn.set(-turn.x, -turn.y, -turn.z, -turn.w); hand.quaternion.copy(hand.parent.getWorldQuaternion(Q()).invert().multiply(Q().slerp(turn, k).multiply(q))); hand.updateMatrixWorld(true);
+      const hand = this.b['hand' + s], st = ((this.wrist ??= {})[s] ??= { a: Q(), b: Q() }), to = this.flat(s, floor, much), own = hand.quaternion.clone(), want = to ? to.multiply(own.clone().invert()) : Q(); if (want.w < 0) want.set(-want.x, -want.y, -want.z, -want.w);
+      if (this.beat - (st.beat ?? -9) > 1 || !(dt > 0)) { st.a.copy(want); st.b.copy(want); } else { const e = 1 - Math.exp(-dt / 0.032); st.a.slerp(want, e); st.b.slerp(st.a, e); } st.beat = this.beat;
+      if (Math.abs(st.b.w) < 0.999999) { hand.quaternion.copy(st.b).multiply(own); hand.updateMatrixWorld(true); }
     }
+  }
+  // How a hand would have to sit on her wrist to lie flat on the floor, or null when it's nowhere near.
+  flat(s, floor, much) {
+    const hand = this.b['hand' + s], w = this.at('hand' + s), h = w.y - floor; if (much <= 0 || h > 0.2 || h < -0.06) return null;
+    const u = this.at('base3' + s).sub(w).normalize(), fore = this.at('fore' + s).sub(w).normalize(), k = much * Math.min(1, Math.max(0, 1 - (h - 0.055) / 0.125)) * Math.min(1, Math.max(0, fore.y * 2.5)); if (k <= 0) return null;
+    const palm = this.at('tip3' + s).sub(this.at('base3' + s)); palm.addScaledVector(u, -palm.dot(u)).normalize(); const Z_ = V(0, 0, 1).applyQuaternion(this.f['fore' + s]).applyQuaternion(this.scene.getWorldQuaternion(Q())), to = V(Z_.x + u.x * 0.6, 0, Z_.z + u.z * 0.6); if (to.lengthSq() < 0.02) return null; to.normalize();
+    const down = V(0, -1, 0), A = new THREE.Matrix4().makeBasis(u, palm, u.clone().cross(palm)), B = new THREE.Matrix4().makeBasis(to, down, to.clone().cross(down)), turn = Q().setFromRotationMatrix(B.multiply(A.transpose())), q = hand.getWorldQuaternion(Q());
+    if (turn.w < 0) turn.set(-turn.x, -turn.y, -turn.z, -turn.w); return hand.parent.getWorldQuaternion(Q()).invert().multiply(Q().slerp(turn, k).multiply(q));
   }
   // Turns a hand so its palm faces `into` and its fingers run along `way`.
   lay(s, way, into, much = 1) {
